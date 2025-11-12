@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Locker Management - DWCC AccessLib Documentation</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="sidebar" id="sidebar">
+        <div class="logo">
+            <h2>DWCC AccessLib</h2>
+            <p>Documentation</p>
+        </div>
+        
+        <div class="search-box">
+            <input type="text" id="searchInput" placeholder="Search documentation...">
+            <div id="searchResults"></div>
+        </div>
+        
+        <nav class="nav-menu">
+            <ul>
+                <li><a href="index.html">System Overview</a></li>
+                <li><a href="user-roles-permissions.html">User Roles & Permissions</a></li>
+                <li><a href="system-architecture.html">System Architecture</a></li>
+                <li><a href="navigation-pages.html">Navigation & Pages</a></li>
+                <li><a href="database-schema.html">Database Schema</a></li>
+                <li><a href="authentication.html">Authentication System</a></li>
+                <li><a href="api-endpoints.html">API Endpoints</a></li>
+                <li><a href="book-management.html">Book Management</a></li>
+                <li><a href="locker-management.html" class="active">Locker Management</a></li>
+                <li><a href="user-management.html">User Management</a></li>
+                <li><a href="entry-monitoring.html">Entry Monitoring</a></li>
+                <li><a href="reports-analytics.html">Reports & Analytics</a></li>
+                <li><a href="system-settings.html">System Settings</a></li>
+                <li><a href="fine-system.html">Fine System</a></li>
+                <li><a href="notification-system.html">Notification System</a></li>
+                <li><a href="security-features.html">Security Features</a></li>
+                <li><a href="deployment-setup.html">Deployment & Setup</a></li>
+                <li><a href="troubleshooting.html">Troubleshooting</a></li>
+            </ul>
+        </nav>
+    </div>
+
+    <div class="content">
+        <div class="page-header">
+            <h1>Locker Management</h1>
+            <p class="subtitle">Complete guide to managing library locker assignments, rentals, and administration system.</p>
+        </div>
+
+        <div class="content-section">
+            <h2>Locker Management Overview</h2>
+            <p>The Locker Management system provides comprehensive functionality for managing library lockers that students and faculty can rent for storing personal belongings, books, and study materials. The system tracks locker assignments, rental periods, deposits, and returns with full audit capabilities.</p>
+
+            <div class="alert alert-info">
+                <strong>Key Features:</strong> Locker assignment and tracking, rental period management, deposit handling, availability monitoring, automated notifications, and comprehensive reporting.
+            </div>
+
+            <h2>Locker System Structure</h2>
+
+            <h3>Locker Identification</h3>
+            <p>Each locker in the system has a unique identifier and specific attributes for management purposes.</p>
+
+            <h4>Locker Properties</h4>
+            <ul class="feature-list">
+                <li><strong>Locker Number:</strong> Unique identifier (e.g., L001, L002, etc.)</li>
+                <li><strong>Location:</strong> Physical location within the library</li>
+                <li><strong>Size Category:</strong> Small, medium, or large lockers</li>
+                <li><strong>Condition:</strong> Good, fair, needs repair, or out of service</li>
+                <li><strong>Rental Rate:</strong> Monthly or semester rental fee</li>
+                <li><strong>Deposit Amount:</strong> Security deposit required</li>
+            </ul>
+
+            <h3>Locker Status Types</h3>
+            <p>Lockers can have different status indicators throughout their lifecycle.</p>
+
+            <h4>Available Status Types</h4>
+            <ul class="feature-list">
+                <li><strong>Available:</strong> Ready for assignment to users</li>
+                <li><strong>Assigned:</strong> Currently rented to a user</li>
+                <li><strong>Expired:</strong> Assignment period has ended</li>
+                <li><strong>Maintenance:</strong> Under repair or maintenance</li>
+                <li><strong>Out of Service:</strong> Not available for rental</li>
+                <li><strong>Reserved:</strong> Held for specific user assignment</li>
+            </ul>
+
+            <h2>Locker Assignment Process</h2>
+
+            <h3>Assignment Workflow</h3>
+            <p>Staff members handle locker assignments through a structured process to ensure proper documentation and payment.</p>
+
+            <h4>Assignment Steps</h4>
+            <ol class="feature-list">
+                <li><strong>User Request:</strong> Library user requests locker rental</li>
+                <li><strong>Availability Check:</strong> Staff checks for available lockers</li>
+                <li><strong>Locker Selection:</strong> User chooses from available options</li>
+                <li><strong>User Verification:</strong> Staff verifies user eligibility and account status</li>
+                <li><strong>Payment Processing:</strong> Collect rental fee and security deposit</li>
+                <li><strong>Assignment Creation:</strong> Create locker transaction record</li>
+                <li><strong>Key/Combination Issue:</strong> Provide access method to user</li>
+                <li><strong>Documentation:</strong> Generate assignment receipt and terms</li>
+            </ol>
+
+            <h3>Eligibility Requirements</h3>
+            <p>Users must meet certain criteria to be eligible for locker rental.</p>
+
+            <h4>Standard Requirements</h4>
+            <ul class="feature-list">
+                <li><strong>Active Library Account:</strong> Current library user registration</li>
+                <li><strong>Good Standing:</strong> No outstanding fines or overdue items</li>
+                <li><strong>Valid ID:</strong> Current student or faculty identification</li>
+                <li><strong>Payment Capability:</strong> Ability to pay deposit and rental fee</li>
+                <li><strong>Agreement Acceptance:</strong> Sign locker rental agreement</li>
+            </ul>
+
+            <h3>Rental Periods</h3>
+            <p>Different rental period options are available based on user needs and library policy.</p>
+
+            <h4>Standard Rental Periods</h4>
+            <ul class="feature-list">
+                <li><strong>Monthly:</strong> One month rental with monthly renewal option</li>
+                <li><strong>Semester:</strong> Full semester rental (approximately 4 months)</li>
+                <li><strong>Annual:</strong> Full academic year rental (9-10 months)</li>
+                <li><strong>Summer Session:</strong> Short-term rental for summer programs</li>
+                <li><strong>Extended:</strong> Special arrangements for research or graduate students</li>
+            </ul>
+
+            <h2>Deposit and Payment Management</h2>
+
+            <h3>Security Deposit System</h3>
+            <p>All locker rentals require a refundable security deposit to cover potential damages or cleaning costs.</p>
+
+            <h4>Deposit Structure</h4>
+            <ul class="feature-list">
+                <li><strong>Small Lockers:</strong> $25 security deposit</li>
+                <li><strong>Medium Lockers:</strong> $35 security deposit</li>
+                <li><strong>Large Lockers:</strong> $50 security deposit</li>
+                <li><strong>Special Lockers:</strong> Variable deposit based on size and features</li>
+            </ul>
+
+            <h3>Rental Fees</h3>
+            <p>Rental fees vary based on locker size and rental period.</p>
+
+            <h4>Fee Structure</h4>
+            <table class="doc-table">
+                <thead>
+                    <tr>
+                        <th>Locker Size</th>
+                        <th>Monthly Rate</th>
+                        <th>Semester Rate</th>
+                        <th>Annual Rate</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Small</td>
+                        <td>$15/month</td>
+                        <td>$50/semester</td>
+                        <td>$120/year</td>
+                    </tr>
+                    <tr>
+                        <td>Medium</td>
+                        <td>$20/month</td>
+                        <td>$70/semester</td>
+                        <td>$160/year</td>
+                    </tr>
+                    <tr>
+                        <td>Large</td>
+                        <td>$30/month</td>
+                        <td>$100/semester</td>
+                        <td>$240/year</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h3>Payment Processing</h3>
+            <p>The system tracks all payments associated with locker rentals.</p>
+
+            <h4>Payment Types</h4>
+            <ul class="feature-list">
+                <li><strong>Initial Deposit:</strong> Security deposit paid at assignment</li>
+                <li><strong>Rental Fee:</strong> Periodic rental payment</li>
+                <li><strong>Renewal Fee:</strong> Payment for extended rental periods</li>
+                <li><strong>Damage Fee:</strong> Additional charges for damages</li>
+                <li><strong>Late Fee:</strong> Penalty for late payments or returns</li>
+                <li><strong>Deposit Refund:</strong> Return of security deposit upon proper return</li>
+            </ul>
+
+            <h2>Locker Return Process</h2>
+
+            <h3>Return Workflow</h3>
+            <p>When users no longer need their lockers, they must follow the return process to receive their deposit back.</p>
+
+            <h4>Return Steps</h4>
+            <ol class="feature-list">
+                <li><strong>Return Request:</strong> User notifies staff of intention to return locker</li>
+                <li><strong>Locker Inspection:</strong> Staff inspects locker condition and cleanliness</li>
+                <li><strong>Content Verification:</strong> Ensure locker is completely empty</li>
+                <li><strong>Condition Assessment:</strong> Document any damage or cleaning needs</li>
+                <li><strong>Key/Access Return:</strong> Collect locker key or reset combination</li>
+                <li><strong>Fee Calculation:</strong> Calculate any deductions from deposit</li>
+                <li><strong>Transaction Closure:</strong> Update locker transaction status</li>
+                <li><strong>Deposit Processing:</strong> Process deposit refund or final charges</li>
+            </ol>
+
+            <h3>Condition Assessment</h3>
+            <p>Staff evaluate locker condition to determine deposit refund amount.</p>
+
+            <h4>Assessment Criteria</h4>
+            <ul class="feature-list">
+                <li><strong>Cleanliness:</strong> Locker must be clean and free of debris</li>
+                <li><strong>Damage:</strong> Check for scratches, dents, or broken components</li>
+                <li><strong>Functionality:</strong> Verify door, lock, and hinges work properly</li>
+                <li><strong>Modifications:</strong> Look for unauthorized modifications or additions</li>
+                <li><strong>Odors:</strong> Check for persistent odors requiring special cleaning</li>
+            </ul>
+
+            <h3>Deposit Refund Process</h3>
+            <p>Deposit refunds are processed based on locker condition and rental agreement terms.</p>
+
+            <h4>Refund Scenarios</h4>
+            <ul class="feature-list">
+                <li><strong>Full Refund:</strong> Locker returned in good condition, clean and undamaged</li>
+                <li><strong>Partial Refund:</strong> Minor cleaning or repair costs deducted</li>
+                <li><strong>No Refund:</strong> Significant damage exceeds deposit amount</li>
+                <li><strong>Additional Charges:</strong> Damage costs exceed deposit, user billed for difference</li>
+            </ul>
+
+            <h2>Locker Maintenance and Administration</h2>
+
+            <h3>Maintenance Scheduling</h3>
+            <p>Regular maintenance ensures lockers remain in good working condition.</p>
+
+            <h4>Maintenance Activities</h4>
+            <ul class="feature-list">
+                <li><strong>Lock Maintenance:</strong> Clean and lubricate locks regularly</li>
+                <li><strong>Door Alignment:</strong> Adjust doors and hinges as needed</li>
+                <li><strong>Paint Touch-ups:</strong> Maintain appearance with periodic painting</li>
+                <li><strong>Cleaning:</strong> Deep clean lockers between assignments</li>
+                <li><strong>Repairs:</strong> Fix damage reported by users or staff</li>
+                <li><strong>Upgrades:</strong> Install improvements or new features</li>
+            </ul>
+
+            <h3>Out of Service Management</h3>
+            <p>Lockers requiring significant repair or replacement are managed through the out-of-service system.</p>
+
+            <h4>Out of Service Reasons</h4>
+            <ul class="feature-list">
+                <li><strong>Major Damage:</strong> Significant structural or functional damage</li>
+                <li><strong>Lock Failure:</strong> Lock mechanism needs replacement</li>
+                <li><strong>Safety Concerns:</strong> Potential safety hazards requiring attention</li>
+                <li><strong>Renovation:</strong> Area renovation affecting locker availability</li>
+                <li><strong>Pest Issues:</strong> Pest control treatment required</li>
+            </ul>
+
+            <h2>Expiration and Renewal Management</h2>
+
+            <h3>Expiration Monitoring</h3>
+            <p>The system automatically tracks locker assignment expiration dates and sends notifications.</p>
+
+            <h4>Expiration Timeline</h4>
+            <ul class="feature-list">
+                <li><strong>30 Days Before:</strong> First expiration reminder notification</li>
+                <li><strong>14 Days Before:</strong> Second expiration reminder</li>
+                <li><strong>7 Days Before:</strong> Final expiration warning</li>
+                <li><strong>Expiration Date:</strong> Locker assignment officially expires</li>
+                <li><strong>7 Days After:</strong> Grace period ends, late fees may apply</li>
+                <li><strong>30 Days After:</strong> Locker contents may be removed and stored</li>
+            </ul>
+
+            <h3>Renewal Process</h3>
+            <p>Users can renew their locker assignments before or shortly after expiration.</p>
+
+            <h4>Renewal Steps</h4>
+            <ol class="feature-list">
+                <li><strong>Renewal Request:</strong> User requests to extend locker assignment</li>
+                <li><strong>Eligibility Check:</strong> Verify user remains eligible for rental</li>
+                <li><strong>Payment Processing:</strong> Collect renewal fee for extended period</li>
+                <li><strong>Assignment Update:</strong> Update expiration date in system</li>
+                <li><strong>Confirmation:</strong> Provide renewal confirmation to user</li>
+            </ol>
+
+            <h2>Access Control and Security</h2>
+
+            <h3>Role-Based Permissions</h3>
+            <p>Different user roles have varying levels of access to locker management functions.</p>
+
+            <h4>USER Role Permissions</h4>
+            <ul class="feature-list">
+                <li><strong>View Own Assignments:</strong> See personal locker assignment history</li>
+                <li><strong>Request Renewal:</strong> Request to extend current assignment</li>
+                <li><strong>Report Issues:</strong> Report problems with assigned locker</li>
+                <li><strong>View Payment History:</strong> See rental and deposit payment records</li>
+            </ul>
+
+            <h4>STAFF Role Permissions</h4>
+            <ul class="feature-list">
+                <li><strong>All USER permissions</strong></li>
+                <li><strong>Assign Lockers:</strong> Create new locker assignments</li>
+                <li><strong>Process Returns:</strong> Handle locker returns and inspections</li>
+                <li><strong>Collect Payments:</strong> Process rental fees and deposits</li>
+                <li><strong>Update Status:</strong> Change locker availability status</li>
+                <li><strong>Generate Reports:</strong> Create basic locker utilization reports</li>
+            </ul>
+
+            <h4>ADMIN Role Permissions</h4>
+            <ul class="feature-list">
+                <li><strong>All STAFF permissions</strong></li>
+                <li><strong>Locker Configuration:</strong> Add, edit, or remove lockers from system</li>
+                <li><strong>Pricing Management:</strong> Update rental rates and deposit amounts</li>
+                <li><strong>Policy Configuration:</strong> Set rental periods and rules</li>
+                <li><strong>Advanced Reports:</strong> Generate comprehensive analytics</li>
+                <li><strong>Bulk Operations:</strong> Perform mass updates or assignments</li>
+            </ul>
+
+            <h4>SUPER_ADMIN Role Permissions</h4>
+            <ul class="feature-list">
+                <li><strong>All ADMIN permissions</strong></li>
+                <li><strong>System Configuration:</strong> Configure core locker system settings</li>
+                <li><strong>Data Management:</strong> Direct database access for complex operations</li>
+                <li><strong>Audit Access:</strong> Full access to all locker transaction logs</li>
+            </ul>
+
+            <h2>User Interface Pages</h2>
+
+            <h3>Lockers Main Page (/lockers)</h3>
+            <p>The main lockers page provides different views based on user role.</p>
+
+            <h4>Staff and Admin View</h4>
+            <ul class="feature-list">
+                <li><strong>Locker Grid:</strong> Visual representation of all lockers with status</li>
+                <li><strong>Quick Assign:</strong> Fast locker assignment interface</li>
+                <li><strong>Search and Filter:</strong> Find lockers by number, status, or user</li>
+                <li><strong>Status Overview:</strong> Summary of available, assigned, and maintenance lockers</li>
+                <li><strong>Recent Activity:</strong> Recent assignments, returns, and payments</li>
+            </ul>
+
+            <h4>User View</h4>
+            <ul class="feature-list">
+                <li><strong>Current Assignment:</strong> Details of currently assigned locker</li>
+                <li><strong>Assignment History:</strong> Previous locker rental history</li>
+                <li><strong>Payment Records:</strong> Deposit and rental payment history</li>
+                <li><strong>Renewal Options:</strong> Available renewal periods and costs</li>
+                <li><strong>Contact Information:</strong> How to get help or report issues</li>
+            </ul>
+
+            <h3>Locker Assignment Interface</h3>
+            <p>Staff interface for processing new locker assignments.</p>
+
+            <h4>Assignment Form Sections</h4>
+            <ul class="feature-list">
+                <li><strong>User Selection:</strong> Search and select library user</li>
+                <li><strong>Locker Selection:</strong> Choose from available lockers</li>
+                <li><strong>Rental Period:</strong> Select assignment duration</li>
+                <li><strong>Payment Processing:</strong> Record deposit and rental fee payment</li>
+                <li><strong>Terms Agreement:</strong> Digital signature on rental terms</li>
+                <li><strong>Documentation:</strong> Generate assignment papers and receipt</li>
+            </ul>
+
+            <h3>Locker Return Interface</h3>
+            <p>Staff interface for processing locker returns.</p>
+
+            <h4>Return Process Sections</h4>
+            <ul class="feature-list">
+                <li><strong>Locker Identification:</strong> Find locker by number or user</li>
+                <li><strong>Inspection Checklist:</strong> Systematic condition assessment</li>
+                <li><strong>Damage Documentation:</strong> Record any damages with photos</li>
+                <li><strong>Cleaning Requirements:</strong> Note cleaning needs</li>
+                <li><strong>Fee Calculation:</strong> Automatic deposit refund calculation</li>
+                <li><strong>Transaction Closure:</strong> Complete return process</li>
+            </ul>
+
+            <h2>Reporting and Analytics</h2>
+
+            <h3>Standard Reports</h3>
+            <p>The system generates various reports for locker management and analysis.</p>
+
+            <h4>Available Reports</h4>
+            <ul class="feature-list">
+                <li><strong>Occupancy Report:</strong> Current locker utilization rates</li>
+                <li><strong>Revenue Report:</strong> Rental income and deposit tracking</li>
+                <li><strong>Expiration Report:</strong> Upcoming assignment expirations</li>
+                <li><strong>Maintenance Report:</strong> Lockers requiring maintenance attention</li>
+                <li><strong>User Activity Report:</strong> Assignment patterns and user behavior</li>
+                <li><strong>Financial Summary:</strong> Complete financial overview of locker operations</li>
+            </ul>
+
+            <h3>Performance Metrics</h3>
+            <p>Key performance indicators for locker system management.</p>
+
+            <h4>Important Metrics</h4>
+            <ul class="feature-list">
+                <li><strong>Occupancy Rate:</strong> Percentage of lockers currently assigned</li>
+                <li><strong>Turnover Rate:</strong> Frequency of locker assignments and returns</li>
+                <li><strong>Revenue per Locker:</strong> Average income generated per locker</li>
+                <li><strong>Customer Satisfaction:</strong> User feedback and complaint rates</li>
+                <li><strong>Maintenance Costs:</strong> Average maintenance expense per locker</li>
+                <li><strong>Default Rate:</strong> Percentage of users who don't return lockers properly</li>
+            </ul>
+
+            <h2>Notifications and Communications</h2>
+
+            <h3>Automated Notifications</h3>
+            <p>The system sends automatic notifications for various locker-related events.</p>
+
+            <h4>Notification Types</h4>
+            <ul class="feature-list">
+                <li><strong>Assignment Confirmation:</strong> New locker assignment details</li>
+                <li><strong>Expiration Reminders:</strong> Upcoming assignment expiration warnings</li>
+                <li><strong>Payment Due:</strong> Rental fee payment reminders</li>
+                <li><strong>Return Confirmation:</strong> Locker return processing completion</li>
+                <li><strong>Maintenance Notices:</strong> Temporary locker unavailability notifications</li>
+                <li><strong>Policy Updates:</strong> Changes to locker rental policies</li>
+            </ul>
+
+            <h2>Best Practices</h2>
+
+            <h3>Assignment Management</h3>
+            <ul class="feature-list">
+                <li><strong>Verification Process:</strong> Always verify user identity and eligibility</li>
+                <li><strong>Documentation:</strong> Maintain complete records of all transactions</li>
+                <li><strong>Payment Confirmation:</strong> Ensure payment is processed before key release</li>
+                <li><strong>Terms Explanation:</strong> Clearly explain rental terms and responsibilities</li>
+            </ul>
+
+            <h3>Maintenance and Security</h3>
+            <ul class="feature-list">
+                <li><strong>Regular Inspections:</strong> Conduct periodic locker condition assessments</li>
+                <li><strong>Prompt Repairs:</strong> Address maintenance issues quickly to prevent further damage</li>
+                <li><strong>Security Monitoring:</strong> Monitor for unauthorized access or vandalism</li>
+                <li><strong>Key Management:</strong> Maintain secure storage and tracking of spare keys</li>
+            </ul>
+
+            <div class="alert alert-warning">
+                <strong>Important:</strong> The locker management system maintains detailed financial records for audit purposes. All deposits, fees, and refunds must be properly documented and reconciled with library accounting systems.
+            </div>
+        </div>
+    </div>
+
+    <script src="scripts.js"></script>
+</body>
+</html>

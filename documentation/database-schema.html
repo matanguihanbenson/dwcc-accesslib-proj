@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Database Schema - DWCC AccessLib Documentation</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="sidebar" id="sidebar">
+        <div class="logo">
+            <h2>DWCC AccessLib</h2>
+            <p>Documentation</p>
+        </div>
+        
+        <div class="search-box">
+            <input type="text" id="searchInput" placeholder="Search documentation...">
+            <div id="searchResults"></div>
+        </div>
+        
+        <nav class="nav-menu">
+            <ul>
+                <li><a href="index.html">System Overview</a></li>
+                <li><a href="user-roles-permissions.html">User Roles & Permissions</a></li>
+                <li><a href="system-architecture.html">System Architecture</a></li>
+                <li><a href="navigation-pages.html">Navigation & Pages</a></li>
+                <li><a href="database-schema.html" class="active">Database Schema</a></li>
+                <li><a href="authentication.html">Authentication System</a></li>
+                <li><a href="api-endpoints.html">API Endpoints</a></li>
+                <li><a href="book-management.html">Book Management</a></li>
+                <li><a href="locker-management.html">Locker Management</a></li>
+                <li><a href="user-management.html">User Management</a></li>
+                <li><a href="entry-monitoring.html">Entry Monitoring</a></li>
+                <li><a href="reports-analytics.html">Reports & Analytics</a></li>
+                <li><a href="system-settings.html">System Settings</a></li>
+                <li><a href="fine-system.html">Fine System</a></li>
+                <li><a href="notification-system.html">Notification System</a></li>
+                <li><a href="security-features.html">Security Features</a></li>
+                <li><a href="deployment-setup.html">Deployment & Setup</a></li>
+                <li><a href="troubleshooting.html">Troubleshooting</a></li>
+            </ul>
+        </nav>
+    </div>
+
+    <div class="content">
+        <div class="page-header">
+            <h1>Database Schema</h1>
+            <p>Complete overview of the database structure and relationships used in the DWCC AccessLib system.</p>
+        </div>
+
+        <div class="content-section">
+            <h2>Database Overview</h2>
+            <p>The DWCC AccessLib system uses a MySQL database with multiple interconnected tables to manage all aspects of the library system. The database is designed with normalization principles to ensure data integrity and efficient queries.</p>
+
+            <div class="alert alert-info">
+                <strong>Database Technology:</strong> MySQL 8.0+ with Prisma ORM for type-safe database operations and automated migrations.
+            </div>
+
+            <h2>Core Tables</h2>
+
+            <h3>User Management Tables</h3>
+            
+            <h4>users</h4>
+            <p>Main table storing all user accounts in the system.</p>
+            <table class="doc-table">
+                <thead>
+                    <tr>
+                        <th>Field</th>
+                        <th>Type</th>
+                        <th>Description</th>
+                        <th>Required</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>id</td>
+                        <td>String (Primary Key)</td>
+                        <td>Unique identifier for each user</td>
+                        <td>Yes</td>
+                    </tr>
+                    <tr>
+                        <td>email</td>
+                        <td>String (Unique)</td>
+                        <td>User's email address for login</td>
+                        <td>Yes</td>
+                    </tr>
+                    <tr>
+                        <td>password</td>
+                        <td>String</td>
+                        <td>Hashed password for authentication</td>
+                        <td>Yes</td>
+                    </tr>
+                    <tr>
+                        <td>firstName</td>
+                        <td>String</td>
+                        <td>User's first name</td>
+                        <td>Yes</td>
+                    </tr>
+                    <tr>
+                        <td>lastName</td>
+                        <td>String</td>
+                        <td>User's last name</td>
+                        <td>Yes</td>
+                    </tr>
+                    <tr>
+                        <td>role</td>
+                        <td>Enum</td>
+                        <td>User role: SUPER_ADMIN, ADMIN, STAFF, USER</td>
+                        <td>Yes</td>
+                    </tr>
+                    <tr>
+                        <td>isActive</td>
+                        <td>Boolean</td>
+                        <td>Whether the user account is active</td>
+                        <td>Yes</td>
+                    </tr>
+                    <tr>
+                        <td>createdAt</td>
+                        <td>DateTime</td>
+                        <td>Account creation timestamp</td>
+                        <td>Yes</td>
+                    </tr>
+                    <tr>
+                        <td>updatedAt</td>
+                        <td>DateTime</td>
+                        <td>Last update timestamp</td>
+                        <td>Yes</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h4>library_users</h4>
+            <p>Extended information for library patrons who can borrow books.</p>
+            <table class="doc-table">
+                <thead>
+                    <tr>
+                        <th>Field</th>
+                        <th>Type</th>
+                        <th>Description</th>
+                        <th>Required</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>id</td>
+                        <td>String (Primary Key)</td>
+                        <td>Unique identifier</td>
+                        <td>Yes</td>
+                    </tr>
+                    <tr>
+                        <td>userId</td>
+                        <td>String (Foreign Key)</td>
+                        <td>Reference to users table</td>
+                        <td>Yes</td>
+                    </tr>
+                    <tr>
+                        <td>studentId</td>
+                        <td>String (Unique)</td>
+                        <td>Student ID number</td>
+                        <td>No</td>
+                    </tr>
+                    <tr>
+                        <td>departmentId</td>
+                        <td>String (Foreign Key)</td>
+                        <td>Reference to departments table</td>
+                        <td>No</td>
+                    </tr>
+                    <tr>
+                        <td>programId</td>
+                        <td>String (Foreign Key)</td>
+                        <td>Reference to programs table</td>
+                        <td>No</td>
+                    </tr>
+                    <tr>
+                        <td>contactNumber</td>
+                        <td>String</td>
+                        <td>Phone number for contact</td>
+                        <td>No</td>
+                    </tr>
+                    <tr>
+                        <td>address</td>
+                        <td>String</td>
+                        <td>Physical address</td>
+                        <td>No</td>
+                    </tr>
+                    <tr>
+                        <td>emergencyContact</td>
+                        <td>String</td>
+                        <td>Emergency contact information</td>
+                        <td>No</td>
+                    </tr>
+                    <tr>
+                        <td>isActive</td>
+                        <td>Boolean</td>
+                        <td>Whether the library account is active</td>
+                        <td>Yes</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h3>Academic Structure Tables</h3>
+
+            <h4>departments</h4>
+            <p>Academic departments within the institution.</p>
+            <table class="doc-table">
+                <thead>
+                    <tr>
+                        <th>Field</th>
+                        <th>Type</th>
+                        <th>Description</th>
+                        <th>Required</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>id</td>
+                        <td>String (Primary Key)</td>
+                        <td>Unique identifier</td>
+                        <td>Yes</td>
+                    </tr>
+                    <tr>
+                        <td>name</td>
+                        <td>String (Unique)</td>
+                        <td>Department name</td>
+                        <td>Yes</td>
+                    </tr>
+                    <tr>
+                        <td>code</td>
+                        <td>String (Unique)</td>
+                        <td>Department code (e.g., CS, ENG)</td>
+                        <td>Yes</td>
+                    </tr>
+                    <tr>
+                        <td>description</td>
+                        <td>String</td>
+                        <td>Department description</td>
+                        <td>No</td>
+                    </tr>
+                    <tr>
+                        <td>isActive</td>
+                        <td>Boolean</td>
+                        <td>Whether the department is active</td>
+                        <td>Yes</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h4>programs</h4>
+            <p>Academic programs offered by departments.</p>
+            <table class="doc-table">
+                <thead>
+                    <tr>
+                        <th>Field</th>
+                        <th>Type</th>
+                        <th>Description</th>
+                        <th>Required</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>id</td>
+                        <td>String (Primary Key)</td>
+                        <td>Unique identifier</td>
+                        <td>Yes</td>
+                    </tr>
+                    <tr>
+                        <td>name</td>
+                        <td>String</td>
+                        <td>Program name</td>
+                        <td>Yes</td>
+                    </tr>
+                    <tr>
+                        <td>code</td>
+                        <td>String (Unique)</td>
+                        <td>Program code</td>
+                        <td>Yes</td>
+                    </tr>
+                    <tr>
+                        <td>departmentId</td>
+                        <td>String (Foreign Key)</td>
+                        <td>Reference to departments table</td>
+                        <td>Yes</td>
+                    </tr>
+                    <tr>
+                        <td>description</td>
+                        <td>String</td>
+                        <td>Program description</td>
+                        <td>No</td>
+                    </tr>
+                    <tr>
+                        <td>duration</td>
+                        <td>String</td>
+                        <td>Program duration (e.g., "4 years")</td>
+                        <td>No</td>
+                    </tr>
+                    <tr>
+                        <td>isActive</td>
+                        <td>Boolean</td>
+                        <td>Whether the program is active</td>
+                        <td>Yes</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h3>Book Management Tables</h3>
+
+            <h4>book_categories</h4>
+            <p>Categories for organizing books in the library.</p>
+            <table class="doc-table">
+                <thead>
+                    <tr>
+                        <th>Field</th>
+                        <th>Type</th>
+                        <th>Description</th>
+                        <th>Required</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>id</td>
+                        <td>String (Primary Key)</td>
+                        <td>Unique identifier</td>
+                        <td>Yes</td>
+                    </tr>
+                    <tr>
+                        <td>name</td>
+                        <td>String (Unique)</td>
+                        <td>Category name</td>
+                        <td>Yes</td>
+                    </tr>
+                    <tr>
+                        <td>description</td>
+                        <td>String</td>
+                        <td>Category description</td>
+                        <td>No</td>
+                    </tr>
+                    <tr>
+                        <td>isActive</td>
+                        <td>Boolean</td>
+                        <td>Whether the category is active</td>
+                        <td>Yes</td>
+                    </tr>
+                    <tr>
+                        <td>createdAt</td>
+                        <td>DateTime</td>
+                        <td>Creation timestamp</td>
+                        <td>Yes</td>
+                    </tr>
+                    <tr>
+                        <td>updatedAt</td>
+                        <td>DateTime</td>
+                        <td>Last update timestamp</td>
+                        <td>Yes</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h4>book_sections</h4>
+            <p>Physical sections within the library for organizing books.</p>
+            <table class="doc-table">
+                <thead>
+                    <tr>
+                        <th>Field</th>
+                        <th>Type</th>
+                        <th>Description</th>
+                        <th>Required</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>id</td>
+                        <td>String (Primary Key)</td>
+                        <td>Unique identifier</td>
+                        <td>Yes</td>
+                    </tr>
+                    <tr>
+                        <td>name</td>
+                        <td>String (Unique)</td>
+                        <td>Section name</td>
+                        <td>Yes</td>
+                    </tr>
+                    <tr>
+                        <td>location</td>
+                        <td>String</td>
+                        <td>Physical location in library</td>
+                        <td>No</td>
+                    </tr>
+                    <tr>
+                        <td>description</td>
+                        <td>String</td>
+                        <td>Section description</td>
+                        <td>No</td>
+                    </tr>
+                    <tr>
+                        <td>isActive</td>
+                        <td>Boolean</td>
+                        <td>Whether the section is active</td>
+                        <td>Yes</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h4>books</h4>
+            <p>Main table for all books in the library catalog.</p>
+            <table class="doc-table">
+                <thead>
+                    <tr>
+                        <th>Field</th>
+                        <th>Type</th>
+                        <th>Description</th>
+                        <th>Required</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>id</td>
+                        <td>String (Primary Key)</td>
+                        <td>Unique identifier</td>
+                        <td>Yes</td>
+                    </tr>
+                    <tr>
+                        <td>isbn</td>
+                        <td>String (Unique)</td>
+                        <td>International Standard Book Number</td>
+                        <td>No</td>
+                    </tr>
+                    <tr>
+                        <td>title</td>
+                        <td>String</td>
+                        <td>Book title</td>
+                        <td>Yes</td>
+                    </tr>
+                    <tr>
+                        <td>author</td>
+                        <td>String</td>
+                        <td>Book author(s)</td>
+                        <td>Yes</td>
+                    </tr>
+                    <tr>
+                        <td>publisher</td>
+                        <td>String</td>
+                        <td>Publishing company</td>
+                        <td>No</td>
+                    </tr>
+                    <tr>
+                        <td>publishedYear</td>
+                        <td>Integer</td>
+                        <td>Year of publication</td>
+                        <td>No</td>
+                    </tr>
+                    <tr>
+                        <td>edition</td>
+                        <td>String</td>
+                        <td>Book edition</td>
+                        <td>No</td>
+                    </tr>
+                    <tr>
+                        <td>pages</td>
+                        <td>Integer</td>
+                        <td>Number of pages</td>
+                        <td>No</td>
+                    </tr>
+                    <tr>
+                        <td>categoryId</td>
+                        <td>String (Foreign Key)</td>
+                        <td>Reference to book_categories</td>
+                        <td>Yes</td>
+                    </tr>
+                    <tr>
+                        <td>sectionId</td>
+                        <td>String (Foreign Key)</td>
+                        <td>Reference to book_sections</td>
+                        <td>Yes</td>
+                    </tr>
+                    <tr>
+                        <td>totalCopies</td>
+                        <td>Integer</td>
+                        <td>Total number of copies owned</td>
+                        <td>Yes</td>
+                    </tr>
+                    <tr>
+                        <td>availableCopies</td>
+                        <td>Integer</td>
+                        <td>Number of copies available for borrowing</td>
+                        <td>Yes</td>
+                    </tr>
+                    <tr>
+                        <td>description</td>
+                        <td>String</td>
+                        <td>Book description or summary</td>
+                        <td>No</td>
+                    </tr>
+                    <tr>
+                        <td>coverImage</td>
+                        <td>String</td>
+                        <td>URL to book cover image</td>
+                        <td>No</td>
+                    </tr>
+                    <tr>
+                        <td>isActive</td>
+                        <td>Boolean</td>
+                        <td>Whether the book is active in catalog</td>
+                        <td>Yes</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h3>Transaction Tables</h3>
+
+            <h4>borrowing_transactions</h4>
+            <p>Records of all book borrowing and return transactions.</p>
+            <table class="doc-table">
+                <thead>
+                    <tr>
+                        <th>Field</th>
+                        <th>Type</th>
+                        <th>Description</th>
+                        <th>Required</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>id</td>
+                        <td>String (Primary Key)</td>
+                        <td>Unique identifier</td>
+                        <td>Yes</td>
+                    </tr>
+                    <tr>
+                        <td>userId</td>
+                        <td>String (Foreign Key)</td>
+                        <td>Reference to users table</td>
+                        <td>Yes</td>
+                    </tr>
+                    <tr>
+                        <td>bookId</td>
+                        <td>String (Foreign Key)</td>
+                        <td>Reference to books table</td>
+                        <td>Yes</td>
+                    </tr>
+                    <tr>
+                        <td>borrowDate</td>
+                        <td>DateTime</td>
+                        <td>Date and time when book was borrowed</td>
+                        <td>Yes</td>
+                    </tr>
+                    <tr>
+                        <td>dueDate</td>
+                        <td>DateTime</td>
+                        <td>Date when book should be returned</td>
+                        <td>Yes</td>
+                    </tr>
+                    <tr>
+                        <td>returnDate</td>
+                        <td>DateTime</td>
+                        <td>Actual return date (null if not returned)</td>
+                        <td>No</td>
+                    </tr>
+                    <tr>
+                        <td>status</td>
+                        <td>Enum</td>
+                        <td>BORROWED, RETURNED, OVERDUE, LOST</td>
+                        <td>Yes</td>
+                    </tr>
+                    <tr>
+                        <td>renewalCount</td>
+                        <td>Integer</td>
+                        <td>Number of times the loan was renewed</td>
+                        <td>Yes</td>
+                    </tr>
+                    <tr>
+                        <td>staffId</td>
+                        <td>String (Foreign Key)</td>
+                        <td>Staff member who processed the transaction</td>
+                        <td>No</td>
+                    </tr>
+                    <tr>
+                        <td>notes</td>
+                        <td>String</td>
+                        <td>Additional notes about the transaction</td>
+                        <td>No</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h3>Locker Management Tables</h3>
+
+            <h4>locker_transactions</h4>
+            <p>Records of locker assignments and usage.</p>
+            <table class="doc-table">
+                <thead>
+                    <tr>
+                        <th>Field</th>
+                        <th>Type</th>
+                        <th>Description</th>
+                        <th>Required</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>id</td>
+                        <td>String (Primary Key)</td>
+                        <td>Unique identifier</td>
+                        <td>Yes</td>
+                    </tr>
+                    <tr>
+                        <td>lockerNumber</td>
+                        <td>String</td>
+                        <td>Locker identification number</td>
+                        <td>Yes</td>
+                    </tr>
+                    <tr>
+                        <td>userId</td>
+                        <td>String (Foreign Key)</td>
+                        <td>Reference to users table</td>
+                        <td>Yes</td>
+                    </tr>
+                    <tr>
+                        <td>assignDate</td>
+                        <td>DateTime</td>
+                        <td>Date when locker was assigned</td>
+                        <td>Yes</td>
+                    </tr>
+                    <tr>
+                        <td>expiryDate</td>
+                        <td>DateTime</td>
+                        <td>Date when locker assignment expires</td>
+                        <td>Yes</td>
+                    </tr>
+                    <tr>
+                        <td>returnDate</td>
+                        <td>DateTime</td>
+                        <td>Date when locker was returned</td>
+                        <td>No</td>
+                    </tr>
+                    <tr>
+                        <td>status</td>
+                        <td>Enum</td>
+                        <td>ACTIVE, EXPIRED, RETURNED</td>
+                        <td>Yes</td>
+                    </tr>
+                    <tr>
+                        <td>staffId</td>
+                        <td>String (Foreign Key)</td>
+                        <td>Staff member who processed the assignment</td>
+                        <td>No</td>
+                    </tr>
+                    <tr>
+                        <td>deposit</td>
+                        <td>Decimal</td>
+                        <td>Deposit amount paid</td>
+                        <td>No</td>
+                    </tr>
+                    <tr>
+                        <td>notes</td>
+                        <td>String</td>
+                        <td>Additional notes</td>
+                        <td>No</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h3>Monitoring and Audit Tables</h3>
+
+            <h4>entry_logs</h4>
+            <p>Records of library entry and exit events.</p>
+            <table class="doc-table">
+                <thead>
+                    <tr>
+                        <th>Field</th>
+                        <th>Type</th>
+                        <th>Description</th>
+                        <th>Required</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>id</td>
+                        <td>String (Primary Key)</td>
+                        <td>Unique identifier</td>
+                        <td>Yes</td>
+                    </tr>
+                    <tr>
+                        <td>userId</td>
+                        <td>String (Foreign Key)</td>
+                        <td>Reference to users table</td>
+                        <td>Yes</td>
+                    </tr>
+                    <tr>
+                        <td>entryTime</td>
+                        <td>DateTime</td>
+                        <td>Time of library entry</td>
+                        <td>Yes</td>
+                    </tr>
+                    <tr>
+                        <td>exitTime</td>
+                        <td>DateTime</td>
+                        <td>Time of library exit</td>
+                        <td>No</td>
+                    </tr>
+                    <tr>
+                        <td>purpose</td>
+                        <td>String</td>
+                        <td>Purpose of visit</td>
+                        <td>No</td>
+                    </tr>
+                    <tr>
+                        <td>status</td>
+                        <td>Enum</td>
+                        <td>ENTERED, EXITED</td>
+                        <td>Yes</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h4>activity_logs</h4>
+            <p>System audit trail for tracking user actions.</p>
+            <table class="doc-table">
+                <thead>
+                    <tr>
+                        <th>Field</th>
+                        <th>Type</th>
+                        <th>Description</th>
+                        <th>Required</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>id</td>
+                        <td>String (Primary Key)</td>
+                        <td>Unique identifier</td>
+                        <td>Yes</td>
+                    </tr>
+                    <tr>
+                        <td>userId</td>
+                        <td>String (Foreign Key)</td>
+                        <td>Reference to users table</td>
+                        <td>Yes</td>
+                    </tr>
+                    <tr>
+                        <td>action</td>
+                        <td>String</td>
+                        <td>Action performed</td>
+                        <td>Yes</td>
+                    </tr>
+                    <tr>
+                        <td>resource</td>
+                        <td>String</td>
+                        <td>Resource affected</td>
+                        <td>Yes</td>
+                    </tr>
+                    <tr>
+                        <td>resourceId</td>
+                        <td>String</td>
+                        <td>ID of affected resource</td>
+                        <td>No</td>
+                    </tr>
+                    <tr>
+                        <td>details</td>
+                        <td>String</td>
+                        <td>Additional details about the action</td>
+                        <td>No</td>
+                    </tr>
+                    <tr>
+                        <td>ipAddress</td>
+                        <td>String</td>
+                        <td>IP address of the user</td>
+                        <td>No</td>
+                    </tr>
+                    <tr>
+                        <td>userAgent</td>
+                        <td>String</td>
+                        <td>Browser user agent</td>
+                        <td>No</td>
+                    </tr>
+                    <tr>
+                        <td>timestamp</td>
+                        <td>DateTime</td>
+                        <td>When the action occurred</td>
+                        <td>Yes</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h4>notifications</h4>
+            <p>System notifications for users.</p>
+            <table class="doc-table">
+                <thead>
+                    <tr>
+                        <th>Field</th>
+                        <th>Type</th>
+                        <th>Description</th>
+                        <th>Required</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>id</td>
+                        <td>String (Primary Key)</td>
+                        <td>Unique identifier</td>
+                        <td>Yes</td>
+                    </tr>
+                    <tr>
+                        <td>userId</td>
+                        <td>String (Foreign Key)</td>
+                        <td>Reference to users table</td>
+                        <td>Yes</td>
+                    </tr>
+                    <tr>
+                        <td>title</td>
+                        <td>String</td>
+                        <td>Notification title</td>
+                        <td>Yes</td>
+                    </tr>
+                    <tr>
+                        <td>message</td>
+                        <td>String</td>
+                        <td>Notification message</td>
+                        <td>Yes</td>
+                    </tr>
+                    <tr>
+                        <td>type</td>
+                        <td>Enum</td>
+                        <td>INFO, WARNING, ERROR, SUCCESS</td>
+                        <td>Yes</td>
+                    </tr>
+                    <tr>
+                        <td>isRead</td>
+                        <td>Boolean</td>
+                        <td>Whether notification has been read</td>
+                        <td>Yes</td>
+                    </tr>
+                    <tr>
+                        <td>relatedResource</td>
+                        <td>String</td>
+                        <td>Related resource type</td>
+                        <td>No</td>
+                    </tr>
+                    <tr>
+                        <td>relatedResourceId</td>
+                        <td>String</td>
+                        <td>Related resource ID</td>
+                        <td>No</td>
+                    </tr>
+                    <tr>
+                        <td>createdAt</td>
+                        <td>DateTime</td>
+                        <td>Creation timestamp</td>
+                        <td>Yes</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h2>Database Relationships</h2>
+
+            <h3>User Relationships</h3>
+            <ul class="feature-list">
+                <li><strong>users → library_users:</strong> One-to-one relationship. Each user can have extended library information.</li>
+                <li><strong>departments → library_users:</strong> One-to-many relationship. Each department can have multiple library users.</li>
+                <li><strong>programs → library_users:</strong> One-to-many relationship. Each program can have multiple library users.</li>
+                <li><strong>departments → programs:</strong> One-to-many relationship. Each department can offer multiple programs.</li>
+            </ul>
+
+            <h3>Book Relationships</h3>
+            <ul class="feature-list">
+                <li><strong>book_categories → books:</strong> One-to-many relationship. Each category can contain multiple books.</li>
+                <li><strong>book_sections → books:</strong> One-to-many relationship. Each section can store multiple books.</li>
+                <li><strong>books → borrowing_transactions:</strong> One-to-many relationship. Each book can have multiple borrowing records.</li>
+                <li><strong>users → borrowing_transactions:</strong> One-to-many relationship. Each user can have multiple borrowing records.</li>
+            </ul>
+
+            <h3>Transaction Relationships</h3>
+            <ul class="feature-list">
+                <li><strong>users → locker_transactions:</strong> One-to-many relationship. Each user can have multiple locker assignments.</li>
+                <li><strong>users → entry_logs:</strong> One-to-many relationship. Each user can have multiple entry records.</li>
+                <li><strong>users → activity_logs:</strong> One-to-many relationship. Each user can perform multiple actions.</li>
+                <li><strong>users → notifications:</strong> One-to-many relationship. Each user can receive multiple notifications.</li>
+            </ul>
+
+            <h2>Data Integrity and Constraints</h2>
+
+            <h3>Primary Keys</h3>
+            <p>All tables use string-based UUIDs as primary keys to ensure uniqueness across distributed systems and avoid sequential ID security issues.</p>
+
+            <h3>Foreign Key Constraints</h3>
+            <p>All foreign key relationships are enforced at the database level to maintain referential integrity. Cascade delete operations are used selectively to prevent orphaned records.</p>
+
+            <h3>Unique Constraints</h3>
+            <ul class="feature-list">
+                <li><strong>users.email:</strong> Ensures no duplicate email addresses</li>
+                <li><strong>library_users.studentId:</strong> Ensures unique student IDs</li>
+                <li><strong>departments.name and departments.code:</strong> Prevents duplicate departments</li>
+                <li><strong>programs.code:</strong> Ensures unique program codes</li>
+                <li><strong>book_categories.name:</strong> Prevents duplicate category names</li>
+                <li><strong>book_sections.name:</strong> Prevents duplicate section names</li>
+                <li><strong>books.isbn:</strong> Ensures unique ISBNs when provided</li>
+            </ul>
+
+            <h3>Check Constraints</h3>
+            <ul class="feature-list">
+                <li><strong>books.totalCopies ≥ 0:</strong> Ensures non-negative copy counts</li>
+                <li><strong>books.availableCopies ≤ totalCopies:</strong> Ensures available copies don't exceed total</li>
+                <li><strong>borrowing_transactions.dueDate > borrowDate:</strong> Ensures logical date ordering</li>
+                <li><strong>locker_transactions.expiryDate > assignDate:</strong> Ensures logical date ordering</li>
+            </ul>
+
+            <h2>Indexing Strategy</h2>
+
+            <h3>Performance Indexes</h3>
+            <ul class="feature-list">
+                <li><strong>users.email:</strong> Unique index for fast login lookups</li>
+                <li><strong>library_users.studentId:</strong> Index for student ID searches</li>
+                <li><strong>books.title, books.author:</strong> Composite index for book searches</li>
+                <li><strong>books.isbn:</strong> Index for ISBN lookups</li>
+                <li><strong>borrowing_transactions.status:</strong> Index for filtering active loans</li>
+                <li><strong>borrowing_transactions.dueDate:</strong> Index for overdue book queries</li>
+                <li><strong>entry_logs.entryTime:</strong> Index for time-based entry reports</li>
+                <li><strong>activity_logs.timestamp:</strong> Index for chronological audit queries</li>
+            </ul>
+
+            <h2>Data Security</h2>
+
+            <h3>Sensitive Data Protection</h3>
+            <ul class="feature-list">
+                <li><strong>Password Hashing:</strong> All passwords are hashed using bcrypt before storage</li>
+                <li><strong>Personal Information:</strong> Contact numbers and addresses are stored securely</li>
+                <li><strong>Audit Trail:</strong> All sensitive operations are logged in activity_logs</li>
+                <li><strong>Access Control:</strong> Database access is restricted by user roles</li>
+            </ul>
+
+            <h3>Data Retention</h3>
+            <ul class="feature-list">
+                <li><strong>Soft Deletes:</strong> User accounts are deactivated rather than deleted to preserve transaction history</li>
+                <li><strong>Historical Records:</strong> Borrowing and locker transactions are preserved for reporting</li>
+                <li><strong>Log Rotation:</strong> Activity logs and entry logs may be archived after a specified period</li>
+            </ul>
+
+            <div class="alert alert-warning">
+                <strong>Important:</strong> This database schema is designed for scalability and maintains referential integrity. Any modifications should be done through proper migration scripts to avoid data loss.
+            </div>
+        </div>
+    </div>
+
+    <script src="scripts.js"></script>
+</body>
+</html>

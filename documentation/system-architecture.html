@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>System Architecture - DWCC AccessLib Documentation</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <aside class="sidebar">
+            <div class="logo">
+                <h2>DWCC AccessLib</h2>
+                <p>Documentation</p>
+            </div>
+            
+            <div class="search-box">
+                <input type="text" id="searchInput" placeholder="Search documentation...">
+            </div>
+            
+            <nav class="nav-menu">
+                <ul>
+                    <li><a href="index.html">Overview</a></li>
+                    <li><a href="system-architecture.html" class="active">System Architecture</a></li>
+                    <li><a href="user-roles-permissions.html">User Roles & Permissions</a></li>
+                    <li><a href="database-schema.html">Database Schema</a></li>
+                    <li><a href="authentication.html">Authentication System</a></li>
+                    <li><a href="navigation-pages.html">Navigation & Pages</a></li>
+                    <li><a href="api-endpoints.html">API Endpoints</a></li>
+                    <li><a href="book-management.html">Book Management</a></li>
+                    <li><a href="locker-management.html">Locker Management</a></li>
+                    <li><a href="user-management.html">User Management</a></li>
+                    <li><a href="entry-monitoring.html">Entry Monitoring</a></li>
+                    <li><a href="reports-analytics.html">Reports & Analytics</a></li>
+                    <li><a href="system-settings.html">System Settings</a></li>
+                    <li><a href="fine-system.html">Fine System</a></li>
+                    <li><a href="notification-system.html">Notification System</a></li>
+                    <li><a href="security-features.html">Security Features</a></li>
+                    <li><a href="deployment-setup.html">Deployment & Setup</a></li>
+                    <li><a href="troubleshooting.html">Troubleshooting</a></li>
+                </ul>
+            </nav>
+        </aside>
+        
+        <main class="content">
+            <header class="page-header">
+                <h1>System Architecture</h1>
+                <p class="subtitle">Understanding the technical foundation and design decisions</p>
+            </header>
+            
+            <section class="content-section">
+                <h2>Architecture Overview</h2>
+                <p>DWCC AccessLib is built using a modern, full-stack web architecture that emphasizes security, scalability, and maintainability. The system follows a three-tier architecture pattern with clear separation of concerns.</p>
+                
+                <div class="architecture-diagram">
+                    <div class="tier presentation">
+                        <h3>Presentation Layer</h3>
+                        <p>Next.js Frontend with React Components</p>
+                        <ul>
+                            <li>TypeScript for type safety</li>
+                            <li>Tailwind CSS for styling</li>
+                            <li>SweetAlert2 for notifications</li>
+                            <li>Responsive design</li>
+                        </ul>
+                    </div>
+                    <div class="tier business">
+                        <h3>Business Logic Layer</h3>
+                        <p>Next.js API Routes with Middleware</p>
+                        <ul>
+                            <li>NextAuth.js authentication</li>
+                            <li>Role-based access control</li>
+                            <li>Data validation</li>
+                            <li>Business rules enforcement</li>
+                        </ul>
+                    </div>
+                    <div class="tier data">
+                        <h3>Data Layer</h3>
+                        <p>MySQL Database with Prisma ORM</p>
+                        <ul>
+                            <li>Relational database design</li>
+                            <li>ACID transactions</li>
+                            <li>Data integrity constraints</li>
+                            <li>Audit logging</li>
+                        </ul>
+                    </div>
+                </div>
+                
+                <h2>Technology Stack</h2>
+                
+                <h3>Frontend Technologies</h3>
+                <div class="tech-details">
+                    <h4>Next.js 14</h4>
+                    <p><strong>Why chosen:</strong> Next.js provides server-side rendering, automatic code splitting, and built-in API routes, making it ideal for a full-stack application. The App Router provides better organization and performance.</p>
+                    <p><strong>Benefits:</strong></p>
+                    <ul>
+                        <li>Improved SEO with server-side rendering</li>
+                        <li>Better performance with automatic optimization</li>
+                        <li>Simplified deployment and configuration</li>
+                        <li>Built-in API routes eliminate need for separate backend</li>
+                    </ul>
+                    
+                    <h4>TypeScript</h4>
+                    <p><strong>Why chosen:</strong> TypeScript adds static type checking to JavaScript, reducing bugs and improving code maintainability in a complex application like a library management system.</p>
+                    <p><strong>Benefits:</strong></p>
+                    <ul>
+                        <li>Compile-time error detection</li>
+                        <li>Better IDE support and autocomplete</li>
+                        <li>Improved code documentation</li>
+                        <li>Easier refactoring and maintenance</li>
+                    </ul>
+                    
+                    <h4>Tailwind CSS</h4>
+                    <p><strong>Why chosen:</strong> Tailwind CSS provides utility-first styling that allows for rapid UI development while maintaining consistency across the application.</p>
+                    <p><strong>Benefits:</strong></p>
+                    <ul>
+                        <li>Consistent design system</li>
+                        <li>Faster development</li>
+                        <li>Smaller CSS bundle size</li>
+                        <li>Built-in responsive design utilities</li>
+                    </ul>
+                </div>
+                
+                <h3>Backend Technologies</h3>
+                <div class="tech-details">
+                    <h4>Next.js API Routes</h4>
+                    <p><strong>Why chosen:</strong> Using Next.js API routes eliminates the need for a separate backend server while providing full REST API capabilities.</p>
+                    <p><strong>Benefits:</strong></p>
+                    <ul>
+                        <li>Simplified deployment (single application)</li>
+                        <li>Shared type definitions between frontend and backend</li>
+                        <li>Automatic API optimization</li>
+                        <li>Built-in middleware support</li>
+                    </ul>
+                    
+                    <h4>NextAuth.js</h4>
+                    <p><strong>Why chosen:</strong> NextAuth.js provides a complete authentication solution with support for various providers and security best practices.</p>
+                    <p><strong>Benefits:</strong></p>
+                    <ul>
+                        <li>Secure session management</li>
+                        <li>JWT token handling</li>
+                        <li>Customizable authentication flows</li>
+                        <li>Built-in CSRF protection</li>
+                    </ul>
+                    
+                    <h4>Prisma ORM</h4>
+                    <p><strong>Why chosen:</strong> Prisma provides type-safe database access with excellent TypeScript integration and migration capabilities.</p>
+                    <p><strong>Benefits:</strong></p>
+                    <ul>
+                        <li>Type-safe database queries</li>
+                        <li>Automatic migration generation</li>
+                        <li>Excellent developer experience</li>
+                        <li>Query optimization</li>
+                    </ul>
+                </div>
+                
+                <h3>Database Technology</h3>
+                <div class="tech-details">
+                    <h4>MySQL 8.0</h4>
+                    <p><strong>Why chosen:</strong> MySQL is a proven, reliable relational database that provides excellent performance for a library management system's data requirements.</p>
+                    <p><strong>Benefits:</strong></p>
+                    <ul>
+                        <li>ACID compliance for data integrity</li>
+                        <li>Excellent performance for read-heavy workloads</li>
+                        <li>Strong community and documentation</li>
+                        <li>Cost-effective and widely supported</li>
+                    </ul>
+                </div>
+                
+                <h2>System Design Principles</h2>
+                
+                <h3>Security First</h3>
+                <p>Security is built into every layer of the application:</p>
+                <ul>
+                    <li><strong>Authentication:</strong> Secure credential-based authentication with password hashing</li>
+                    <li><strong>Authorization:</strong> Role-based access control (RBAC) enforced at API level</li>
+                    <li><strong>Data Protection:</strong> Input validation and sanitization</li>
+                    <li><strong>Audit Logging:</strong> Comprehensive activity tracking</li>
+                    <li><strong>Session Management:</strong> Secure session handling with automatic expiration</li>
+                </ul>
+                
+                <h3>Scalability</h3>
+                <p>The architecture is designed to handle growth:</p>
+                <ul>
+                    <li><strong>Stateless Design:</strong> API routes are stateless for easy horizontal scaling</li>
+                    <li><strong>Database Optimization:</strong> Proper indexing and query optimization</li>
+                    <li><strong>Caching Strategy:</strong> Client-side caching and API response optimization</li>
+                    <li><strong>Modular Code:</strong> Component-based architecture for easy maintenance</li>
+                </ul>
+                
+                <h3>Maintainability</h3>
+                <p>Code organization follows best practices:</p>
+                <ul>
+                    <li><strong>Separation of Concerns:</strong> Clear boundaries between layers</li>
+                    <li><strong>Type Safety:</strong> TypeScript throughout the application</li>
+                    <li><strong>Code Reusability:</strong> Shared components and utilities</li>
+                    <li><strong>Error Handling:</strong> Consistent error handling patterns</li>
+                </ul>
+                
+                <h2>Project Structure</h2>
+                
+                <div class="code-block">
+dwcc-accesslib/
+├── app/                          # Next.js App Router pages
+│   ├── api/                      # API routes
+│   │   ├── auth/                 # Authentication endpoints
+│   │   ├── books/                # Book management APIs
+│   │   ├── users/                # User management APIs
+│   │   ├── locker-transactions/  # Locker APIs
+│   │   └── system-settings/      # Configuration APIs
+│   ├── dashboard/                # Dashboard pages
+│   ├── books/                    # Book management pages
+│   ├── users/                    # User management pages
+│   ├── lockers/                  # Locker management pages
+│   └── system-settings/          # System configuration pages
+├── components/                   # Reusable React components
+│   ├── ui/                       # Base UI components
+│   ├── forms/                    # Form components
+│   ├── layout/                   # Layout components
+│   └── charts/                   # Data visualization
+├── lib/                          # Utility libraries
+│   ├── auth.ts                   # Authentication configuration
+│   ├── prisma.ts                 # Database client
+│   ├── constants.ts              # Application constants
+│   └── utils.ts                  # Helper functions
+├── prisma/                       # Database schema and migrations
+│   └── schema.prisma             # Database schema definition
+├── types/                        # TypeScript type definitions
+└── public/                       # Static assets
+                </div>
+                
+                <h2>Data Flow Architecture</h2>
+                
+                <h3>Request Flow</h3>
+                <ol>
+                    <li><strong>Client Request:</strong> User interacts with React component</li>
+                    <li><strong>API Call:</strong> Component makes API request to Next.js route</li>
+                    <li><strong>Authentication:</strong> NextAuth middleware validates session</li>
+                    <li><strong>Authorization:</strong> Role-based access control checks permissions</li>
+                    <li><strong>Business Logic:</strong> API route processes request with validation</li>
+                    <li><strong>Database Operation:</strong> Prisma executes database query</li>
+                    <li><strong>Response:</strong> Data is returned through the chain</li>
+                    <li><strong>UI Update:</strong> React component updates based on response</li>
+                </ol>
+                
+                <h3>Authentication Flow</h3>
+                <ol>
+                    <li><strong>Login Request:</strong> User submits credentials</li>
+                    <li><strong>Credential Validation:</strong> NextAuth verifies against database</li>
+                    <li><strong>Session Creation:</strong> JWT token is generated and stored</li>
+                    <li><strong>Role Assignment:</strong> User role is embedded in session</li>
+                    <li><strong>Redirect:</strong> User is redirected to appropriate dashboard</li>
+                </ol>
+                
+                <h2>Security Architecture</h2>
+                
+                <h3>Authentication Layer</h3>
+                <div class="security-layer">
+                    <h4>Components:</h4>
+                    <ul>
+                        <li><strong>NextAuth.js:</strong> Handles authentication flow</li>
+                        <li><strong>bcryptjs:</strong> Password hashing</li>
+                        <li><strong>JWT Tokens:</strong> Session management</li>
+                        <li><strong>Database Sessions:</strong> Persistent session storage</li>
+                    </ul>
+                    
+                    <h4>Security Features:</h4>
+                    <ul>
+                        <li>Password complexity requirements</li>
+                        <li>Account lockout after failed attempts</li>
+                        <li>Session expiration and renewal</li>
+                        <li>Audit logging of authentication events</li>
+                    </ul>
+                </div>
+                
+                <h3>Authorization Layer</h3>
+                <div class="security-layer">
+                    <h4>Implementation:</h4>
+                    <ul>
+                        <li><strong>Middleware:</strong> Route-level access control</li>
+                        <li><strong>API Guards:</strong> Endpoint protection</li>
+                        <li><strong>Component Guards:</strong> UI element visibility</li>
+                        <li><strong>Data Filtering:</strong> Role-based data access</li>
+                    </ul>
+                    
+                    <h4>Access Control:</h4>
+                    <ul>
+                        <li>Role-based permissions matrix</li>
+                        <li>Resource-level access control</li>
+                        <li>Action-specific permissions</li>
+                        <li>Dynamic permission evaluation</li>
+                    </ul>
+                </div>
+                
+                <h2>Performance Architecture</h2>
+                
+                <h3>Frontend Optimization</h3>
+                <ul>
+                    <li><strong>Code Splitting:</strong> Automatic by Next.js for faster loading</li>
+                    <li><strong>Image Optimization:</strong> Next.js Image component</li>
+                    <li><strong>Static Generation:</strong> Pre-built pages where possible</li>
+                    <li><strong>Client Caching:</strong> Browser caching for repeated requests</li>
+                </ul>
+                
+                <h3>Backend Optimization</h3>
+                <ul>
+                    <li><strong>Database Indexing:</strong> Optimized query performance</li>
+                    <li><strong>Connection Pooling:</strong> Efficient database connections</li>
+                    <li><strong>Query Optimization:</strong> Prisma query optimization</li>
+                    <li><strong>Response Caching:</strong> API response optimization</li>
+                </ul>
+                
+                <h2>Error Handling Architecture</h2>
+                
+                <h3>Error Boundaries</h3>
+                <ul>
+                    <li><strong>API Level:</strong> Structured error responses</li>
+                    <li><strong>Component Level:</strong> React error boundaries</li>
+                    <li><strong>Global Level:</strong> Application-wide error handling</li>
+                    <li><strong>Database Level:</strong> Transaction rollback on errors</li>
+                </ul>
+                
+                <h3>Error Types</h3>
+                <div class="error-types">
+                    <h4>Application Errors:</h4>
+                    <ul>
+                        <li>Validation errors</li>
+                        <li>Business rule violations</li>
+                        <li>Resource not found</li>
+                        <li>Permission denied</li>
+                    </ul>
+                    
+                    <h4>System Errors:</h4>
+                    <ul>
+                        <li>Database connection issues</li>
+                        <li>Authentication failures</li>
+                        <li>Network timeouts</li>
+                        <li>Server errors</li>
+                    </ul>
+                </div>
+                
+                <h2>Deployment Architecture</h2>
+                
+                <h3>Production Environment</h3>
+                <p>The system is designed for deployment in various environments:</p>
+                
+                <div class="deployment-options">
+                    <h4>Option 1: Traditional Hosting</h4>
+                    <ul>
+                        <li>Node.js server hosting</li>
+                        <li>Separate MySQL database server</li>
+                        <li>Reverse proxy (Nginx)</li>
+                        <li>SSL certificate management</li>
+                    </ul>
+                    
+                    <h4>Option 2: Cloud Platform</h4>
+                    <ul>
+                        <li>Vercel for Next.js hosting</li>
+                        <li>PlanetScale for MySQL database</li>
+                        <li>Automatic SSL and CDN</li>
+                        <li>Serverless function execution</li>
+                    </ul>
+                    
+                    <h4>Option 3: Container Deployment</h4>
+                    <ul>
+                        <li>Docker containerization</li>
+                        <li>Docker Compose orchestration</li>
+                        <li>Kubernetes for scaling</li>
+                        <li>Container registry management</li>
+                    </ul>
+                </div>
+                
+                <h2>Monitoring and Logging</h2>
+                
+                <h3>Application Monitoring</h3>
+                <ul>
+                    <li><strong>Audit Logs:</strong> All user actions are logged</li>
+                    <li><strong>Error Tracking:</strong> System errors are captured and logged</li>
+                    <li><strong>Performance Metrics:</strong> API response times and database query performance</li>
+                    <li><strong>User Activity:</strong> Login attempts, session management</li>
+                </ul>
+                
+                <h3>System Health</h3>
+                <ul>
+                    <li><strong>Database Health:</strong> Connection status and query performance</li>
+                    <li><strong>Application Health:</strong> Service availability and response times</li>
+                    <li><strong>Security Events:</strong> Failed login attempts and suspicious activity</li>
+                    <li><strong>Resource Usage:</strong> Memory and CPU utilization</li>
+                </ul>
+                
+                <h2>Future Architecture Considerations</h2>
+                
+                <h3>Scalability Enhancements</h3>
+                <ul>
+                    <li><strong>Microservices:</strong> Breaking down into smaller services</li>
+                    <li><strong>API Gateway:</strong> Centralized API management</li>
+                    <li><strong>Caching Layer:</strong> Redis for improved performance</li>
+                    <li><strong>Load Balancing:</strong> Distributing traffic across instances</li>
+                </ul>
+                
+                <h3>Feature Additions</h3>
+                <ul>
+                    <li><strong>Mobile App:</strong> React Native or PWA</li>
+                    <li><strong>Real-time Features:</strong> WebSocket implementation</li>
+                    <li><strong>Integration APIs:</strong> External system integration</li>
+                    <li><strong>Advanced Analytics:</strong> Business intelligence features</li>
+                </ul>
+                
+                <div class="alert alert-info">
+                    <strong>Design Philosophy:</strong> The architecture prioritizes security, maintainability, and user experience while remaining flexible enough to accommodate future growth and feature additions.
+                </div>
+            </section>
+        </main>
+    </div>
+    
+    <script src="scripts.js"></script>
+</body>
+</html>

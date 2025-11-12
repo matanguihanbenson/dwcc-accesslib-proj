@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Navigation & Pages - DWCC AccessLib Documentation</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <aside class="sidebar">
+            <div class="logo">
+                <h2>DWCC AccessLib</h2>
+                <p>Documentation</p>
+            </div>
+            
+            <div class="search-box">
+                <input type="text" id="searchInput" placeholder="Search documentation...">
+            </div>
+            
+            <nav class="nav-menu">
+                <ul>
+                    <li><a href="index.html">Overview</a></li>
+                    <li><a href="system-architecture.html">System Architecture</a></li>
+                    <li><a href="user-roles-permissions.html">User Roles & Permissions</a></li>
+                    <li><a href="database-schema.html">Database Schema</a></li>
+                    <li><a href="authentication.html">Authentication System</a></li>
+                    <li><a href="navigation-pages.html" class="active">Navigation & Pages</a></li>
+                    <li><a href="api-endpoints.html">API Endpoints</a></li>
+                    <li><a href="book-management.html">Book Management</a></li>
+                    <li><a href="locker-management.html">Locker Management</a></li>
+                    <li><a href="user-management.html">User Management</a></li>
+                    <li><a href="entry-monitoring.html">Entry Monitoring</a></li>
+                    <li><a href="reports-analytics.html">Reports & Analytics</a></li>
+                    <li><a href="system-settings.html">System Settings</a></li>
+                    <li><a href="fine-system.html">Fine System</a></li>
+                    <li><a href="notification-system.html">Notification System</a></li>
+                    <li><a href="security-features.html">Security Features</a></li>
+                    <li><a href="deployment-setup.html">Deployment & Setup</a></li>
+                    <li><a href="troubleshooting.html">Troubleshooting</a></li>
+                </ul>
+            </nav>
+        </aside>
+        
+        <main class="content">
+            <header class="page-header">
+                <h1>Navigation & Pages</h1>
+                <p class="subtitle">Complete guide to all system pages and their functions</p>
+            </header>
+            
+            <section class="content-section">
+                <h2>Navigation Structure</h2>
+                <p>The DWCC AccessLib system uses a hierarchical navigation structure that adapts based on user roles. The sidebar navigation provides quick access to all authorized features while maintaining a clean and organized interface.</p>
+                
+                <div class="alert alert-info">
+                    <strong>Role-Based Navigation:</strong> Users only see navigation items they have permission to access. This ensures a clean interface and prevents confusion.
+                </div>
+                
+                <h2>Main Navigation Items</h2>
+                
+                <h3>Dashboard</h3>
+                <div class="page-detail">
+                    <p><strong>URL:</strong> <span class="inline-code">/dashboard</span></p>
+                    <p><strong>Access:</strong> SUPER_ADMIN, ADMIN, STAFF</p>
+                    <p><strong>Purpose:</strong> Provides an overview of library operations with key metrics and quick actions.</p>
+                    
+                    <h4>Content Displayed:</h4>
+                    <ul>
+                        <li><strong>Statistics Cards:</strong> 
+                            <ul>
+                                <li>Total books in collection</li>
+                                <li>Books currently borrowed</li>
+                                <li>Available lockers</li>
+                                <li>Active library users</li>
+                            </ul>
+                        </li>
+                        <li><strong>Recent Activity:</strong> Latest book transactions and locker assignments</li>
+                        <li><strong>Quick Actions:</strong> Role-appropriate shortcuts to common tasks</li>
+                        <li><strong>Charts and Analytics:</strong> Visual representation of library usage trends</li>
+                    </ul>
+                    
+                    <h4>Role-Specific Features:</h4>
+                    <ul>
+                        <li><strong>SUPER_ADMIN:</strong> System health indicators and admin shortcuts</li>
+                        <li><strong>ADMIN:</strong> Management overview and staff performance metrics</li>
+                        <li><strong>STAFF:</strong> Daily operations focus with pending tasks</li>
+                    </ul>
+                </div>
+                
+                <h3>Entry Monitoring</h3>
+                <div class="page-detail">
+                    <p><strong>URL:</strong> <span class="inline-code">/entry-monitoring</span></p>
+                    <p><strong>Access:</strong> ADMIN, STAFF</p>
+                    <p><strong>Purpose:</strong> Track and monitor library entry and exit activities in real-time.</p>
+                    
+                    <h4>Features:</h4>
+                    <ul>
+                        <li><strong>Real-time Entry Log:</strong> Live display of people entering and exiting</li>
+                        <li><strong>RFID Integration:</strong> Automatic detection of RFID-enabled cards</li>
+                        <li><strong>Manual Entry:</strong> Staff can manually log entries for users without RFID</li>
+                        <li><strong>Search and Filter:</strong> Find specific entry records by user or time</li>
+                        <li><strong>Daily Statistics:</strong> Summary of daily visitor counts</li>
+                        <li><strong>Export Options:</strong> Download entry logs for reporting</li>
+                    </ul>
+                    
+                    <h4>Why This Feature:</h4>
+                    <p>Entry monitoring helps the library track usage patterns, ensure security, and maintain accurate visitor records for administrative purposes.</p>
+                </div>
+                
+                <h3>Books Management</h3>
+                <div class="page-detail">
+                    <p><strong>Main URL:</strong> <span class="inline-code">/books</span></p>
+                    <p><strong>Access:</strong> Varies by sub-section</p>
+                    
+                    <h4>Sub-navigation Items:</h4>
+                    
+                    <div class="sub-page">
+                        <h5>Add Book (/books/add)</h5>
+                        <p><strong>Access:</strong> ADMIN, STAFF</p>
+                        <p><strong>Purpose:</strong> Add new books to the library catalog</p>
+                        <p><strong>Features:</strong></p>
+                        <ul>
+                            <li>Complete book information form (title, author, ISBN, etc.)</li>
+                            <li>Category and section assignment</li>
+                            <li>Multiple copy handling</li>
+                            <li>Book condition tracking</li>
+                            <li>Barcode generation</li>
+                        </ul>
+                        <p><strong>Why This Design:</strong> A dedicated add page ensures all required information is captured consistently and provides a focused experience for cataloging new books.</p>
+                    </div>
+                    
+                    <div class="sub-page">
+                        <h5>Manage Books (/books)</h5>
+                        <p><strong>Access:</strong> ADMIN, STAFF</p>
+                        <p><strong>Purpose:</strong> View, edit, and manage the complete book catalog</p>
+                        <p><strong>Features:</strong></p>
+                        <ul>
+                            <li>Searchable book listing with filters</li>
+                            <li>Bulk operations (status updates, category changes)</li>
+                            <li>Book details editing</li>
+                            <li>Copy management</li>
+                            <li>Status tracking (available, borrowed, damaged, etc.)</li>
+                            <li>Quick actions (edit, archive, view details)</li>
+                        </ul>
+                    </div>
+                    
+                    <div class="sub-page">
+                        <h5>Manage Categories (/books/categories)</h5>
+                        <p><strong>Access:</strong> ADMIN</p>
+                        <p><strong>Purpose:</strong> Organize books into logical categories</p>
+                        <p><strong>Features:</strong></p>
+                        <ul>
+                            <li>Create, edit, and delete book categories</li>
+                            <li>Category descriptions and metadata</li>
+                            <li>Book count per category</li>
+                            <li>Category usage statistics</li>
+                        </ul>
+                        <p><strong>Why Admin Only:</strong> Category structure affects the entire system organization, so it's restricted to administrative users.</p>
+                    </div>
+                    
+                    <div class="sub-page">
+                        <h5>Manage Sections (/books/sections)</h5>
+                        <p><strong>Access:</strong> ADMIN</p>
+                        <p><strong>Purpose:</strong> Define physical locations within the library</p>
+                        <p><strong>Features:</strong></p>
+                        <ul>
+                            <li>Physical section management</li>
+                            <li>Location descriptions</li>
+                            <li>Capacity tracking</li>
+                            <li>Section-based book organization</li>
+                        </ul>
+                    </div>
+                    
+                    <div class="sub-page">
+                        <h5>Borrow Books (/books/borrow)</h5>
+                        <p><strong>Access:</strong> STAFF</p>
+                        <p><strong>Purpose:</strong> Process book borrowing transactions</p>
+                        <p><strong>Features:</strong></p>
+                        <ul>
+                            <li>User lookup and verification</li>
+                            <li>Book availability checking</li>
+                            <li>Due date calculation</li>
+                            <li>Transaction recording</li>
+                            <li>Receipt generation</li>
+                            <li>Multiple book checkout</li>
+                        </ul>
+                        <p><strong>Why Staff Only:</strong> Book borrowing requires verification and proper transaction handling, which is a staff responsibility.</p>
+                    </div>
+                    
+                    <div class="sub-page">
+                        <h5>Return Books (/books/return)</h5>
+                        <p><strong>Access:</strong> STAFF</p>
+                        <p><strong>Purpose:</strong> Process book return transactions</p>
+                        <p><strong>Features:</strong></p>
+                        <ul>
+                            <li>Book return scanning/lookup</li>
+                            <li>Condition assessment</li>
+                            <li>Fine calculation (if overdue)</li>
+                            <li>Transaction completion</li>
+                            <li>Receipt generation</li>
+                        </ul>
+                    </div>
+                    
+                    <div class="sub-page">
+                        <h5>Browse Books (/browse)</h5>
+                        <p><strong>Access:</strong> USER (and all higher roles)</p>
+                        <p><strong>Purpose:</strong> Allow library patrons to search and browse available books</p>
+                        <p><strong>Features:</strong></p>
+                        <ul>
+                            <li>Public book catalog search</li>
+                            <li>Availability status display</li>
+                            <li>Book details and descriptions</li>
+                            <li>Category and section browsing</li>
+                            <li>Advanced search filters</li>
+                        </ul>
+                        <p><strong>Why Public Access:</strong> This allows library users to independently search for books they want to borrow.</p>
+                    </div>
+                </div>
+                
+                <h3>Lockers Management</h3>
+                <div class="page-detail">
+                    <p><strong>URL:</strong> <span class="inline-code">/lockers</span></p>
+                    <p><strong>Access:</strong> ADMIN, STAFF</p>
+                    <p><strong>Purpose:</strong> Manage locker assignments and track usage</p>
+                    
+                    <h4>Features:</h4>
+                    <ul>
+                        <li><strong>Locker Grid View:</strong> Visual representation of all lockers with status indicators</li>
+                        <li><strong>Assignment Process:</strong> Assign lockers to users with time limits</li>
+                        <li><strong>Return Processing:</strong> Handle locker returns and fine calculations</li>
+                        <li><strong>Status Management:</strong> Mark lockers as damaged, under maintenance, etc.</li>
+                        <li><strong>Usage History:</strong> Track locker usage patterns</li>
+                        <li><strong>Overdue Tracking:</strong> Monitor and manage overdue locker assignments</li>
+                    </ul>
+                    
+                    <h4>Role-Specific Views:</h4>
+                    <ul>
+                        <li><strong>ADMIN:</strong> Complete locker management including configuration</li>
+                        <li><strong>STAFF:</strong> Assignment and return operations</li>
+                    </ul>
+                    
+                    <h4>Why This Feature:</h4>
+                    <p>Digital locker management eliminates manual paperwork and provides real-time tracking of locker usage, improving efficiency and reducing conflicts.</p>
+                </div>
+                
+                <h3>Overdue Management</h3>
+                <div class="page-detail">
+                    <p><strong>URL:</strong> <span class="inline-code">/overdue</span></p>
+                    <p><strong>Access:</strong> ADMIN, STAFF</p>
+                    <p><strong>Purpose:</strong> Track and manage overdue books and lockers</p>
+                    
+                    <h4>Features:</h4>
+                    <ul>
+                        <li><strong>Overdue Books List:</strong> All books past their due date</li>
+                        <li><strong>Overdue Lockers List:</strong> Lockers past their return time</li>
+                        <li><strong>Fine Calculations:</strong> Automatic fine computation based on system settings</li>
+                        <li><strong>User Contact Information:</strong> Easy access to user details for follow-up</li>
+                        <li><strong>Notification Tools:</strong> Send reminders to users</li>
+                        <li><strong>Payment Tracking:</strong> Record fine payments and adjustments</li>
+                        <li><strong>Grace Period Management:</strong> Handle grace periods and extensions</li>
+                    </ul>
+                    
+                    <h4>Why Critical:</h4>
+                    <p>Overdue management ensures library resources are returned promptly and helps maintain fair access for all users while generating necessary revenue from fines.</p>
+                </div>
+                
+                <h3>User Management</h3>
+                <div class="page-detail">
+                    <p><strong>Main URL:</strong> <span class="inline-code">/users</span></p>
+                    <p><strong>Access:</strong> Varies by sub-section</p>
+                    
+                    <h4>Sub-navigation Items:</h4>
+                    
+                    <div class="sub-page">
+                        <h5>Library Users (/library-users)</h5>
+                        <p><strong>Access:</strong> SUPER_ADMIN, ADMIN</p>
+                        <p><strong>Purpose:</strong> Manage all library patrons and their information</p>
+                        <p><strong>Features:</strong></p>
+                        <ul>
+                            <li>User registration and profile management</li>
+                            <li>Student, faculty, and guest account handling</li>
+                            <li>Contact information management</li>
+                            <li>Status tracking (active, suspended, archived)</li>
+                            <li>Borrowing history and statistics</li>
+                            <li>Bulk operations and imports</li>
+                        </ul>
+                    </div>
+                    
+                    <div class="sub-page">
+                        <h5>Staff Accounts (/staff-accounts)</h5>
+                        <p><strong>Access:</strong> ADMIN</p>
+                        <p><strong>Purpose:</strong> Manage staff user accounts and permissions</p>
+                        <p><strong>Features:</strong></p>
+                        <ul>
+                            <li>Create staff accounts from library users</li>
+                            <li>Password management and resets</li>
+                            <li>Account status management</li>
+                            <li>Role assignment (STAFF only)</li>
+                            <li>Activity monitoring</li>
+                        </ul>
+                        <p><strong>Why Admin Only:</strong> Staff account management requires administrative oversight to ensure proper access control.</p>
+                    </div>
+                    
+                    <div class="sub-page">
+                        <h5>Library Admin (/admin-accounts)</h5>
+                        <p><strong>Access:</strong> SUPER_ADMIN</p>
+                        <p><strong>Purpose:</strong> Manage administrator accounts</p>
+                        <p><strong>Features:</strong></p>
+                        <ul>
+                            <li>Create admin accounts from existing users</li>
+                            <li>Password management</li>
+                            <li>Account status control</li>
+                            <li>Role management</li>
+                            <li>Security monitoring</li>
+                        </ul>
+                        <p><strong>Why Super Admin Only:</strong> Admin account creation is the highest privilege level and requires the highest security clearance.</p>
+                    </div>
+                </div>
+                
+                <h3>Academic Structure</h3>
+                <div class="page-detail">
+                    <h4>Programs (/programs)</h4>
+                    <p><strong>Access:</strong> SUPER_ADMIN</p>
+                    <p><strong>Purpose:</strong> Manage academic programs and degree offerings</p>
+                    <p><strong>Features:</strong></p>
+                    <ul>
+                        <li>Create and manage academic programs</li>
+                        <li>Department association</li>
+                        <li>Program codes and descriptions</li>
+                        <li>Student enrollment tracking</li>
+                    </ul>
+                    
+                    <h4>Departments (/departments)</h4>
+                    <p><strong>Access:</strong> SUPER_ADMIN</p>
+                    <p><strong>Purpose:</strong> Manage academic departments</p>
+                    <p><strong>Features:</strong></p>
+                    <ul>
+                        <li>Department creation and management</li>
+                        <li>Department codes and descriptions</li>
+                        <li>Faculty and staff association</li>
+                        <li>Program management within departments</li>
+                    </ul>
+                    
+                    <p><strong>Why Super Admin Only:</strong> Academic structure affects the entire institution and should only be managed by system administrators.</p>
+                </div>
+                
+                <h3>Reporting and Analytics</h3>
+                <div class="page-detail">
+                    <p><strong>URL:</strong> <span class="inline-code">/reports</span></p>
+                    <p><strong>Access:</strong> ADMIN (Note: SUPER_ADMIN does not have access to reports)</p>
+                    <p><strong>Purpose:</strong> Generate comprehensive reports for library operations</p>
+                    
+                    <h4>Available Reports:</h4>
+                    <ul>
+                        <li><strong>Book Reports:</strong> Catalog statistics, borrowing trends, popular books</li>
+                        <li><strong>User Reports:</strong> Registration statistics, user activity, borrowing patterns</li>
+                        <li><strong>Locker Reports:</strong> Usage statistics, revenue reports, occupancy trends</li>
+                        <li><strong>Entry Reports:</strong> Visitor statistics, peak hours, attendance patterns</li>
+                        <li><strong>Financial Reports:</strong> Fine collections, revenue analysis</li>
+                        <li><strong>Overdue Reports:</strong> Overdue items, fine calculations, collection efforts</li>
+                    </ul>
+                    
+                    <h4>Export Options:</h4>
+                    <ul>
+                        <li>PDF reports for formal documentation</li>
+                        <li>Excel exports for data analysis</li>
+                        <li>Date range customization</li>
+                        <li>Filtering and sorting options</li>
+                    </ul>
+                    
+                    <h4>Why Admin Only (Not Super Admin):</h4>
+                    <p>This decision was made because ADMIN users are responsible for day-to-day operations and need regular reports for management decisions, while SUPER_ADMIN focuses on system administration rather than operational reporting.</p>
+                </div>
+                
+                <h3>Activity Logs</h3>
+                <div class="page-detail">
+                    <p><strong>URL:</strong> <span class="inline-code">/activity-logs</span></p>
+                    <p><strong>Access:</strong> SUPER_ADMIN, ADMIN, STAFF</p>
+                    <p><strong>Purpose:</strong> Monitor and audit all system activities</p>
+                    
+                    <h4>Features:</h4>
+                    <ul>
+                        <li><strong>Comprehensive Logging:</strong> All user actions are recorded</li>
+                        <li><strong>Search and Filter:</strong> Find specific activities by user, date, or action type</li>
+                        <li><strong>Security Monitoring:</strong> Track login attempts and access patterns</li>
+                        <li><strong>Data Changes:</strong> Monitor modifications to critical data</li>
+                        <li><strong>Export Capabilities:</strong> Download logs for external analysis</li>
+                    </ul>
+                    
+                    <h4>Role-Based Access:</h4>
+                    <ul>
+                        <li><strong>SUPER_ADMIN:</strong> Full access to all logs including system events</li>
+                        <li><strong>ADMIN:</strong> Access to operational logs and staff activities</li>
+                        <li><strong>STAFF:</strong> Limited access to relevant operational logs</li>
+                    </ul>
+                    
+                    <h4>Why Important:</h4>
+                    <p>Activity logging ensures accountability, helps with troubleshooting, and provides evidence for security investigations.</p>
+                </div>
+                
+                <h3>System Settings</h3>
+                <div class="page-detail">
+                    <p><strong>URL:</strong> <span class="inline-code">/system-settings</span></p>
+                    <p><strong>Access:</strong> SUPER_ADMIN</p>
+                    <p><strong>Purpose:</strong> Configure system-wide settings and parameters</p>
+                    
+                    <h4>Settings Categories:</h4>
+                    <ul>
+                        <li><strong>Fine System Settings (/system-settings/fines):</strong>
+                            <ul>
+                                <li>Book fine rates (per day)</li>
+                                <li>Locker fine rates (per hour)</li>
+                                <li>Maximum fine limits</li>
+                                <li>Grace periods for both books and lockers</li>
+                            </ul>
+                        </li>
+                        <li><strong>Future Settings:</strong> The system is designed to accommodate additional setting categories</li>
+                    </ul>
+                    
+                    <h4>Why Super Admin Only:</h4>
+                    <p>System settings affect the entire operation and financial aspects of the library, requiring the highest level of administrative privilege.</p>
+                </div>
+                
+                <h3>Profile Management</h3>
+                <div class="page-detail">
+                    <p><strong>URL:</strong> <span class="inline-code">/profile</span></p>
+                    <p><strong>Access:</strong> All authenticated users</p>
+                    <p><strong>Purpose:</strong> Allow users to view and manage their personal information</p>
+                    
+                    <h4>Features:</h4>
+                    <ul>
+                        <li><strong>Personal Information:</strong> View and edit basic profile data</li>
+                        <li><strong>Contact Details:</strong> Update email and contact information</li>
+                        <li><strong>Password Change:</strong> Secure password update functionality</li>
+                        <li><strong>Account Status:</strong> View account status and permissions</li>
+                        <li><strong>Activity History:</strong> Personal borrowing and activity history</li>
+                        <li><strong>Fine Status:</strong> View outstanding fines and payment history</li>
+                    </ul>
+                    
+                    <h4>Role-Specific Features:</h4>
+                    <ul>
+                        <li><strong>USER:</strong> Basic profile management and borrowing history</li>
+                        <li><strong>STAFF:</strong> Additional work-related information</li>
+                        <li><strong>ADMIN/SUPER_ADMIN:</strong> Extended profile with administrative details</li>
+                    </ul>
+                </div>
+                
+                <h2>Navigation Design Decisions</h2>
+                
+                <h3>Role-Based Navigation</h3>
+                <p><strong>Decision:</strong> Show only relevant navigation items based on user role</p>
+                <p><strong>Reasoning:</strong> This reduces cognitive load and prevents confusion by showing users only what they can access. It also enhances security by not revealing the existence of restricted features.</p>
+                
+                <h3>Hierarchical Structure</h3>
+                <p><strong>Decision:</strong> Group related functionality under main categories</p>
+                <p><strong>Reasoning:</strong> This organization matches how library staff think about their work (books, users, lockers) and makes the system intuitive to navigate.</p>
+                
+                <h3>Quick Actions</h3>
+                <p><strong>Decision:</strong> Provide quick action buttons in the header for common tasks</p>
+                <p><strong>Reasoning:</strong> Staff need quick access to frequently performed actions like adding books or processing returns without navigating through multiple pages.</p>
+                
+                <h3>Breadcrumb Navigation</h3>
+                <p><strong>Decision:</strong> Show current location and path through the application</p>
+                <p><strong>Reasoning:</strong> Users can easily understand where they are in the system and navigate back to previous levels.</p>
+                
+                <h2>Page Layout Principles</h2>
+                
+                <h3>Consistent Layout</h3>
+                <ul>
+                    <li><strong>Header:</strong> Logo, navigation, user info, and quick actions</li>
+                    <li><strong>Sidebar:</strong> Main navigation menu with role-based filtering</li>
+                    <li><strong>Content Area:</strong> Page-specific content with consistent formatting</li>
+                    <li><strong>Footer:</strong> System information and secondary links</li>
+                </ul>
+                
+                <h3>Mobile Responsiveness</h3>
+                <ul>
+                    <li><strong>Collapsible Navigation:</strong> Sidebar converts to mobile menu</li>
+                    <li><strong>Touch-Friendly Interface:</strong> Buttons and controls sized for mobile use</li>
+                    <li><strong>Adaptive Content:</strong> Tables and forms adjust to screen size</li>
+                    <li><strong>Progressive Disclosure:</strong> Complex forms broken into steps on mobile</li>
+                </ul>
+                
+                <h3>Accessibility Features</h3>
+                <ul>
+                    <li><strong>Keyboard Navigation:</strong> All features accessible via keyboard</li>
+                    <li><strong>Screen Reader Support:</strong> Proper ARIA labels and semantic HTML</li>
+                    <li><strong>Color Contrast:</strong> High contrast for readability</li>
+                    <li><strong>Clear Typography:</strong> Easy-to-read fonts and sizing</li>
+                </ul>
+                
+                <h2>User Experience Considerations</h2>
+                
+                <h3>Workflow Optimization</h3>
+                <p>The navigation and page structure was designed around actual library workflows:</p>
+                <ul>
+                    <li><strong>Book Processing:</strong> Add → Catalog → Borrow → Return workflow</li>
+                    <li><strong>User Management:</strong> Register → Assign Role → Monitor → Support workflow</li>
+                    <li><strong>Daily Operations:</strong> Dashboard overview → Task execution → Reporting workflow</li>
+                </ul>
+                
+                <h3>Error Prevention</h3>
+                <ul>
+                    <li><strong>Confirmation Dialogs:</strong> For destructive actions</li>
+                    <li><strong>Validation Feedback:</strong> Real-time form validation</li>
+                    <li><strong>Clear States:</strong> Visual indicators for system status</li>
+                    <li><strong>Helpful Messages:</strong> Informative error and success messages</li>
+                </ul>
+                
+                <div class="alert alert-success">
+                    <strong>Navigation Success:</strong> The role-based navigation system ensures users have a clean, relevant interface while maintaining security and preventing unauthorized access to system features.
+                </div>
+            </section>
+        </main>
+    </div>
+    
+    <script src="scripts.js"></script>
+</body>
+</html>

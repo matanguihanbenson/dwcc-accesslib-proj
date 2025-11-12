@@ -1,0 +1,232 @@
+import bcrypt from 'bcryptjs'
+import { BaseService } from './base.service'
+import { AuditService } from './audit.service'
+import { prisma } from '@/lib/prisma'
+import { 
+  ServiceResult, 
+  CreateUserData, 
+  CreateUserAccountData, 
+  UpdateUserData,
+  LibraryUser,
+  UserAccount,
+  SearchFilters,
+  UserRole,
+  UserStatus
+} from '@/types'
+import { validateCreateUser, validateCreateUserAccount } from '@/lib/validations'
+import { AppError, DuplicateError } from '@/lib/errors'
+import { generateAccountId } from '@/lib/utils'
+
+export class UserService extends BaseService {
+  async createLibraryUser(data: CreateUserData, createdBy: number, createdByRole: UserRole): Promise<ServiceResult<LibraryUser>> {
+    try {
+      const validation = validateCreateUser(data)
+      if (!validation.isValid) {
+        return {
+          success: false,
+          error: validation.errors.join(', '),
+          code: 'VALIDATION_ERROR',
+        }
+      }
+
+      if (await this.exists(prisma.user, { account_id: data.account_id })) {
+        throw new DuplicateError('Account ID already exists')
+      }
+
+      if (data.email && await this.exists(prisma.user, { email: data.email })) {
+        throw new DuplicateError('Email already exists')
+      }
+
+      if (data.rfid_code && await this.exists(prisma.user, { rfid_code: data.rfid_code })) {
+        throw new DuplicateError('RFID code already exists')
+      }
+
+      const user = await this.create<LibraryUser>(prisma.user, {
+        ...data,
+        account_id: data.account_id || generateAccountId(data.user_type),
+        // Normalize optional empty strings to null to satisfy DB constraints
+        department_id: data.department_id ? data.department_id : null,
+        program_id: data.program_id ? data.program_id : null,
+        year_level: data.year_level ? data.year_level : null,
+        email: data.email ? data.email : null,
+        rfid_code: data.rfid_code ? data.rfid_code : null,
+        purpose: data.purpose ? data.purpose : null,
+        contact_number: data.contact_number ? data.contact_number : null,
+      })
+
+      await AuditService.logAction(
+        createdBy,
+        createdByRole,
+        'CREATE_USER',
+        `Created library user: ${user.full_name} (${user.account_id})`
+      )
+
+      return this.handleSuccess(user, 'User created successfully')
+    } catch (error) {
+      return this.handleError(error, 'UserService.createLibraryUser')
+    }
+  }
+
+  async createUserAccount(data: CreateUserAccountData, createdBy: number, createdByRole: UserRole): Promise<ServiceResult<UserAccount>> {
+    try {
+      const validation = validateCreateUserAccount(data)
+      if (!validation.isValid) {
+        return {
+          success: false,
+          error: validation.errors.join(', '),
+          code: 'VALIDATION_ERROR',
+        }
+      }
+
+      if (await this.exists(prisma.userAccount, { username: data.username })) {
+        throw new DuplicateError('Username already exists')
+      }
+
+      const hashedPassword = await bcrypt.hash(data.password, 12)
+
+      const result = await this.executeTransaction(async (tx) => {
+        const user = await tx.user.create({
+          data: {
+            ...data.user_data,
+            account_id: data.user_data.account_id || generateAccountId(data.user_data.user_type),
+          }
+        })
+
+        const userAccount = await tx.userAccount.create({
+          data: {
+            username: data.username,
+            password_hash: hashedPassword,
+            role: data.role,
+            user_id: user.user_id,
+          },
+          include: {
+            user: true,
+          }
+        })
+
+        return userAccount
+      })
+
+      await AuditService.logAction(
+        createdBy,
+        createdByRole,
+        'CREATE_ACCOUNT',
+        `Created user account: ${data.username} with role ${data.role}`
+      )
+
+      return this.handleSuccess(result, 'User account created successfully')
+    } catch (error) {
+      return this.handleError(error, 'UserService.createUserAccount')
+    }
+  }
+
+  async getLibraryUsers(filters: SearchFilters): Promise<ServiceResult> {
+    try {
+      const result = await this.paginate(
+        prisma.user,
+        filters,
+        {
+          department_ref: {
+            select: {
+              department_id: true,
+              name: true,
+              code: true,
+              is_active: true
+            }
+          },
+          program: {
+            select: {
+              program_id: true,
+              name: true,
+              code: true,
+              is_active: true
+            }
+          }
+        },
+        {
+          ...this.buildUserSearchQuery(filters),
+          OR: [
+            { user_account: null },
+            { user_account: { role: UserRole.USER } }
+          ],
+        }
+      )
+
+      // Transform the data to include department and course names
+      const transformedData = {
+        ...result,
+        data: result.data ? result.data.map((user: any) => ({
+          ...user,
+          department: user.department_ref ? user.department_ref.name : null,
+          course: user.program ? user.program.name : null
+        })) : []
+      }
+
+      return this.handleSuccess(transformedData)
+    } catch (error) {
+      return this.handleError(error, 'UserService.getLibraryUsers')
+    }
+  }
+
+  async getUserAccounts(filters: SearchFilters): Promise<ServiceResult> {
+    try {
+      const result = await this.paginate(
+        prisma.userAccount,
+        filters,
+        {
+          user: true,
+        }
+      )
+
+      return this.handleSuccess(result)
+    } catch (error) {
+      return this.handleError(error, 'UserService.getUserAccounts')
+    }
+  }
+
+  private buildUserSearchQuery(filters: SearchFilters) {
+    const where: any = {}
+    
+    if (filters.query) {
+      where.OR = [
+        { full_name: { contains: filters.query, mode: 'insensitive' } },
+        { account_id: { contains: filters.query, mode: 'insensitive' } },
+        { email: { contains: filters.query, mode: 'insensitive' } },
+      ]
+    }
+    
+    if (filters.userType) {
+      where.user_type = filters.userType
+    }
+    
+    if (filters.departmentId) {
+      where.department_id = parseInt(filters.departmentId)
+    }
+    
+    if (filters.programId) {
+      where.program_id = parseInt(filters.programId)
+    }
+    
+    if (filters.yearLevel) {
+      where.year_level = filters.yearLevel
+    }
+    
+    if (filters.status) {
+      where.status = filters.status
+    }
+    
+    if (filters.dateFrom || filters.dateTo) {
+      where.created_at = {}
+      if (filters.dateFrom) {
+        where.created_at.gte = filters.dateFrom
+      }
+      if (filters.dateTo) {
+        where.created_at.lte = filters.dateTo
+      }
+    }
+    
+    return where
+  }
+}
+
+export const userService = new UserService()

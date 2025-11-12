@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Book Management - DWCC AccessLib Documentation</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="sidebar" id="sidebar">
+        <div class="logo">
+            <h2>DWCC AccessLib</h2>
+            <p>Documentation</p>
+        </div>
+        
+        <div class="search-box">
+            <input type="text" id="searchInput" placeholder="Search documentation...">
+            <div id="searchResults"></div>
+        </div>
+        
+        <nav class="nav-menu">
+            <ul>
+                <li><a href="index.html">System Overview</a></li>
+                <li><a href="user-roles-permissions.html">User Roles & Permissions</a></li>
+                <li><a href="system-architecture.html">System Architecture</a></li>
+                <li><a href="navigation-pages.html">Navigation & Pages</a></li>
+                <li><a href="database-schema.html">Database Schema</a></li>
+                <li><a href="authentication.html">Authentication System</a></li>
+                <li><a href="api-endpoints.html">API Endpoints</a></li>
+                <li><a href="book-management.html" class="active">Book Management</a></li>
+                <li><a href="locker-management.html">Locker Management</a></li>
+                <li><a href="user-management.html">User Management</a></li>
+                <li><a href="entry-monitoring.html">Entry Monitoring</a></li>
+                <li><a href="reports-analytics.html">Reports & Analytics</a></li>
+                <li><a href="system-settings.html">System Settings</a></li>
+                <li><a href="fine-system.html">Fine System</a></li>
+                <li><a href="notification-system.html">Notification System</a></li>
+                <li><a href="security-features.html">Security Features</a></li>
+                <li><a href="deployment-setup.html">Deployment & Setup</a></li>
+                <li><a href="troubleshooting.html">Troubleshooting</a></li>
+            </ul>
+        </nav>
+    </div>
+
+    <div class="content">
+        <div class="page-header">
+            <h1>Book Management</h1>
+            <p class="subtitle">Comprehensive guide to managing the library's book catalog, inventory, and circulation system.</p>
+        </div>
+
+        <div class="content-section">
+            <h2>Book Management Overview</h2>
+            <p>The Book Management system is the core component of the DWCC AccessLib platform. It handles all aspects of book catalog management, from adding new books to tracking borrowing transactions. The system is designed to be user-friendly for staff while providing comprehensive search and browsing capabilities for library users.</p>
+
+            <div class="alert alert-info">
+                <strong>Key Features:</strong> Complete catalog management, borrowing and return processing, inventory tracking, search and filtering, category organization, and detailed reporting.
+            </div>
+
+            <h2>Book Catalog Management</h2>
+
+            <h3>Adding New Books</h3>
+            <p>Staff members and administrators can add new books to the catalog through the Books section. The process involves multiple steps to ensure complete and accurate information.</p>
+
+            <h4>Required Information</h4>
+            <ul class="feature-list">
+                <li><strong>Title:</strong> Complete book title including subtitle if applicable</li>
+                <li><strong>Author:</strong> Primary author name (additional authors can be included in description)</li>
+                <li><strong>Category:</strong> Select from predefined book categories</li>
+                <li><strong>Section:</strong> Physical location within the library</li>
+                <li><strong>Total Copies:</strong> Number of copies owned by the library</li>
+            </ul>
+
+            <h4>Optional Information</h4>
+            <ul class="feature-list">
+                <li><strong>ISBN:</strong> International Standard Book Number for unique identification</li>
+                <li><strong>Publisher:</strong> Publishing company name</li>
+                <li><strong>Published Year:</strong> Year of publication</li>
+                <li><strong>Edition:</strong> Book edition information</li>
+                <li><strong>Page Count:</strong> Total number of pages</li>
+                <li><strong>Description:</strong> Book summary or synopsis</li>
+                <li><strong>Cover Image:</strong> URL to book cover image</li>
+            </ul>
+
+            <h3>Book Categories</h3>
+            <p>Books are organized into categories to help users find relevant materials. Categories can be managed by administrators.</p>
+
+            <h4>Default Categories</h4>
+            <ul class="feature-list">
+                <li><strong>Fiction:</strong> Novels, short stories, and fictional works</li>
+                <li><strong>Non-Fiction:</strong> Factual books, biographies, documentaries</li>
+                <li><strong>Academic:</strong> Textbooks and educational materials</li>
+                <li><strong>Reference:</strong> Dictionaries, encyclopedias, and reference materials</li>
+                <li><strong>Science & Technology:</strong> Scientific and technical publications</li>
+                <li><strong>History:</strong> Historical books and documents</li>
+                <li><strong>Literature:</strong> Classic and contemporary literature</li>
+                <li><strong>Research:</strong> Research papers and academic journals</li>
+            </ul>
+
+            <h3>Library Sections</h3>
+            <p>Physical sections help organize books by location within the library building.</p>
+
+            <h4>Common Sections</h4>
+            <ul class="feature-list">
+                <li><strong>Main Floor:</strong> General collection and popular books</li>
+                <li><strong>Reference Section:</strong> Reference materials and encyclopedias</li>
+                <li><strong>Academic Section:</strong> Textbooks and course materials</li>
+                <li><strong>Research Section:</strong> Research papers and journals</li>
+                <li><strong>Fiction Section:</strong> Novels and fictional works</li>
+                <li><strong>Periodicals:</strong> Magazines and newspapers</li>
+                <li><strong>Special Collections:</strong> Rare or special interest books</li>
+            </ul>
+
+            <h2>Book Search and Discovery</h2>
+
+            <h3>Search Functionality</h3>
+            <p>The system provides multiple ways for users to find books in the catalog.</p>
+
+            <h4>Search Options</h4>
+            <ul class="feature-list">
+                <li><strong>Quick Search:</strong> Search across title, author, and description</li>
+                <li><strong>Advanced Search:</strong> Filter by specific fields and criteria</li>
+                <li><strong>Category Browse:</strong> Browse books by category</li>
+                <li><strong>Section Browse:</strong> Browse books by physical location</li>
+                <li><strong>Availability Filter:</strong> Show only available books</li>
+            </ul>
+
+            <h4>Search Filters</h4>
+            <ul class="feature-list">
+                <li><strong>Category:</strong> Filter by book category</li>
+                <li><strong>Section:</strong> Filter by library section</li>
+                <li><strong>Availability:</strong> Show available, borrowed, or all books</li>
+                <li><strong>Publication Year:</strong> Filter by year range</li>
+                <li><strong>Author:</strong> Filter by specific author</li>
+                <li><strong>Publisher:</strong> Filter by publisher</li>
+            </ul>
+
+            <h3>Book Details View</h3>
+            <p>Each book has a detailed view page showing complete information and current status.</p>
+
+            <h4>Information Displayed</h4>
+            <ul class="feature-list">
+                <li><strong>Basic Information:</strong> Title, author, ISBN, publisher, year</li>
+                <li><strong>Physical Details:</strong> Pages, edition, category, section</li>
+                <li><strong>Availability:</strong> Total copies, available copies, borrowed count</li>
+                <li><strong>Description:</strong> Book summary or synopsis</li>
+                <li><strong>Current Status:</strong> Available, limited availability, or fully borrowed</li>
+                <li><strong>Actions:</strong> Borrow button (if available and user has permission)</li>
+            </ul>
+
+            <h2>Borrowing and Returns System</h2>
+
+            <h3>Borrowing Process</h3>
+            <p>The borrowing process is handled by staff members on behalf of library users.</p>
+
+            <h4>Borrowing Steps</h4>
+            <ol class="feature-list">
+                <li><strong>User Selection:</strong> Staff selects the library user who wants to borrow</li>
+                <li><strong>Book Selection:</strong> Staff finds and selects the book to be borrowed</li>
+                <li><strong>Availability Check:</strong> System verifies book availability</li>
+                <li><strong>User Eligibility:</strong> System checks user borrowing limits and restrictions</li>
+                <li><strong>Transaction Creation:</strong> System creates borrowing transaction record</li>
+                <li><strong>Due Date Setting:</strong> System sets return due date (typically 14 days)</li>
+                <li><strong>Inventory Update:</strong> Available copies count is decremented</li>
+                <li><strong>Confirmation:</strong> Transaction confirmation and receipt generation</li>
+            </ol>
+
+            <h4>Borrowing Rules</h4>
+            <ul class="feature-list">
+                <li><strong>Maximum Books:</strong> Users can borrow up to 3 books simultaneously</li>
+                <li><strong>Borrowing Period:</strong> Standard 14-day borrowing period</li>
+                <li><strong>Renewals:</strong> Books can be renewed up to 2 times if not reserved</li>
+                <li><strong>Overdue Restrictions:</strong> Users with overdue books cannot borrow new ones</li>
+                <li><strong>Account Status:</strong> Only active library users can borrow books</li>
+            </ul>
+
+            <h3>Return Process</h3>
+            <p>Book returns are processed by staff when users bring books back to the library.</p>
+
+            <h4>Return Steps</h4>
+            <ol class="feature-list">
+                <li><strong>Book Identification:</strong> Staff identifies returned book</li>
+                <li><strong>Transaction Lookup:</strong> System finds active borrowing transaction</li>
+                <li><strong>Condition Check:</strong> Staff verifies book condition</li>
+                <li><strong>Late Fee Calculation:</strong> System calculates any overdue fees</li>
+                <li><strong>Transaction Update:</strong> Return date is recorded in system</li>
+                <li><strong>Inventory Update:</strong> Available copies count is incremented</li>
+                <li><strong>Status Update:</strong> Transaction marked as returned</li>
+                <li><strong>Receipt Generation:</strong> Return confirmation provided</li>
+            </ol>
+
+            <h3>Renewal Process</h3>
+            <p>Users can request book renewals through staff or self-service if implemented.</p>
+
+            <h4>Renewal Conditions</h4>
+            <ul class="feature-list">
+                <li><strong>No Overdue Status:</strong> Book must not be overdue</li>
+                <li><strong>Renewal Limit:</strong> Maximum 2 renewals per borrowing transaction</li>
+                <li><strong>No Reservations:</strong> Book must not be reserved by another user</li>
+                <li><strong>Account Standing:</strong> User account must be in good standing</li>
+            </ul>
+
+            <h2>Inventory Management</h2>
+
+            <h3>Copy Tracking</h3>
+            <p>The system tracks the total number of copies and available copies for each book.</p>
+
+            <h4>Copy Status Types</h4>
+            <ul class="feature-list">
+                <li><strong>Available:</strong> Copies ready for borrowing</li>
+                <li><strong>Borrowed:</strong> Copies currently checked out to users</li>
+                <li><strong>Reserved:</strong> Copies held for specific users</li>
+                <li><strong>Damaged:</strong> Copies requiring repair or replacement</li>
+                <li><strong>Lost:</strong> Copies reported as lost by borrowers</li>
+                <li><strong>Processing:</strong> New copies being cataloged</li>
+            </ul>
+
+            <h3>Inventory Reports</h3>
+            <p>The system generates various reports to help manage the book inventory.</p>
+
+            <h4>Available Reports</h4>
+            <ul class="feature-list">
+                <li><strong>Low Stock Report:</strong> Books with few available copies</li>
+                <li><strong>Popular Books Report:</strong> Most frequently borrowed books</li>
+                <li><strong>Overdue Books Report:</strong> Books past their return date</li>
+                <li><strong>Category Analysis:</strong> Borrowing statistics by category</li>
+                <li><strong>Inventory Summary:</strong> Overall collection statistics</li>
+                <li><strong>Damaged/Lost Books:</strong> Books requiring attention</li>
+            </ul>
+
+            <h2>Book Maintenance</h2>
+
+            <h3>Editing Book Information</h3>
+            <p>Staff and administrators can update book information as needed.</p>
+
+            <h4>Editable Fields</h4>
+            <ul class="feature-list">
+                <li><strong>Basic Information:</strong> Title, author, ISBN, publisher</li>
+                <li><strong>Classification:</strong> Category and section assignments</li>
+                <li><strong>Physical Details:</strong> Page count, edition, publication year</li>
+                <li><strong>Inventory:</strong> Total copies count</li>
+                <li><strong>Description:</strong> Book summary and additional notes</li>
+                <li><strong>Status:</strong> Active or inactive status</li>
+            </ul>
+
+            <h3>Book Deactivation</h3>
+            <p>Books can be deactivated rather than deleted to preserve transaction history.</p>
+
+            <h4>Deactivation Reasons</h4>
+            <ul class="feature-list">
+                <li><strong>Damaged Beyond Repair:</strong> Books that cannot be repaired</li>
+                <li><strong>Outdated Information:</strong> Books with obsolete content</li>
+                <li><strong>Lost Copies:</strong> Books with all copies lost</li>
+                <li><strong>Collection Changes:</strong> Books no longer relevant to collection</li>
+                <li><strong>Space Constraints:</strong> Books removed due to space limitations</li>
+            </ul>
+
+            <h2>Access Control</h2>
+
+            <h3>Role-Based Permissions</h3>
+            <p>Different user roles have different levels of access to book management functions.</p>
+
+            <h4>USER Role Permissions</h4>
+            <ul class="feature-list">
+                <li><strong>View Books:</strong> Browse and search the book catalog</li>
+                <li><strong>View Details:</strong> See complete book information</li>
+                <li><strong>View Availability:</strong> Check if books are available for borrowing</li>
+                <li><strong>View Own History:</strong> See personal borrowing history</li>
+            </ul>
+
+            <h4>STAFF Role Permissions</h4>
+            <ul class="feature-list">
+                <li><strong>All USER permissions</strong></li>
+                <li><strong>Process Borrowing:</strong> Create borrowing transactions</li>
+                <li><strong>Process Returns:</strong> Handle book returns</li>
+                <li><strong>Process Renewals:</strong> Renew borrowing periods</li>
+                <li><strong>Add Books:</strong> Add new books to catalog</li>
+                <li><strong>Edit Books:</strong> Update book information</li>
+                <li><strong>View All Transactions:</strong> See all borrowing activities</li>
+            </ul>
+
+            <h4>ADMIN Role Permissions</h4>
+            <ul class="feature-list">
+                <li><strong>All STAFF permissions</strong></li>
+                <li><strong>Manage Categories:</strong> Add, edit, delete book categories</li>
+                <li><strong>Manage Sections:</strong> Add, edit, delete library sections</li>
+                <li><strong>Delete Books:</strong> Remove books from catalog</li>
+                <li><strong>Advanced Reports:</strong> Generate detailed analytics</li>
+                <li><strong>Bulk Operations:</strong> Perform bulk updates</li>
+            </ul>
+
+            <h4>SUPER_ADMIN Role Permissions</h4>
+            <ul class="feature-list">
+                <li><strong>All ADMIN permissions</strong></li>
+                <li><strong>System Configuration:</strong> Configure borrowing rules and limits</li>
+                <li><strong>Database Management:</strong> Direct database access and maintenance</li>
+                <li><strong>Audit Access:</strong> Full access to all system logs and activities</li>
+            </ul>
+
+            <h2>User Interface Pages</h2>
+
+            <h3>Books Main Page (/books)</h3>
+            <p>The main books page displays the catalog with search and filtering options.</p>
+
+            <h4>Page Features</h4>
+            <ul class="feature-list">
+                <li><strong>Book Grid:</strong> Visual display of books with cover images</li>
+                <li><strong>Search Bar:</strong> Quick search across book information</li>
+                <li><strong>Filter Panel:</strong> Category, section, and availability filters</li>
+                <li><strong>Sort Options:</strong> Sort by title, author, date added, or popularity</li>
+                <li><strong>Pagination:</strong> Navigate through large collections</li>
+                <li><strong>Add Book Button:</strong> Quick access to add new books (staff only)</li>
+            </ul>
+
+            <h3>Book Details Page (/books/[id])</h3>
+            <p>Individual book pages show complete information and available actions.</p>
+
+            <h4>Page Sections</h4>
+            <ul class="feature-list">
+                <li><strong>Book Information:</strong> Complete details about the book</li>
+                <li><strong>Availability Status:</strong> Current availability and copy counts</li>
+                <li><strong>Action Buttons:</strong> Borrow, edit, or manage options</li>
+                <li><strong>Borrowing History:</strong> Recent borrowing activity (staff view)</li>
+                <li><strong>Related Books:</strong> Suggestions for similar books</li>
+            </ul>
+
+            <h3>Add Book Page (/books/add)</h3>
+            <p>Form page for adding new books to the catalog.</p>
+
+            <h4>Form Sections</h4>
+            <ul class="feature-list">
+                <li><strong>Basic Information:</strong> Title, author, ISBN fields</li>
+                <li><strong>Publication Details:</strong> Publisher, year, edition information</li>
+                <li><strong>Classification:</strong> Category and section selection</li>
+                <li><strong>Physical Details:</strong> Page count and copy information</li>
+                <li><strong>Description:</strong> Book summary and additional notes</li>
+                <li><strong>Cover Image:</strong> Upload or URL for book cover</li>
+            </ul>
+
+            <h3>Borrow Book Page (/books/borrow)</h3>
+            <p>Interface for staff to process book borrowing transactions.</p>
+
+            <h4>Process Flow</h4>
+            <ul class="feature-list">
+                <li><strong>User Selection:</strong> Search and select library user</li>
+                <li><strong>Book Selection:</strong> Search and select book to borrow</li>
+                <li><strong>Validation:</strong> System checks availability and user eligibility</li>
+                <li><strong>Confirmation:</strong> Review and confirm transaction details</li>
+                <li><strong>Processing:</strong> Complete the borrowing transaction</li>
+            </ul>
+
+            <h3>Return Book Page (/books/return)</h3>
+            <p>Interface for staff to process book returns.</p>
+
+            <h4>Return Options</h4>
+            <ul class="feature-list">
+                <li><strong>Scan/Search:</strong> Find book by barcode or search</li>
+                <li><strong>Transaction Lookup:</strong> Automatic transaction identification</li>
+                <li><strong>Condition Assessment:</strong> Note any damage or issues</li>
+                <li><strong>Fee Calculation:</strong> Automatic late fee calculation</li>
+                <li><strong>Processing:</strong> Complete the return transaction</li>
+            </ul>
+
+            <h2>Categories Management</h2>
+
+            <h3>Categories Page (/books/categories)</h3>
+            <p>Administrative page for managing book categories.</p>
+
+            <h4>Management Functions</h4>
+            <ul class="feature-list">
+                <li><strong>View Categories:</strong> List all existing categories</li>
+                <li><strong>Add Category:</strong> Create new book categories</li>
+                <li><strong>Edit Category:</strong> Update category information</li>
+                <li><strong>Delete Category:</strong> Remove unused categories</li>
+                <li><strong>Category Statistics:</strong> See book counts per category</li>
+            </ul>
+
+            <h3>Sections Management</h3>
+            <p>Administrative functions for managing library sections.</p>
+
+            <h4>Section Operations</h4>
+            <ul class="feature-list">
+                <li><strong>Section List:</strong> View all library sections</li>
+                <li><strong>Add Section:</strong> Create new physical sections</li>
+                <li><strong>Edit Section:</strong> Update section information</li>
+                <li><strong>Location Mapping:</strong> Assign physical locations</li>
+                <li><strong>Capacity Planning:</strong> Track section utilization</li>
+            </ul>
+
+            <h2>Best Practices</h2>
+
+            <h3>Catalog Management</h3>
+            <ul class="feature-list">
+                <li><strong>Consistent Data Entry:</strong> Use standardized formats for author names and titles</li>
+                <li><strong>Complete Information:</strong> Fill in as many fields as possible for better searchability</li>
+                <li><strong>Regular Updates:</strong> Keep book information current and accurate</li>
+                <li><strong>Quality Control:</strong> Review new entries for accuracy and completeness</li>
+            </ul>
+
+            <h3>Inventory Management</h3>
+            <ul class="feature-list">
+                <li><strong>Regular Audits:</strong> Periodically verify physical inventory matches system records</li>
+                <li><strong>Damage Tracking:</strong> Promptly update system when books are damaged</li>
+                <li><strong>Loss Reporting:</strong> Mark lost books appropriately to maintain accurate availability</li>
+                <li><strong>Condition Monitoring:</strong> Regularly assess book condition during returns</li>
+            </ul>
+
+            <div class="alert alert-warning">
+                <strong>Important:</strong> The book management system maintains complete transaction history for audit purposes. Books should be deactivated rather than deleted to preserve historical records and borrowing statistics.
+            </div>
+        </div>
+    </div>
+
+    <script src="scripts.js"></script>
+</body>
+</html>

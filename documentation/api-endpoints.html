@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>API Endpoints - DWCC AccessLib Documentation</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="sidebar" id="sidebar">
+        <div class="logo">
+            <h2>DWCC AccessLib</h2>
+            <p>Documentation</p>
+        </div>
+        
+        <div class="search-box">
+            <input type="text" id="searchInput" placeholder="Search documentation...">
+            <div id="searchResults"></div>
+        </div>
+        
+        <nav class="nav-menu">
+            <ul>
+                <li><a href="index.html">System Overview</a></li>
+                <li><a href="user-roles-permissions.html">User Roles & Permissions</a></li>
+                <li><a href="system-architecture.html">System Architecture</a></li>
+                <li><a href="navigation-pages.html">Navigation & Pages</a></li>
+                <li><a href="database-schema.html">Database Schema</a></li>
+                <li><a href="authentication.html">Authentication System</a></li>
+                <li><a href="api-endpoints.html" class="active">API Endpoints</a></li>
+                <li><a href="book-management.html">Book Management</a></li>
+                <li><a href="locker-management.html">Locker Management</a></li>
+                <li><a href="user-management.html">User Management</a></li>
+                <li><a href="entry-monitoring.html">Entry Monitoring</a></li>
+                <li><a href="reports-analytics.html">Reports & Analytics</a></li>
+                <li><a href="system-settings.html">System Settings</a></li>
+                <li><a href="fine-system.html">Fine System</a></li>
+                <li><a href="notification-system.html">Notification System</a></li>
+                <li><a href="security-features.html">Security Features</a></li>
+                <li><a href="deployment-setup.html">Deployment & Setup</a></li>
+                <li><a href="troubleshooting.html">Troubleshooting</a></li>
+            </ul>
+        </nav>
+    </div>
+
+    <div class="content">
+        <div class="page-header">
+            <h1>API Endpoints</h1>
+            <p class="subtitle">Complete reference guide to all API endpoints in the DWCC AccessLib system.</p>
+        </div>
+
+        <div class="content-section">
+            <h2>API Overview</h2>
+            <p>The DWCC AccessLib system provides a comprehensive REST API for all system operations. All API endpoints are built using Next.js API routes and follow RESTful conventions for consistency and ease of use.</p>
+
+            <div class="alert alert-info">
+                <strong>Base URL:</strong> All API endpoints are accessed at <code>/api/[endpoint]</code> relative to your domain.
+            </div>
+
+            <h2>Authentication Endpoints</h2>
+            <p>These endpoints handle user authentication and session management.</p>
+
+            <table class="doc-table">
+                <thead>
+                    <tr>
+                        <th>Endpoint</th>
+                        <th>Method</th>
+                        <th>Description</th>
+                        <th>Authentication</th>
+                        <th>Required Role</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>/api/auth/signin</td>
+                        <td>GET/POST</td>
+                        <td>User login page and authentication processing</td>
+                        <td>None</td>
+                        <td>Public</td>
+                    </tr>
+                    <tr>
+                        <td>/api/auth/signout</td>
+                        <td>GET/POST</td>
+                        <td>User logout and session termination</td>
+                        <td>Session</td>
+                        <td>Any authenticated user</td>
+                    </tr>
+                    <tr>
+                        <td>/api/auth/session</td>
+                        <td>GET</td>
+                        <td>Get current user session information</td>
+                        <td>None</td>
+                        <td>Public (returns null if not authenticated)</td>
+                    </tr>
+                    <tr>
+                        <td>/api/auth/change-password</td>
+                        <td>POST</td>
+                        <td>Change user password</td>
+                        <td>Session</td>
+                        <td>Any authenticated user</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h2>User Management Endpoints</h2>
+            <p>Endpoints for managing user accounts and profiles.</p>
+
+            <table class="doc-table">
+                <thead>
+                    <tr>
+                        <th>Endpoint</th>
+                        <th>Method</th>
+                        <th>Description</th>
+                        <th>Required Role</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>/api/users</td>
+                        <td>GET</td>
+                        <td>Get list of all users</td>
+                        <td>ADMIN, SUPER_ADMIN</td>
+                    </tr>
+                    <tr>
+                        <td>/api/users</td>
+                        <td>POST</td>
+                        <td>Create new user account</td>
+                        <td>ADMIN, SUPER_ADMIN</td>
+                    </tr>
+                    <tr>
+                        <td>/api/users/[id]</td>
+                        <td>GET</td>
+                        <td>Get specific user details</td>
+                        <td>STAFF, ADMIN, SUPER_ADMIN</td>
+                    </tr>
+                    <tr>
+                        <td>/api/users/[id]</td>
+                        <td>PUT</td>
+                        <td>Update user information</td>
+                        <td>ADMIN, SUPER_ADMIN</td>
+                    </tr>
+                    <tr>
+                        <td>/api/users/[id]</td>
+                        <td>DELETE</td>
+                        <td>Deactivate user account</td>
+                        <td>SUPER_ADMIN</td>
+                    </tr>
+                    <tr>
+                        <td>/api/users/profile</td>
+                        <td>GET</td>
+                        <td>Get current user profile</td>
+                        <td>Any authenticated user</td>
+                    </tr>
+                    <tr>
+                        <td>/api/users/profile</td>
+                        <td>PUT</td>
+                        <td>Update current user profile</td>
+                        <td>Any authenticated user</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h2>Library User Endpoints</h2>
+            <p>Endpoints for managing library patron information.</p>
+
+            <table class="doc-table">
+                <thead>
+                    <tr>
+                        <th>Endpoint</th>
+                        <th>Method</th>
+                        <th>Description</th>
+                        <th>Required Role</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>/api/library-users</td>
+                        <td>GET</td>
+                        <td>Get list of all library users</td>
+                        <td>STAFF, ADMIN, SUPER_ADMIN</td>
+                    </tr>
+                    <tr>
+                        <td>/api/library-users</td>
+                        <td>POST</td>
+                        <td>Create new library user profile</td>
+                        <td>STAFF, ADMIN, SUPER_ADMIN</td>
+                    </tr>
+                    <tr>
+                        <td>/api/library-users/[id]</td>
+                        <td>GET</td>
+                        <td>Get specific library user details</td>
+                        <td>STAFF, ADMIN, SUPER_ADMIN</td>
+                    </tr>
+                    <tr>
+                        <td>/api/library-users/[id]</td>
+                        <td>PUT</td>
+                        <td>Update library user information</td>
+                        <td>STAFF, ADMIN, SUPER_ADMIN</td>
+                    </tr>
+                    <tr>
+                        <td>/api/library-users/search</td>
+                        <td>GET</td>
+                        <td>Search library users by various criteria</td>
+                        <td>STAFF, ADMIN, SUPER_ADMIN</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h2>Book Management Endpoints</h2>
+            <p>Endpoints for managing the book catalog and inventory.</p>
+
+            <table class="doc-table">
+                <thead>
+                    <tr>
+                        <th>Endpoint</th>
+                        <th>Method</th>
+                        <th>Description</th>
+                        <th>Required Role</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>/api/books</td>
+                        <td>GET</td>
+                        <td>Get list of all books with pagination</td>
+                        <td>Any authenticated user</td>
+                    </tr>
+                    <tr>
+                        <td>/api/books</td>
+                        <td>POST</td>
+                        <td>Add new book to catalog</td>
+                        <td>STAFF, ADMIN, SUPER_ADMIN</td>
+                    </tr>
+                    <tr>
+                        <td>/api/books/[id]</td>
+                        <td>GET</td>
+                        <td>Get specific book details</td>
+                        <td>Any authenticated user</td>
+                    </tr>
+                    <tr>
+                        <td>/api/books/[id]</td>
+                        <td>PUT</td>
+                        <td>Update book information</td>
+                        <td>STAFF, ADMIN, SUPER_ADMIN</td>
+                    </tr>
+                    <tr>
+                        <td>/api/books/[id]</td>
+                        <td>DELETE</td>
+                        <td>Remove book from catalog</td>
+                        <td>ADMIN, SUPER_ADMIN</td>
+                    </tr>
+                    <tr>
+                        <td>/api/books/search</td>
+                        <td>GET</td>
+                        <td>Search books by title, author, ISBN, etc.</td>
+                        <td>Any authenticated user</td>
+                    </tr>
+                    <tr>
+                        <td>/api/books/available</td>
+                        <td>GET</td>
+                        <td>Get list of available books for borrowing</td>
+                        <td>USER, STAFF, ADMIN, SUPER_ADMIN</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h2>Book Categories and Sections</h2>
+            <p>Endpoints for managing book organization.</p>
+
+            <table class="doc-table">
+                <thead>
+                    <tr>
+                        <th>Endpoint</th>
+                        <th>Method</th>
+                        <th>Description</th>
+                        <th>Required Role</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>/api/book-categories</td>
+                        <td>GET</td>
+                        <td>Get list of all book categories</td>
+                        <td>Any authenticated user</td>
+                    </tr>
+                    <tr>
+                        <td>/api/book-categories</td>
+                        <td>POST</td>
+                        <td>Create new book category</td>
+                        <td>ADMIN, SUPER_ADMIN</td>
+                    </tr>
+                    <tr>
+                        <td>/api/book-categories/[id]</td>
+                        <td>PUT</td>
+                        <td>Update book category</td>
+                        <td>ADMIN, SUPER_ADMIN</td>
+                    </tr>
+                    <tr>
+                        <td>/api/book-categories/[id]</td>
+                        <td>DELETE</td>
+                        <td>Delete book category</td>
+                        <td>SUPER_ADMIN</td>
+                    </tr>
+                    <tr>
+                        <td>/api/sections</td>
+                        <td>GET</td>
+                        <td>Get list of all library sections</td>
+                        <td>Any authenticated user</td>
+                    </tr>
+                    <tr>
+                        <td>/api/sections</td>
+                        <td>POST</td>
+                        <td>Create new library section</td>
+                        <td>ADMIN, SUPER_ADMIN</td>
+                    </tr>
+                    <tr>
+                        <td>/api/sections/[id]</td>
+                        <td>PUT</td>
+                        <td>Update library section</td>
+                        <td>ADMIN, SUPER_ADMIN</td>
+                    </tr>
+                    <tr>
+                        <td>/api/sections/[id]</td>
+                        <td>DELETE</td>
+                        <td>Delete library section</td>
+                        <td>SUPER_ADMIN</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h2>Borrowing Transaction Endpoints</h2>
+            <p>Endpoints for managing book borrowing and returns.</p>
+
+            <table class="doc-table">
+                <thead>
+                    <tr>
+                        <th>Endpoint</th>
+                        <th>Method</th>
+                        <th>Description</th>
+                        <th>Required Role</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>/api/borrowing-transactions</td>
+                        <td>GET</td>
+                        <td>Get list of all borrowing transactions</td>
+                        <td>STAFF, ADMIN, SUPER_ADMIN</td>
+                    </tr>
+                    <tr>
+                        <td>/api/borrowing-transactions</td>
+                        <td>POST</td>
+                        <td>Create new borrowing transaction (borrow book)</td>
+                        <td>STAFF, ADMIN, SUPER_ADMIN</td>
+                    </tr>
+                    <tr>
+                        <td>/api/borrowing-transactions/[id]</td>
+                        <td>GET</td>
+                        <td>Get specific transaction details</td>
+                        <td>STAFF, ADMIN, SUPER_ADMIN</td>
+                    </tr>
+                    <tr>
+                        <td>/api/borrowing-transactions/[id]</td>
+                        <td>PUT</td>
+                        <td>Update transaction (return book, renew, etc.)</td>
+                        <td>STAFF, ADMIN, SUPER_ADMIN</td>
+                    </tr>
+                    <tr>
+                        <td>/api/borrowing-transactions/user/[userId]</td>
+                        <td>GET</td>
+                        <td>Get borrowing history for specific user</td>
+                        <td>USER (own), STAFF, ADMIN, SUPER_ADMIN</td>
+                    </tr>
+                    <tr>
+                        <td>/api/borrowing-transactions/overdue</td>
+                        <td>GET</td>
+                        <td>Get list of overdue books</td>
+                        <td>STAFF, ADMIN, SUPER_ADMIN</td>
+                    </tr>
+                    <tr>
+                        <td>/api/borrowing-transactions/return</td>
+                        <td>POST</td>
+                        <td>Process book return</td>
+                        <td>STAFF, ADMIN, SUPER_ADMIN</td>
+                    </tr>
+                    <tr>
+                        <td>/api/borrowing-transactions/renew</td>
+                        <td>POST</td>
+                        <td>Renew borrowing period</td>
+                        <td>USER (own), STAFF, ADMIN, SUPER_ADMIN</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h2>Locker Management Endpoints</h2>
+            <p>Endpoints for managing locker assignments and transactions.</p>
+
+            <table class="doc-table">
+                <thead>
+                    <tr>
+                        <th>Endpoint</th>
+                        <th>Method</th>
+                        <th>Description</th>
+                        <th>Required Role</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>/api/locker-transactions</td>
+                        <td>GET</td>
+                        <td>Get list of all locker transactions</td>
+                        <td>STAFF, ADMIN, SUPER_ADMIN</td>
+                    </tr>
+                    <tr>
+                        <td>/api/locker-transactions</td>
+                        <td>POST</td>
+                        <td>Assign locker to user</td>
+                        <td>STAFF, ADMIN, SUPER_ADMIN</td>
+                    </tr>
+                    <tr>
+                        <td>/api/locker-transactions/[id]</td>
+                        <td>GET</td>
+                        <td>Get specific locker transaction details</td>
+                        <td>STAFF, ADMIN, SUPER_ADMIN</td>
+                    </tr>
+                    <tr>
+                        <td>/api/locker-transactions/[id]</td>
+                        <td>PUT</td>
+                        <td>Update locker transaction (return, extend, etc.)</td>
+                        <td>STAFF, ADMIN, SUPER_ADMIN</td>
+                    </tr>
+                    <tr>
+                        <td>/api/locker-transactions/available</td>
+                        <td>GET</td>
+                        <td>Get list of available lockers</td>
+                        <td>STAFF, ADMIN, SUPER_ADMIN</td>
+                    </tr>
+                    <tr>
+                        <td>/api/locker-transactions/user/[userId]</td>
+                        <td>GET</td>
+                        <td>Get locker history for specific user</td>
+                        <td>USER (own), STAFF, ADMIN, SUPER_ADMIN</td>
+                    </tr>
+                    <tr>
+                        <td>/api/locker-transactions/expired</td>
+                        <td>GET</td>
+                        <td>Get list of expired locker assignments</td>
+                        <td>STAFF, ADMIN, SUPER_ADMIN</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h2>Entry Monitoring Endpoints</h2>
+            <p>Endpoints for tracking library entry and exit logs.</p>
+
+            <table class="doc-table">
+                <thead>
+                    <tr>
+                        <th>Endpoint</th>
+                        <th>Method</th>
+                        <th>Description</th>
+                        <th>Required Role</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>/api/entry-logs</td>
+                        <td>GET</td>
+                        <td>Get list of all entry/exit logs</td>
+                        <td>STAFF, ADMIN, SUPER_ADMIN</td>
+                    </tr>
+                    <tr>
+                        <td>/api/entry-logs</td>
+                        <td>POST</td>
+                        <td>Record new entry or exit event</td>
+                        <td>STAFF, ADMIN, SUPER_ADMIN</td>
+                    </tr>
+                    <tr>
+                        <td>/api/entry-logs/[id]</td>
+                        <td>GET</td>
+                        <td>Get specific entry log details</td>
+                        <td>STAFF, ADMIN, SUPER_ADMIN</td>
+                    </tr>
+                    <tr>
+                        <td>/api/entry-logs/[id]</td>
+                        <td>PUT</td>
+                        <td>Update entry log (record exit time)</td>
+                        <td>STAFF, ADMIN, SUPER_ADMIN</td>
+                    </tr>
+                    <tr>
+                        <td>/api/entry-logs/user/[userId]</td>
+                        <td>GET</td>
+                        <td>Get entry history for specific user</td>
+                        <td>USER (own), STAFF, ADMIN, SUPER_ADMIN</td>
+                    </tr>
+                    <tr>
+                        <td>/api/entry-logs/today</td>
+                        <td>GET</td>
+                        <td>Get today's entry/exit activity</td>
+                        <td>STAFF, ADMIN, SUPER_ADMIN</td>
+                    </tr>
+                    <tr>
+                        <td>/api/entry-logs/stats</td>
+                        <td>GET</td>
+                        <td>Get entry statistics and analytics</td>
+                        <td>ADMIN, SUPER_ADMIN</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h2>Department and Program Endpoints</h2>
+            <p>Endpoints for managing academic departments and programs.</p>
+
+            <table class="doc-table">
+                <thead>
+                    <tr>
+                        <th>Endpoint</th>
+                        <th>Method</th>
+                        <th>Description</th>
+                        <th>Required Role</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>/api/departments</td>
+                        <td>GET</td>
+                        <td>Get list of all departments</td>
+                        <td>Any authenticated user</td>
+                    </tr>
+                    <tr>
+                        <td>/api/departments</td>
+                        <td>POST</td>
+                        <td>Create new department</td>
+                        <td>ADMIN, SUPER_ADMIN</td>
+                    </tr>
+                    <tr>
+                        <td>/api/departments/[id]</td>
+                        <td>GET</td>
+                        <td>Get specific department details</td>
+                        <td>Any authenticated user</td>
+                    </tr>
+                    <tr>
+                        <td>/api/departments/[id]</td>
+                        <td>PUT</td>
+                        <td>Update department information</td>
+                        <td>ADMIN, SUPER_ADMIN</td>
+                    </tr>
+                    <tr>
+                        <td>/api/departments/[id]</td>
+                        <td>DELETE</td>
+                        <td>Delete department</td>
+                        <td>SUPER_ADMIN</td>
+                    </tr>
+                    <tr>
+                        <td>/api/programs</td>
+                        <td>GET</td>
+                        <td>Get list of all programs</td>
+                        <td>Any authenticated user</td>
+                    </tr>
+                    <tr>
+                        <td>/api/programs</td>
+                        <td>POST</td>
+                        <td>Create new program</td>
+                        <td>ADMIN, SUPER_ADMIN</td>
+                    </tr>
+                    <tr>
+                        <td>/api/programs/[id]</td>
+                        <td>PUT</td>
+                        <td>Update program information</td>
+                        <td>ADMIN, SUPER_ADMIN</td>
+                    </tr>
+                    <tr>
+                        <td>/api/programs/[id]</td>
+                        <td>DELETE</td>
+                        <td>Delete program</td>
+                        <td>SUPER_ADMIN</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h2>Administrative Endpoints</h2>
+            <p>Endpoints for system administration and staff management.</p>
+
+            <table class="doc-table">
+                <thead>
+                    <tr>
+                        <th>Endpoint</th>
+                        <th>Method</th>
+                        <th>Description</th>
+                        <th>Required Role</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>/api/admin-accounts</td>
+                        <td>GET</td>
+                        <td>Get list of all admin accounts</td>
+                        <td>SUPER_ADMIN</td>
+                    </tr>
+                    <tr>
+                        <td>/api/admin-accounts</td>
+                        <td>POST</td>
+                        <td>Create new admin account</td>
+                        <td>SUPER_ADMIN</td>
+                    </tr>
+                    <tr>
+                        <td>/api/staff-accounts</td>
+                        <td>GET</td>
+                        <td>Get list of all staff accounts</td>
+                        <td>ADMIN, SUPER_ADMIN</td>
+                    </tr>
+                    <tr>
+                        <td>/api/staff-accounts</td>
+                        <td>POST</td>
+                        <td>Create new staff account</td>
+                        <td>ADMIN, SUPER_ADMIN</td>
+                    </tr>
+                    <tr>
+                        <td>/api/staff</td>
+                        <td>GET</td>
+                        <td>Get staff directory and information</td>
+                        <td>STAFF, ADMIN, SUPER_ADMIN</td>
+                    </tr>
+                    <tr>
+                        <td>/api/activity-logs</td>
+                        <td>GET</td>
+                        <td>Get system activity audit logs</td>
+                        <td>ADMIN, SUPER_ADMIN</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h2>Dashboard and Analytics Endpoints</h2>
+            <p>Endpoints for dashboard data and system analytics.</p>
+
+            <table class="doc-table">
+                <thead>
+                    <tr>
+                        <th>Endpoint</th>
+                        <th>Method</th>
+                        <th>Description</th>
+                        <th>Required Role</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>/api/dashboard</td>
+                        <td>GET</td>
+                        <td>Get dashboard statistics and data</td>
+                        <td>STAFF, ADMIN, SUPER_ADMIN</td>
+                    </tr>
+                    <tr>
+                        <td>/api/dashboard/stats</td>
+                        <td>GET</td>
+                        <td>Get key performance indicators</td>
+                        <td>ADMIN, SUPER_ADMIN</td>
+                    </tr>
+                    <tr>
+                        <td>/api/dashboard/charts</td>
+                        <td>GET</td>
+                        <td>Get chart data for dashboard visualizations</td>
+                        <td>ADMIN, SUPER_ADMIN</td>
+                    </tr>
+                    <tr>
+                        <td>/api/notifications</td>
+                        <td>GET</td>
+                        <td>Get user notifications</td>
+                        <td>Any authenticated user</td>
+                    </tr>
+                    <tr>
+                        <td>/api/notifications</td>
+                        <td>POST</td>
+                        <td>Create new notification</td>
+                        <td>STAFF, ADMIN, SUPER_ADMIN</td>
+                    </tr>
+                    <tr>
+                        <td>/api/notifications/[id]</td>
+                        <td>PUT</td>
+                        <td>Mark notification as read</td>
+                        <td>Any authenticated user</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h2>Search and Public Endpoints</h2>
+            <p>General search and public information endpoints.</p>
+
+            <table class="doc-table">
+                <thead>
+                    <tr>
+                        <th>Endpoint</th>
+                        <th>Method</th>
+                        <th>Description</th>
+                        <th>Required Role</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>/api/search</td>
+                        <td>GET</td>
+                        <td>Global search across books, users, transactions</td>
+                        <td>Any authenticated user</td>
+                    </tr>
+                    <tr>
+                        <td>/api/public/books</td>
+                        <td>GET</td>
+                        <td>Public book catalog (limited information)</td>
+                        <td>Public</td>
+                    </tr>
+                    <tr>
+                        <td>/api/public/search</td>
+                        <td>GET</td>
+                        <td>Public book search</td>
+                        <td>Public</td>
+                    </tr>
+                    <tr>
+                        <td>/api/public/categories</td>
+                        <td>GET</td>
+                        <td>Public list of book categories</td>
+                        <td>Public</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h2>API Request and Response Format</h2>
+
+            <h3>Request Headers</h3>
+            <p>All API requests should include the following headers:</p>
+            <div class="code-block">
+                <pre>
+Content-Type: application/json
+Authorization: Bearer [JWT_TOKEN] (for authenticated endpoints)
+                </pre>
+            </div>
+
+            <h3>Standard Response Format</h3>
+            <p>All API responses follow a consistent format:</p>
+            <div class="code-block">
+                <pre>
+{
+  "success": true,
+  "data": { ... },
+  "message": "Operation completed successfully",
+  "timestamp": "2025-09-10T12:00:00Z"
+}
+                </pre>
+            </div>
+
+            <h3>Error Response Format</h3>
+            <p>Error responses include detailed error information:</p>
+            <div class="code-block">
+                <pre>
+{
+  "success": false,
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Invalid input data",
+    "details": {
+      "field": "email",
+      "issue": "Invalid email format"
+    }
+  },
+  "timestamp": "2025-09-10T12:00:00Z"
+}
+                </pre>
+            </div>
+
+            <h2>HTTP Status Codes</h2>
+            <p>The API uses standard HTTP status codes:</p>
+            <ul class="feature-list">
+                <li><strong>200 OK:</strong> Request successful</li>
+                <li><strong>201 Created:</strong> Resource created successfully</li>
+                <li><strong>400 Bad Request:</strong> Invalid request data</li>
+                <li><strong>401 Unauthorized:</strong> Authentication required</li>
+                <li><strong>403 Forbidden:</strong> Insufficient permissions</li>
+                <li><strong>404 Not Found:</strong> Resource not found</li>
+                <li><strong>422 Unprocessable Entity:</strong> Validation errors</li>
+                <li><strong>500 Internal Server Error:</strong> Server error</li>
+            </ul>
+
+            <h2>Rate Limiting</h2>
+            <p>The API implements rate limiting to prevent abuse:</p>
+            <ul class="feature-list">
+                <li><strong>General Endpoints:</strong> 100 requests per minute per user</li>
+                <li><strong>Authentication Endpoints:</strong> 10 requests per minute per IP</li>
+                <li><strong>Search Endpoints:</strong> 50 requests per minute per user</li>
+                <li><strong>Public Endpoints:</strong> 30 requests per minute per IP</li>
+            </ul>
+
+            <h2>Pagination</h2>
+            <p>List endpoints support pagination with query parameters:</p>
+            <div class="code-block">
+                <pre>
+/api/books?page=1&limit=20&sort=title&order=asc
+                </pre>
+            </div>
+
+            <h3>Pagination Response</h3>
+            <div class="code-block">
+                <pre>
+{
+  "success": true,
+  "data": [...],
+  "pagination": {
+    "page": 1,
+    "limit": 20,
+    "total": 150,
+    "totalPages": 8,
+    "hasNext": true,
+    "hasPrev": false
+  }
+}
+                </pre>
+            </div>
+
+            <div class="alert alert-warning">
+                <strong>Important:</strong> All API endpoints require proper authentication except for public endpoints. Ensure proper error handling in your applications when consuming these APIs.
+            </div>
+        </div>
+    </div>
+
+    <script src="scripts.js"></script>
+</body>
+</html>

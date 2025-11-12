@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Authentication System - DWCC AccessLib Documentation</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="sidebar" id="sidebar">
+        <div class="logo">
+            <h2>DWCC AccessLib</h2>
+            <p>Documentation</p>
+        </div>
+        
+        <div class="search-box">
+            <input type="text" id="searchInput" placeholder="Search documentation...">
+            <div id="searchResults"></div>
+        </div>
+        
+        <nav class="nav-menu">
+            <ul>
+                <li><a href="index.html">System Overview</a></li>
+                <li><a href="user-roles-permissions.html">User Roles & Permissions</a></li>
+                <li><a href="system-architecture.html">System Architecture</a></li>
+                <li><a href="navigation-pages.html">Navigation & Pages</a></li>
+                <li><a href="database-schema.html">Database Schema</a></li>
+                <li><a href="authentication.html" class="active">Authentication System</a></li>
+                <li><a href="api-endpoints.html">API Endpoints</a></li>
+                <li><a href="book-management.html">Book Management</a></li>
+                <li><a href="locker-management.html">Locker Management</a></li>
+                <li><a href="user-management.html">User Management</a></li>
+                <li><a href="entry-monitoring.html">Entry Monitoring</a></li>
+                <li><a href="reports-analytics.html">Reports & Analytics</a></li>
+                <li><a href="system-settings.html">System Settings</a></li>
+                <li><a href="fine-system.html">Fine System</a></li>
+                <li><a href="notification-system.html">Notification System</a></li>
+                <li><a href="security-features.html">Security Features</a></li>
+                <li><a href="deployment-setup.html">Deployment & Setup</a></li>
+                <li><a href="troubleshooting.html">Troubleshooting</a></li>
+            </ul>
+        </nav>
+    </div>
+
+    <div class="content">
+        <div class="page-header">
+            <h1>Authentication System</h1>
+            <p>Complete guide to the authentication and session management system used in DWCC AccessLib.</p>
+        </div>
+
+        <div class="content-section">
+            <h2>Authentication Overview</h2>
+            <p>The DWCC AccessLib system uses NextAuth.js, a comprehensive authentication solution for Next.js applications. This provides secure user authentication, session management, and role-based access control throughout the application.</p>
+
+            <div class="alert alert-info">
+                <strong>Technology Stack:</strong> NextAuth.js v4.24.5 with JWT tokens, bcrypt password hashing, and database session storage.
+            </div>
+
+            <h2>Authentication Flow</h2>
+
+            <h3>User Login Process</h3>
+            <ol class="feature-list">
+                <li><strong>User Access:</strong> User navigates to the login page at <code>/login</code></li>
+                <li><strong>Credential Entry:</strong> User enters email address and password</li>
+                <li><strong>Form Validation:</strong> Client-side validation checks for required fields and email format</li>
+                <li><strong>Authentication Request:</strong> Form submission sends credentials to NextAuth.js</li>
+                <li><strong>Database Lookup:</strong> System searches for user account by email address</li>
+                <li><strong>Password Verification:</strong> bcrypt compares entered password with stored hash</li>
+                <li><strong>Role Assignment:</strong> User role is included in session data</li>
+                <li><strong>Session Creation:</strong> JWT token is generated and stored</li>
+                <li><strong>Redirect:</strong> User is redirected to appropriate dashboard based on role</li>
+            </ol>
+
+            <h3>Session Management</h3>
+            <p>Sessions are managed using JSON Web Tokens (JWT) that contain user information and are automatically refreshed. Session data includes:</p>
+            <ul class="feature-list">
+                <li><strong>User ID:</strong> Unique identifier for database operations</li>
+                <li><strong>Email:</strong> User's email address</li>
+                <li><strong>Name:</strong> First and last name for display purposes</li>
+                <li><strong>Role:</strong> User role for access control (SUPER_ADMIN, ADMIN, STAFF, USER)</li>
+                <li><strong>Session Expiry:</strong> Automatic logout after 24 hours of inactivity</li>
+            </ul>
+
+            <h2>Authentication Configuration</h2>
+
+            <h3>NextAuth.js Setup</h3>
+            <p>The authentication system is configured in the <code>/lib/auth.ts</code> file with the following components:</p>
+
+            <h4>Providers Configuration</h4>
+            <div class="code-block">
+                <pre>
+providers: [
+  CredentialsProvider({
+    name: "credentials",
+    credentials: {
+      email: { label: "Email", type: "email" },
+      password: { label: "Password", type: "password" }
+    },
+    async authorize(credentials) {
+      // Database lookup and password verification
+      // Returns user object or null
+    }
+  })
+]
+                </pre>
+            </div>
+
+            <h4>Session Strategy</h4>
+            <div class="code-block">
+                <pre>
+session: {
+  strategy: "jwt",
+  maxAge: 24 * 60 * 60, // 24 hours
+  updateAge: 24 * 60 * 60 // Update every 24 hours
+}
+                </pre>
+            </div>
+
+            <h4>JWT Configuration</h4>
+            <div class="code-block">
+                <pre>
+jwt: {
+  secret: process.env.NEXTAUTH_SECRET,
+  maxAge: 24 * 60 * 60 // 24 hours
+}
+                </pre>
+            </div>
+
+            <h2>Password Security</h2>
+
+            <h3>Password Hashing</h3>
+            <p>All user passwords are hashed using bcrypt with the following security measures:</p>
+            <ul class="feature-list">
+                <li><strong>Salt Rounds:</strong> 12 rounds of hashing for strong security</li>
+                <li><strong>Unique Salts:</strong> Each password gets a unique salt</li>
+                <li><strong>No Plain Text:</strong> Passwords are never stored in plain text</li>
+                <li><strong>Verification:</strong> bcrypt.compare() used for login verification</li>
+            </ul>
+
+            <h3>Password Requirements</h3>
+            <p>The system enforces password strength requirements:</p>
+            <ul class="feature-list">
+                <li><strong>Minimum Length:</strong> 8 characters</li>
+                <li><strong>Complexity:</strong> Must contain letters and numbers</li>
+                <li><strong>Special Characters:</strong> Recommended but not required</li>
+                <li><strong>No Common Passwords:</strong> System rejects commonly used passwords</li>
+            </ul>
+
+            <h2>Role-Based Access Control</h2>
+
+            <h3>Authentication Middleware</h3>
+            <p>The system uses middleware to protect routes and enforce access control:</p>
+
+            <h4>Route Protection</h4>
+            <p>Protected routes check for valid sessions before allowing access:</p>
+            <div class="code-block">
+                <pre>
+// middleware.ts
+export function middleware(request: NextRequest) {
+  const token = request.nextUrl.searchParams.get("token")
+  
+  if (!token) {
+    return NextResponse.redirect(new URL('/login', request.url))
+  }
+  
+  // Verify token and check permissions
+}
+                </pre>
+            </div>
+
+            <h4>API Route Protection</h4>
+            <p>API endpoints are protected using authentication middleware:</p>
+            <div class="code-block">
+                <pre>
+// API route protection
+export async function GET(request: Request) {
+  const session = await getServerSession(authOptions)
+  
+  if (!session) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  }
+  
+  // Check user role permissions
+  if (!checkPermission(session.user.role, 'READ_BOOKS')) {
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+  }
+  
+  // Process request
+}
+                </pre>
+            </div>
+
+            <h3>Permission System</h3>
+            <p>Each user role has specific permissions defined in <code>/lib/roles.ts</code>:</p>
+
+            <h4>SUPER_ADMIN Permissions</h4>
+            <ul class="feature-list">
+                <li>Full system access and configuration</li>
+                <li>User management and role assignment</li>
+                <li>System settings and maintenance</li>
+                <li>All administrative functions</li>
+            </ul>
+
+            <h4>ADMIN Permissions</h4>
+            <ul class="feature-list">
+                <li>Library management and oversight</li>
+                <li>Staff account management</li>
+                <li>Reports and analytics access</li>
+                <li>Book and locker management</li>
+            </ul>
+
+            <h4>STAFF Permissions</h4>
+            <ul class="feature-list">
+                <li>Daily library operations</li>
+                <li>Book borrowing and returns</li>
+                <li>User assistance and support</li>
+                <li>Entry monitoring</li>
+            </ul>
+
+            <h4>USER Permissions</h4>
+            <ul class="feature-list">
+                <li>Personal account access</li>
+                <li>Book browsing and searching</li>
+                <li>Borrowing history view</li>
+                <li>Profile management</li>
+            </ul>
+
+            <h2>Security Features</h2>
+
+            <h3>Session Security</h3>
+            <ul class="feature-list">
+                <li><strong>Secure Cookies:</strong> Session cookies are httpOnly and secure</li>
+                <li><strong>CSRF Protection:</strong> Built-in CSRF token validation</li>
+                <li><strong>SameSite Cookies:</strong> Prevents cross-site request forgery</li>
+                <li><strong>Session Rotation:</strong> New session tokens on sensitive operations</li>
+            </ul>
+
+            <h3>Login Security</h3>
+            <ul class="feature-list">
+                <li><strong>Rate Limiting:</strong> Prevents brute force attacks</li>
+                <li><strong>Account Lockout:</strong> Temporary lockout after failed attempts</li>
+                <li><strong>IP Tracking:</strong> Monitors login attempts by IP address</li>
+                <li><strong>Audit Logging:</strong> All login attempts are logged</li>
+            </ul>
+
+            <h3>Environmental Security</h3>
+            <p>Critical security configuration is stored in environment variables:</p>
+            <div class="code-block">
+                <pre>
+# Required environment variables
+NEXTAUTH_SECRET=your-secret-key-here
+NEXTAUTH_URL=https://your-domain.com
+DATABASE_URL=mysql://user:password@host:port/database
+                </pre>
+            </div>
+
+            <h2>Authentication API Endpoints</h2>
+
+            <h3>NextAuth.js API Routes</h3>
+            <table class="doc-table">
+                <thead>
+                    <tr>
+                        <th>Endpoint</th>
+                        <th>Method</th>
+                        <th>Purpose</th>
+                        <th>Authentication</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>/api/auth/signin</td>
+                        <td>GET/POST</td>
+                        <td>User login page and processing</td>
+                        <td>Public</td>
+                    </tr>
+                    <tr>
+                        <td>/api/auth/signout</td>
+                        <td>GET/POST</td>
+                        <td>User logout processing</td>
+                        <td>Authenticated</td>
+                    </tr>
+                    <tr>
+                        <td>/api/auth/session</td>
+                        <td>GET</td>
+                        <td>Get current session information</td>
+                        <td>Public</td>
+                    </tr>
+                    <tr>
+                        <td>/api/auth/csrf</td>
+                        <td>GET</td>
+                        <td>Get CSRF token</td>
+                        <td>Public</td>
+                    </tr>
+                    <tr>
+                        <td>/api/auth/providers</td>
+                        <td>GET</td>
+                        <td>Get available authentication providers</td>
+                        <td>Public</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h3>Custom Authentication Endpoints</h3>
+            <table class="doc-table">
+                <thead>
+                    <tr>
+                        <th>Endpoint</th>
+                        <th>Method</th>
+                        <th>Purpose</th>
+                        <th>Required Role</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>/api/auth/change-password</td>
+                        <td>POST</td>
+                        <td>Change user password</td>
+                        <td>Authenticated User</td>
+                    </tr>
+                    <tr>
+                        <td>/api/auth/verify-session</td>
+                        <td>GET</td>
+                        <td>Verify session validity</td>
+                        <td>Authenticated User</td>
+                    </tr>
+                    <tr>
+                        <td>/api/auth/user-profile</td>
+                        <td>GET</td>
+                        <td>Get current user profile</td>
+                        <td>Authenticated User</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h2>Login Page Features</h2>
+
+            <h3>User Interface</h3>
+            <p>The login page (<code>/login</code>) provides a clean, professional interface with:</p>
+            <ul class="feature-list">
+                <li><strong>Responsive Design:</strong> Works on desktop and mobile devices</li>
+                <li><strong>Form Validation:</strong> Real-time validation feedback</li>
+                <li><strong>Error Messages:</strong> Clear error messages for failed logins</li>
+                <li><strong>Loading States:</strong> Visual feedback during authentication</li>
+                <li><strong>Accessibility:</strong> Screen reader compatible with proper ARIA labels</li>
+            </ul>
+
+            <h3>Login Form Elements</h3>
+            <ul class="feature-list">
+                <li><strong>Email Input:</strong> Email format validation</li>
+                <li><strong>Password Input:</strong> Hidden text with show/hide toggle</li>
+                <li><strong>Remember Me:</strong> Extended session duration option</li>
+                <li><strong>Login Button:</strong> Submits form and triggers authentication</li>
+                <li><strong>Forgot Password:</strong> Link to password recovery process</li>
+            </ul>
+
+            <h2>Session Management</h2>
+
+            <h3>Session Lifecycle</h3>
+            <ol class="feature-list">
+                <li><strong>Creation:</strong> Session created upon successful login</li>
+                <li><strong>Validation:</strong> Session validated on each request</li>
+                <li><strong>Refresh:</strong> Session refreshed automatically before expiry</li>
+                <li><strong>Extension:</strong> Session extended on user activity</li>
+                <li><strong>Termination:</strong> Session destroyed on logout or expiry</li>
+            </ol>
+
+            <h3>Session Storage</h3>
+            <p>Session data is stored using multiple methods for redundancy:</p>
+            <ul class="feature-list">
+                <li><strong>JWT Tokens:</strong> Signed tokens containing user information</li>
+                <li><strong>Secure Cookies:</strong> httpOnly cookies for token storage</li>
+                <li><strong>Database Sessions:</strong> Server-side session storage for additional security</li>
+                <li><strong>Memory Cache:</strong> Fast access to frequently used session data</li>
+            </ul>
+
+            <h2>Error Handling</h2>
+
+            <h3>Authentication Errors</h3>
+            <p>The system handles various authentication error scenarios:</p>
+            <ul class="feature-list">
+                <li><strong>Invalid Credentials:</strong> Incorrect email or password</li>
+                <li><strong>Account Disabled:</strong> User account has been deactivated</li>
+                <li><strong>Session Expired:</strong> User session has timed out</li>
+                <li><strong>Network Errors:</strong> Connection issues during authentication</li>
+                <li><strong>Server Errors:</strong> Internal server errors during login</li>
+            </ul>
+
+            <h3>Error Messages</h3>
+            <p>User-friendly error messages are displayed for different scenarios:</p>
+            <div class="code-block">
+                <pre>
+// Common error messages
+"Invalid email or password. Please try again."
+"Your account has been disabled. Contact an administrator."
+"Session expired. Please log in again."
+"Unable to connect. Please check your internet connection."
+"An error occurred. Please try again later."
+                </pre>
+            </div>
+
+            <h2>Logout Process</h2>
+
+            <h3>Logout Steps</h3>
+            <ol class="feature-list">
+                <li><strong>User Initiation:</strong> User clicks logout button or link</li>
+                <li><strong>Session Validation:</strong> System verifies current session</li>
+                <li><strong>Session Cleanup:</strong> JWT token is invalidated</li>
+                <li><strong>Cookie Removal:</strong> Authentication cookies are cleared</li>
+                <li><strong>Database Update:</strong> Session record is marked as terminated</li>
+                <li><strong>Client Redirect:</strong> User is redirected to login page</li>
+                <li><strong>State Cleanup:</strong> Client-side state is cleared</li>
+            </ol>
+
+            <h3>Automatic Logout</h3>
+            <p>The system automatically logs out users in certain scenarios:</p>
+            <ul class="feature-list">
+                <li><strong>Session Expiry:</strong> After 24 hours of inactivity</li>
+                <li><strong>Role Changes:</strong> When user role is modified by admin</li>
+                <li><strong>Account Deactivation:</strong> When user account is disabled</li>
+                <li><strong>Security Breach:</strong> When suspicious activity is detected</li>
+            </ul>
+
+            <h2>Security Best Practices</h2>
+
+            <h3>Implementation Guidelines</h3>
+            <ul class="feature-list">
+                <li><strong>Environment Variables:</strong> Never store secrets in code</li>
+                <li><strong>HTTPS Only:</strong> All authentication must use HTTPS</li>
+                <li><strong>Regular Updates:</strong> Keep NextAuth.js and dependencies updated</li>
+                <li><strong>Audit Logs:</strong> Monitor and log all authentication events</li>
+                <li><strong>Session Monitoring:</strong> Track and analyze session patterns</li>
+            </ul>
+
+            <h3>Client Recommendations</h3>
+            <ul class="feature-list">
+                <li><strong>Strong Passwords:</strong> Encourage users to use strong passwords</li>
+                <li><strong>Regular Changes:</strong> Implement periodic password change requirements</li>
+                <li><strong>Device Security:</strong> Educate users about device security</li>
+                <li><strong>Logout Habits:</strong> Encourage users to log out on shared computers</li>
+                <li><strong>Suspicious Activity:</strong> Train users to report suspicious account activity</li>
+            </ul>
+
+            <div class="alert alert-warning">
+                <strong>Security Note:</strong> The authentication system is designed with security as a priority. All passwords are hashed, sessions are encrypted, and access is controlled by role-based permissions. Regular security audits are recommended.
+            </div>
+        </div>
+    </div>
+
+    <script src="scripts.js"></script>
+</body>
+</html>

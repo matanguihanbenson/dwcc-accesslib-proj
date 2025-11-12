@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Roles & Permissions - DWCC AccessLib Documentation</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <aside class="sidebar">
+            <div class="logo">
+                <h2>DWCC AccessLib</h2>
+                <p>Documentation</p>
+            </div>
+            
+            <div class="search-box">
+                <input type="text" id="searchInput" placeholder="Search documentation...">
+            </div>
+            
+            <nav class="nav-menu">
+                <ul>
+                    <li><a href="index.html">Overview</a></li>
+                    <li><a href="system-architecture.html">System Architecture</a></li>
+                    <li><a href="user-roles-permissions.html" class="active">User Roles & Permissions</a></li>
+                    <li><a href="database-schema.html">Database Schema</a></li>
+                    <li><a href="authentication.html">Authentication System</a></li>
+                    <li><a href="navigation-pages.html">Navigation & Pages</a></li>
+                    <li><a href="api-endpoints.html">API Endpoints</a></li>
+                    <li><a href="book-management.html">Book Management</a></li>
+                    <li><a href="locker-management.html">Locker Management</a></li>
+                    <li><a href="user-management.html">User Management</a></li>
+                    <li><a href="entry-monitoring.html">Entry Monitoring</a></li>
+                    <li><a href="reports-analytics.html">Reports & Analytics</a></li>
+                    <li><a href="system-settings.html">System Settings</a></li>
+                    <li><a href="fine-system.html">Fine System</a></li>
+                    <li><a href="notification-system.html">Notification System</a></li>
+                    <li><a href="security-features.html">Security Features</a></li>
+                    <li><a href="deployment-setup.html">Deployment & Setup</a></li>
+                    <li><a href="troubleshooting.html">Troubleshooting</a></li>
+                </ul>
+            </nav>
+        </aside>
+        
+        <main class="content">
+            <header class="page-header">
+                <h1>User Roles & Permissions</h1>
+                <p class="subtitle">Understanding access levels and user types in the system</p>
+            </header>
+            
+            <section class="content-section">
+                <h2>Overview</h2>
+                <p>DWCC AccessLib implements a comprehensive role-based access control (RBAC) system with four distinct user roles, each with specific permissions and access levels. This design ensures security, proper workflow management, and appropriate separation of duties.</p>
+                
+                <div class="alert alert-info">
+                    <strong>Important:</strong> The system enforces strict role-based access control. Users can only access features and pages that are appropriate for their assigned role.
+                </div>
+                
+                <h2>User Role Hierarchy</h2>
+                <div class="role-hierarchy">
+                    <div class="role-card super-admin">
+                        <h3>SUPER_ADMIN</h3>
+                        <p class="role-level">Highest Level</p>
+                        <p>Complete system control and administrative privileges</p>
+                    </div>
+                    <div class="role-card admin">
+                        <h3>ADMIN</h3>
+                        <p class="role-level">Management Level</p>
+                        <p>Library operations management and staff oversight</p>
+                    </div>
+                    <div class="role-card staff">
+                        <h3>STAFF</h3>
+                        <p class="role-level">Operational Level</p>
+                        <p>Day-to-day library operations and user assistance</p>
+                    </div>
+                    <div class="role-card user">
+                        <h3>USER</h3>
+                        <p class="role-level">Basic Level</p>
+                        <p>Library patrons with browsing and basic features</p>
+                    </div>
+                </div>
+                
+                <h2>Detailed Role Descriptions</h2>
+                
+                <h3>SUPER_ADMIN</h3>
+                <p><strong>Purpose:</strong> The SUPER_ADMIN role is designed for the highest level of system administration, typically assigned to IT administrators or the head librarian.</p>
+                
+                <h4>Key Responsibilities:</h4>
+                <ul>
+                    <li>Complete system configuration and settings management</li>
+                    <li>User account creation and role assignment</li>
+                    <li>System security and access control</li>
+                    <li>Database management and system maintenance</li>
+                    <li>Fine system configuration</li>
+                    <li>Department and program management</li>
+                </ul>
+                
+                <h4>Access Permissions:</h4>
+                <table class="doc-table">
+                    <thead>
+                        <tr>
+                            <th>Feature</th>
+                            <th>Access Level</th>
+                            <th>Description</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Dashboard</td>
+                            <td>Full Access</td>
+                            <td>Complete dashboard with all statistics and metrics</td>
+                        </tr>
+                        <tr>
+                            <td>Admin Accounts</td>
+                            <td>Full Management</td>
+                            <td>Create, view, edit, and manage admin accounts</td>
+                        </tr>
+                        <tr>
+                            <td>Staff Accounts</td>
+                            <td>Full Management</td>
+                            <td>Create, view, edit, and manage staff accounts</td>
+                        </tr>
+                        <tr>
+                            <td>Library Users</td>
+                            <td>Full Management</td>
+                            <td>Complete user management including all user types</td>
+                        </tr>
+                        <tr>
+                            <td>System Settings</td>
+                            <td>Full Control</td>
+                            <td>Configure all system settings including fines</td>
+                        </tr>
+                        <tr>
+                            <td>Departments</td>
+                            <td>Full Management</td>
+                            <td>Create, edit, and manage academic departments</td>
+                        </tr>
+                        <tr>
+                            <td>Programs</td>
+                            <td>Full Management</td>
+                            <td>Create, edit, and manage academic programs</td>
+                        </tr>
+                        <tr>
+                            <td>Activity Logs</td>
+                            <td>Full Access</td>
+                            <td>View all system activity and audit logs</td>
+                        </tr>
+                    </tbody>
+                </table>
+                
+                <h3>ADMIN</h3>
+                <p><strong>Purpose:</strong> The ADMIN role is intended for library managers and supervisors who oversee daily operations and staff management.</p>
+                
+                <h4>Key Responsibilities:</h4>
+                <ul>
+                    <li>Staff account creation and management</li>
+                    <li>Library user registration and management</li>
+                    <li>Book catalog management</li>
+                    <li>Report generation and analysis</li>
+                    <li>Staff oversight and training</li>
+                    <li>Policy enforcement and compliance</li>
+                </ul>
+                
+                <h4>Access Permissions:</h4>
+                <table class="doc-table">
+                    <thead>
+                        <tr>
+                            <th>Feature</th>
+                            <th>Access Level</th>
+                            <th>Description</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Dashboard</td>
+                            <td>Full Access</td>
+                            <td>Library operations dashboard</td>
+                        </tr>
+                        <tr>
+                            <td>Staff Accounts</td>
+                            <td>Full Management</td>
+                            <td>Create and manage staff accounts only</td>
+                        </tr>
+                        <tr>
+                            <td>Library Users</td>
+                            <td>Full Management</td>
+                            <td>Register and manage library patrons</td>
+                        </tr>
+                        <tr>
+                            <td>Books</td>
+                            <td>Full Management</td>
+                            <td>Add, edit, categorize, and manage books</td>
+                        </tr>
+                        <tr>
+                            <td>Book Categories</td>
+                            <td>Full Management</td>
+                            <td>Create and manage book categories</td>
+                        </tr>
+                        <tr>
+                            <td>Book Sections</td>
+                            <td>Full Management</td>
+                            <td>Create and manage book sections</td>
+                        </tr>
+                        <tr>
+                            <td>Lockers</td>
+                            <td>Full Management</td>
+                            <td>Assign and manage locker usage</td>
+                        </tr>
+                        <tr>
+                            <td>Entry Monitoring</td>
+                            <td>Full Access</td>
+                            <td>Monitor library entry and exit logs</td>
+                        </tr>
+                        <tr>
+                            <td>Reports</td>
+                            <td>Generate & View</td>
+                            <td>Generate comprehensive reports</td>
+                        </tr>
+                        <tr>
+                            <td>Overdue Management</td>
+                            <td>Full Access</td>
+                            <td>Track and manage overdue items</td>
+                        </tr>
+                        <tr>
+                            <td>Activity Logs</td>
+                            <td>View Only</td>
+                            <td>View staff and user activity logs</td>
+                        </tr>
+                    </tbody>
+                </table>
+                
+                <h3>STAFF</h3>
+                <p><strong>Purpose:</strong> The STAFF role is for front-line library personnel who handle daily patron interactions and basic library operations.</p>
+                
+                <h4>Key Responsibilities:</h4>
+                <ul>
+                    <li>Book borrowing and returning transactions</li>
+                    <li>Locker assignment and management</li>
+                    <li>Entry monitoring and verification</li>
+                    <li>Basic patron assistance</li>
+                    <li>Overdue item tracking</li>
+                    <li>Basic reporting and data entry</li>
+                </ul>
+                
+                <h4>Access Permissions:</h4>
+                <table class="doc-table">
+                    <thead>
+                        <tr>
+                            <th>Feature</th>
+                            <th>Access Level</th>
+                            <th>Description</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Dashboard</td>
+                            <td>Basic Access</td>
+                            <td>Staff dashboard with relevant statistics</td>
+                        </tr>
+                        <tr>
+                            <td>Books</td>
+                            <td>Limited Management</td>
+                            <td>Add books and view catalog</td>
+                        </tr>
+                        <tr>
+                            <td>Book Borrowing</td>
+                            <td>Full Access</td>
+                            <td>Process book borrowing transactions</td>
+                        </tr>
+                        <tr>
+                            <td>Book Returning</td>
+                            <td>Full Access</td>
+                            <td>Process book return transactions</td>
+                        </tr>
+                        <tr>
+                            <td>Lockers</td>
+                            <td>Assignment Only</td>
+                            <td>Assign and release lockers</td>
+                        </tr>
+                        <tr>
+                            <td>Entry Monitoring</td>
+                            <td>View & Monitor</td>
+                            <td>Monitor library entry/exit activity</td>
+                        </tr>
+                        <tr>
+                            <td>Overdue Management</td>
+                            <td>View & Track</td>
+                            <td>Track overdue items and fines</td>
+                        </tr>
+                        <tr>
+                            <td>Activity Logs</td>
+                            <td>Limited View</td>
+                            <td>View basic activity logs</td>
+                        </tr>
+                    </tbody>
+                </table>
+                
+                <h3>USER</h3>
+                <p><strong>Purpose:</strong> The USER role is for library patrons - students, faculty, staff, and guests who use library services.</p>
+                
+                <h4>Key Responsibilities:</h4>
+                <ul>
+                    <li>Browse and search the book catalog</li>
+                    <li>Manage personal profile information</li>
+                    <li>View personal borrowing history</li>
+                    <li>Check account status and fines</li>
+                </ul>
+                
+                <h4>Access Permissions:</h4>
+                <table class="doc-table">
+                    <thead>
+                        <tr>
+                            <th>Feature</th>
+                            <th>Access Level</th>
+                            <th>Description</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Browse Books</td>
+                            <td>View Only</td>
+                            <td>Search and view available books</td>
+                        </tr>
+                        <tr>
+                            <td>Profile</td>
+                            <td>Personal View/Edit</td>
+                            <td>View and update personal information</td>
+                        </tr>
+                        <tr>
+                            <td>Borrowing History</td>
+                            <td>Personal View</td>
+                            <td>View personal borrowing records</td>
+                        </tr>
+                        <tr>
+                            <td>Fines & Penalties</td>
+                            <td>Personal View</td>
+                            <td>View personal fine status</td>
+                        </tr>
+                    </tbody>
+                </table>
+                
+                <h2>User Types vs User Roles</h2>
+                <p>It's important to distinguish between User Types and User Roles in the system:</p>
+                
+                <div class="comparison-table">
+                    <h4>User Types (Identity)</h4>
+                    <ul>
+                        <li><strong>STUDENT:</strong> Currently enrolled students</li>
+                        <li><strong>EMPLOYEE:</strong> Faculty and staff members</li>
+                        <li><strong>ALUMNI:</strong> Former students and graduates</li>
+                        <li><strong>GUEST:</strong> Visitors and temporary users</li>
+                    </ul>
+                    
+                    <h4>User Roles (Access Level)</h4>
+                    <ul>
+                        <li><strong>SUPER_ADMIN:</strong> System administrators</li>
+                        <li><strong>ADMIN:</strong> Library managers</li>
+                        <li><strong>STAFF:</strong> Library personnel</li>
+                        <li><strong>USER:</strong> Library patrons</li>
+                    </ul>
+                </div>
+                
+                <div class="alert alert-info">
+                    <strong>Example:</strong> A faculty member (EMPLOYEE user type) could have a STAFF role if they work in the library, or just a USER role if they only use library services.
+                </div>
+                
+                <h2>Permission Matrix</h2>
+                <p>The following matrix shows the complete permission structure across all features:</p>
+                
+                <table class="doc-table">
+                    <thead>
+                        <tr>
+                            <th>Feature/Page</th>
+                            <th>SUPER_ADMIN</th>
+                            <th>ADMIN</th>
+                            <th>STAFF</th>
+                            <th>USER</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Dashboard</td>
+                            <td>✓ Full</td>
+                            <td>✓ Full</td>
+                            <td>✓ Basic</td>
+                            <td>✗</td>
+                        </tr>
+                        <tr>
+                            <td>Admin Accounts</td>
+                            <td>✓ Full</td>
+                            <td>✗</td>
+                            <td>✗</td>
+                            <td>✗</td>
+                        </tr>
+                        <tr>
+                            <td>Staff Accounts</td>
+                            <td>✓ Full</td>
+                            <td>✓ Create Only</td>
+                            <td>✗</td>
+                            <td>✗</td>
+                        </tr>
+                        <tr>
+                            <td>Library Users</td>
+                            <td>✓ Full</td>
+                            <td>✓ Full</td>
+                            <td>✗</td>
+                            <td>✗</td>
+                        </tr>
+                        <tr>
+                            <td>Books Management</td>
+                            <td>✓ Full</td>
+                            <td>✓ Full</td>
+                            <td>✓ Add Only</td>
+                            <td>✗</td>
+                        </tr>
+                        <tr>
+                            <td>Book Categories</td>
+                            <td>✓ Full</td>
+                            <td>✓ Full</td>
+                            <td>✗</td>
+                            <td>✗</td>
+                        </tr>
+                        <tr>
+                            <td>Book Sections</td>
+                            <td>✓ Full</td>
+                            <td>✓ Full</td>
+                            <td>✗</td>
+                            <td>✗</td>
+                        </tr>
+                        <tr>
+                            <td>Book Borrowing</td>
+                            <td>✓ Full</td>
+                            <td>✓ Full</td>
+                            <td>✓ Process</td>
+                            <td>✗</td>
+                        </tr>
+                        <tr>
+                            <td>Book Returning</td>
+                            <td>✓ Full</td>
+                            <td>✓ Full</td>
+                            <td>✓ Process</td>
+                            <td>✗</td>
+                        </tr>
+                        <tr>
+                            <td>Browse Books</td>
+                            <td>✓ Full</td>
+                            <td>✓ Full</td>
+                            <td>✓ Full</td>
+                            <td>✓ View Only</td>
+                        </tr>
+                        <tr>
+                            <td>Lockers</td>
+                            <td>✓ Full</td>
+                            <td>✓ Full</td>
+                            <td>✓ Assign</td>
+                            <td>✗</td>
+                        </tr>
+                        <tr>
+                            <td>Entry Monitoring</td>
+                            <td>✓ Full</td>
+                            <td>✓ Full</td>
+                            <td>✓ Monitor</td>
+                            <td>✗</td>
+                        </tr>
+                        <tr>
+                            <td>Overdue Management</td>
+                            <td>✓ Full</td>
+                            <td>✓ Full</td>
+                            <td>✓ Track</td>
+                            <td>✗</td>
+                        </tr>
+                        <tr>
+                            <td>Reports</td>
+                            <td>✗</td>
+                            <td>✓ Generate</td>
+                            <td>✗</td>
+                            <td>✗</td>
+                        </tr>
+                        <tr>
+                            <td>Activity Logs</td>
+                            <td>✓ Full</td>
+                            <td>✓ View</td>
+                            <td>✓ Limited</td>
+                            <td>✗</td>
+                        </tr>
+                        <tr>
+                            <td>System Settings</td>
+                            <td>✓ Full</td>
+                            <td>✗</td>
+                            <td>✗</td>
+                            <td>✗</td>
+                        </tr>
+                        <tr>
+                            <td>Departments</td>
+                            <td>✓ Full</td>
+                            <td>✗</td>
+                            <td>✗</td>
+                            <td>✗</td>
+                        </tr>
+                        <tr>
+                            <td>Programs</td>
+                            <td>✓ Full</td>
+                            <td>✗</td>
+                            <td>✗</td>
+                            <td>✗</td>
+                        </tr>
+                        <tr>
+                            <td>Profile</td>
+                            <td>✓ Full</td>
+                            <td>✓ Full</td>
+                            <td>✓ Full</td>
+                            <td>✓ Personal</td>
+                        </tr>
+                    </tbody>
+                </table>
+                
+                <h2>Role Assignment Process</h2>
+                
+                <h3>Automatic Role Assignment</h3>
+                <p>New users are automatically assigned the USER role when they are first registered in the system. This ensures that all users have basic access to library services while maintaining security.</p>
+                
+                <h3>Role Promotion Process</h3>
+                <ol>
+                    <li><strong>SUPER_ADMIN creates ADMIN accounts:</strong> Only SUPER_ADMIN can promote users to ADMIN role</li>
+                    <li><strong>ADMIN creates STAFF accounts:</strong> ADMIN users can promote regular users to STAFF role</li>
+                    <li><strong>Role restrictions:</strong> Users cannot promote others to a role higher than their own</li>
+                    <li><strong>Documentation required:</strong> All role changes are logged in the audit system</li>
+                </ol>
+                
+                <h3>Role Demotion Process</h3>
+                <ul>
+                    <li>SUPER_ADMIN can demote any user role</li>
+                    <li>ADMIN can demote STAFF users to USER role</li>
+                    <li>STAFF cannot demote any users</li>
+                    <li>All demotions are logged and require justification</li>
+                </ul>
+                
+                <h2>Security Considerations</h2>
+                
+                <div class="alert alert-warning">
+                    <strong>Important Security Notes:</strong>
+                    <ul>
+                        <li>SUPER_ADMIN accounts should be limited and closely monitored</li>
+                        <li>Regular access reviews should be conducted</li>
+                        <li>Inactive accounts should be deactivated promptly</li>
+                        <li>Role changes should follow proper approval processes</li>
+                    </ul>
+                </div>
+                
+                <h3>Account Status Management</h3>
+                <p>In addition to roles, the system maintains account status:</p>
+                <ul>
+                    <li><strong>Active:</strong> Normal access with full role permissions</li>
+                    <li><strong>Inactive:</strong> Account disabled, no system access</li>
+                    <li><strong>Locked:</strong> Temporarily locked due to security issues</li>
+                </ul>
+                
+                <h2>Best Practices</h2>
+                
+                <h3>For Administrators</h3>
+                <ul>
+                    <li>Regularly review user roles and permissions</li>
+                    <li>Implement principle of least privilege</li>
+                    <li>Document all role changes with justification</li>
+                    <li>Monitor audit logs for unusual activity</li>
+                    <li>Conduct periodic access reviews</li>
+                </ul>
+                
+                <h3>For Staff</h3>
+                <ul>
+                    <li>Only access features necessary for your job</li>
+                    <li>Report any suspicious account activity</li>
+                    <li>Follow proper procedures for all transactions</li>
+                    <li>Keep login credentials secure</li>
+                </ul>
+                
+                <h3>For Users</h3>
+                <ul>
+                    <li>Keep profile information up to date</li>
+                    <li>Report any unauthorized access to your account</li>
+                    <li>Use the system responsibly</li>
+                    <li>Follow library policies and procedures</li>
+                </ul>
+            </section>
+        </main>
+    </div>
+    
+    <script src="scripts.js"></script>
+</body>
+</html>

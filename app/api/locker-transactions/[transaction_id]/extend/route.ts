@@ -1,0 +1,81 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { withAuth, createSuccessResponse, createErrorResponse, validateId } from '@/lib/api-utils'
+import { prisma } from '@/lib/prisma'
+import { UserRole } from '@/types'
+import { AuditService } from '@/lib/services/audit.service'
+
+// PATCH /api/locker-transactions/[transaction_id]/extend - Extend locker time
+export const PATCH = withAuth(
+  async (req: NextRequest, session: any, { params }: { params: Promise<{ transaction_id: string }> }) => {
+    try {
+      const resolvedParams = await params
+      const transactionId = validateId(resolvedParams.transaction_id, 'Transaction ID')
+      const body = await req.json()
+      const { hours = 2 } = body // Default 2 hours extension
+
+      // Find transaction
+      const transaction = await prisma.lockerTransaction.findUnique({
+        where: { transaction_id: transactionId },
+        include: {
+          locker: true,
+          user: {
+            select: {
+              full_name: true,
+              account_id: true
+            }
+          }
+        }
+      })
+
+      if (!transaction) {
+        return createErrorResponse('Transaction not found', 404)
+      }
+
+      if (transaction.return_time) {
+        return createErrorResponse('Locker has already been returned', 400)
+      }
+
+      // Extend due time
+      // If no due_time exists, calculate from borrow_time + 2 hours free period
+      const borrowTime = new Date(transaction.borrow_time)
+      const currentDueTime = transaction.due_time 
+        ? new Date(transaction.due_time) 
+        : new Date(borrowTime.getTime() + 2 * 60 * 60 * 1000) // 2 hours free use
+      const newDueTime = new Date(currentDueTime.getTime() + hours * 60 * 60 * 1000)
+
+      const updated = await prisma.lockerTransaction.update({
+        where: { transaction_id: transactionId },
+        data: {
+          due_time: newDueTime
+        },
+        include: {
+          locker: true,
+          user: {
+            select: {
+              full_name: true,
+              account_id: true
+            }
+          }
+        }
+      })
+
+      // Log the action
+      await AuditService.logAction(
+        parseInt(session.user.id),
+        session.user.role as UserRole,
+        'EXTEND_LOCKER',
+        `Extended locker ${transaction.locker.locker_number} for ${transaction.user.full_name} by ${hours} hours`
+      )
+
+      return createSuccessResponse(
+        updated,
+        `Locker time extended by ${hours} hour(s). New due time: ${newDueTime.toLocaleString()}`
+      )
+    } catch (error) {
+      console.error('Error extending locker time:', error)
+      return createErrorResponse('Failed to extend locker time', 500)
+    }
+  },
+  [UserRole.ADMIN, UserRole.STAFF, UserRole.SUPER_ADMIN]
+)
+
