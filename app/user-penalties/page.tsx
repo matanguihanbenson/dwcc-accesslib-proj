@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { notify } from '@/lib/notification'
 
 interface PenaltyDetail {
-  settlement_id: number
+  settlement_id: number | null
   transaction_id: number
   transaction_type: 'BOOK' | 'LOCKER'
   item_name: string
@@ -17,10 +17,12 @@ interface PenaltyDetail {
   remaining_balance: number
   status: 'PENDING' | 'PARTIAL' | 'SETTLED'
   due_date?: string
-  return_date?: string
+  return_date?: string | null
   borrow_time?: string
-  return_time?: string
+  return_time?: string | null
   created_at: string
+  is_returned?: boolean
+  hours_overdue?: number
 }
 
 interface UserPenaltyData {
@@ -101,10 +103,10 @@ export default function UserPenaltiesPage() {
         const data = await response.json()
         setSummaryData(data.data)
         setUserId(uid)
-        // Pre-select all pending penalties
+        // Pre-select all pending penalties (use settlement_id or transaction_id as fallback)
         const allIds = [
-          ...data.data.book_penalties.map((p: any) => p.settlement_id),
-          ...data.data.locker_penalties.map((p: any) => p.settlement_id)
+          ...data.data.book_penalties.map((p: any) => p.settlement_id || p.transaction_id),
+          ...data.data.locker_penalties.map((p: any) => p.settlement_id || p.transaction_id)
         ]
         setSelectedSettlements(allIds)
       } else {
@@ -158,19 +160,21 @@ export default function UserPenaltiesPage() {
     }
   }
 
-  const toggleSettlement = (settlementId: number) => {
+  const toggleSettlement = (settlementId: number | null, transactionId: number) => {
+    // Use transaction_id as identifier (settlement_id might be null for unreturned items)
+    const identifier = settlementId || transactionId
     setSelectedSettlements(prev =>
-      prev.includes(settlementId)
-        ? prev.filter(id => id !== settlementId)
-        : [...prev, settlementId]
+      prev.includes(identifier)
+        ? prev.filter(id => id !== identifier)
+        : [...prev, identifier]
     )
   }
 
   const toggleSelectAll = () => {
     if (!summaryData) return
     const allIds = [
-      ...summaryData.book_penalties.map((p: any) => p.settlement_id),
-      ...summaryData.locker_penalties.map((p: any) => p.settlement_id)
+      ...summaryData.book_penalties.map((p: any) => p.settlement_id || p.transaction_id),
+      ...summaryData.locker_penalties.map((p: any) => p.settlement_id || p.transaction_id)
     ]
     setSelectedSettlements(prev => 
       prev.length === allIds.length ? [] : allIds
@@ -180,10 +184,10 @@ export default function UserPenaltiesPage() {
   const calculateSelectedTotal = () => {
     if (!summaryData) return 0
     const bookTotal = summaryData.book_penalties
-      .filter((p: any) => selectedSettlements.includes(p.settlement_id))
+      .filter((p: any) => selectedSettlements.includes(p.settlement_id || p.transaction_id))
       .reduce((sum: number, p: any) => sum + p.remaining_balance, 0)
     const lockerTotal = summaryData.locker_penalties
-      .filter((p: any) => selectedSettlements.includes(p.settlement_id))
+      .filter((p: any) => selectedSettlements.includes(p.settlement_id || p.transaction_id))
       .reduce((sum: number, p: any) => sum + p.remaining_balance, 0)
     return bookTotal + lockerTotal
   }
@@ -226,11 +230,12 @@ export default function UserPenaltiesPage() {
         
         // Refresh summary
         if (userId) {
-          fetchUserSummary(userId)
+          await fetchUserSummary(userId)
         }
         
         // Reset form
         setPaymentAmount('')
+        setSelectedSettlements([])
       } else {
         const error = await response.json()
         notify.error('Error', error.error || 'Failed to process payment')
@@ -357,47 +362,55 @@ export default function UserPenaltiesPage() {
                         <i className="fas fa-book text-red-500 mr-1"></i>
                         Books ({summaryData.book_penalties.length})
                       </div>
-                      {summaryData.book_penalties.map((penalty) => (
-                        <div
-                          key={penalty.settlement_id}
-                          className={`border rounded p-3 cursor-pointer transition-colors ${
-                            selectedSettlements.includes(penalty.settlement_id)
-                              ? 'border-blue-400 bg-blue-50'
-                              : 'border-gray-200 hover:border-gray-300'
-                          }`}
-                          onClick={() => toggleSettlement(penalty.settlement_id)}
-                        >
-                          <div className="flex items-start justify-between gap-3">
-                            <div className="flex items-start gap-2 flex-1 min-w-0">
-                              <input
-                                type="checkbox"
-                                checked={selectedSettlements.includes(penalty.settlement_id)}
-                                onChange={() => {}}
-                                className="mt-0.5 cursor-pointer"
-                              />
-                              <div className="flex-1 min-w-0">
-                                <div className="font-medium text-sm text-gray-800 truncate">{penalty.item_name}</div>
-                                {penalty.item_author && (
-                                  <div className="text-xs text-gray-500 truncate">by {penalty.item_author}</div>
-                                )}
-                                <div className="flex items-center gap-2 mt-1">
-                                  <span className={`text-xs px-1.5 py-0.5 rounded ${
-                                    penalty.status === 'PARTIAL' ? 'bg-orange-100 text-orange-700' : 'bg-red-100 text-red-700'
-                                  }`}>
-                                    {penalty.status}
-                                  </span>
-                                  {penalty.amount_paid > 0 && (
-                                    <span className="text-xs text-gray-500">Paid: ₱{penalty.amount_paid.toFixed(2)}</span>
+                      {summaryData.book_penalties.map((penalty) => {
+                        const identifier = penalty.settlement_id || penalty.transaction_id
+                        return (
+                          <div
+                            key={identifier}
+                            className={`border rounded p-3 cursor-pointer transition-colors ${
+                              selectedSettlements.includes(identifier)
+                                ? 'border-blue-400 bg-blue-50'
+                                : 'border-gray-200 hover:border-gray-300'
+                            }`}
+                            onClick={() => toggleSettlement(penalty.settlement_id, penalty.transaction_id)}
+                          >
+                            <div className="flex items-start justify-between gap-3">
+                              <div className="flex items-start gap-2 flex-1 min-w-0">
+                                <input
+                                  type="checkbox"
+                                  checked={selectedSettlements.includes(identifier)}
+                                  onChange={() => {}}
+                                  className="mt-0.5 cursor-pointer"
+                                />
+                                <div className="flex-1 min-w-0">
+                                  <div className="font-medium text-sm text-gray-800 truncate">{penalty.item_name}</div>
+                                  {penalty.item_author && (
+                                    <div className="text-xs text-gray-500 truncate">by {penalty.item_author}</div>
                                   )}
+                                  <div className="flex items-center gap-2 mt-1">
+                                    {!penalty.is_returned && (
+                                      <span className="text-xs px-1.5 py-0.5 rounded bg-yellow-100 text-yellow-700">
+                                        NOT RETURNED
+                                      </span>
+                                    )}
+                                    <span className={`text-xs px-1.5 py-0.5 rounded ${
+                                      penalty.status === 'PARTIAL' ? 'bg-orange-100 text-orange-700' : 'bg-red-100 text-red-700'
+                                    }`}>
+                                      {penalty.status}
+                                    </span>
+                                    {penalty.amount_paid > 0 && (
+                                      <span className="text-xs text-gray-500">Paid: ₱{penalty.amount_paid.toFixed(2)}</span>
+                                    )}
+                                  </div>
                                 </div>
                               </div>
-                            </div>
-                            <div className="text-right flex-shrink-0">
-                              <div className="text-lg font-bold text-red-600">₱{penalty.remaining_balance.toFixed(2)}</div>
+                              <div className="text-right flex-shrink-0">
+                                <div className="text-lg font-bold text-red-600">₱{penalty.remaining_balance.toFixed(2)}</div>
+                              </div>
                             </div>
                           </div>
-                        </div>
-                      ))}
+                        )
+                      })}
                     </>
                   )}
 
@@ -408,47 +421,60 @@ export default function UserPenaltiesPage() {
                         <i className="fas fa-key text-orange-500 mr-1"></i>
                         Lockers ({summaryData.locker_penalties.length})
                       </div>
-                      {summaryData.locker_penalties.map((penalty) => (
-                        <div
-                          key={penalty.settlement_id}
-                          className={`border rounded p-3 cursor-pointer transition-colors ${
-                            selectedSettlements.includes(penalty.settlement_id)
-                              ? 'border-blue-400 bg-blue-50'
-                              : 'border-gray-200 hover:border-gray-300'
-                          }`}
-                          onClick={() => toggleSettlement(penalty.settlement_id)}
-                        >
-                          <div className="flex items-start justify-between gap-3">
-                            <div className="flex items-start gap-2 flex-1 min-w-0">
-                              <input
-                                type="checkbox"
-                                checked={selectedSettlements.includes(penalty.settlement_id)}
-                                onChange={() => {}}
-                                className="mt-0.5 cursor-pointer"
-                              />
-                              <div className="flex-1 min-w-0">
-                                <div className="font-medium text-sm text-gray-800">{penalty.item_name}</div>
-                                {penalty.item_location && (
-                                  <div className="text-xs text-gray-500">{penalty.item_location}</div>
-                                )}
-                                <div className="flex items-center gap-2 mt-1">
-                                  <span className={`text-xs px-1.5 py-0.5 rounded ${
-                                    penalty.status === 'PARTIAL' ? 'bg-orange-100 text-orange-700' : 'bg-red-100 text-red-700'
-                                  }`}>
-                                    {penalty.status}
-                                  </span>
-                                  {penalty.amount_paid > 0 && (
-                                    <span className="text-xs text-gray-500">Paid: ₱{penalty.amount_paid.toFixed(2)}</span>
+                      {summaryData.locker_penalties.map((penalty) => {
+                        const identifier = penalty.settlement_id || penalty.transaction_id
+                        return (
+                          <div
+                            key={identifier}
+                            className={`border rounded p-3 cursor-pointer transition-colors ${
+                              selectedSettlements.includes(identifier)
+                                ? 'border-blue-400 bg-blue-50'
+                                : 'border-gray-200 hover:border-gray-300'
+                            }`}
+                            onClick={() => toggleSettlement(penalty.settlement_id, penalty.transaction_id)}
+                          >
+                            <div className="flex items-start justify-between gap-3">
+                              <div className="flex items-start gap-2 flex-1 min-w-0">
+                                <input
+                                  type="checkbox"
+                                  checked={selectedSettlements.includes(identifier)}
+                                  onChange={() => {}}
+                                  className="mt-0.5 cursor-pointer"
+                                />
+                                <div className="flex-1 min-w-0">
+                                  <div className="font-medium text-sm text-gray-800">{penalty.item_name}</div>
+                                  {penalty.item_location && (
+                                    <div className="text-xs text-gray-500">{penalty.item_location}</div>
                                   )}
+                                  <div className="flex items-center gap-2 mt-1">
+                                    {!penalty.is_returned && (
+                                      <span className="text-xs px-1.5 py-0.5 rounded bg-yellow-100 text-yellow-700">
+                                        NOT RETURNED
+                                      </span>
+                                    )}
+                                    {penalty.hours_overdue !== undefined && (
+                                      <span className="text-xs text-gray-500">
+                                        {penalty.hours_overdue.toFixed(1)}h overdue
+                                      </span>
+                                    )}
+                                    <span className={`text-xs px-1.5 py-0.5 rounded ${
+                                      penalty.status === 'PARTIAL' ? 'bg-orange-100 text-orange-700' : 'bg-red-100 text-red-700'
+                                    }`}>
+                                      {penalty.status}
+                                    </span>
+                                    {penalty.amount_paid > 0 && (
+                                      <span className="text-xs text-gray-500">Paid: ₱{penalty.amount_paid.toFixed(2)}</span>
+                                    )}
+                                  </div>
                                 </div>
                               </div>
-                            </div>
-                            <div className="text-right flex-shrink-0">
-                              <div className="text-lg font-bold text-orange-600">₱{penalty.remaining_balance.toFixed(2)}</div>
+                              <div className="text-right flex-shrink-0">
+                                <div className="text-lg font-bold text-orange-600">₱{penalty.remaining_balance.toFixed(2)}</div>
+                              </div>
                             </div>
                           </div>
-                        </div>
-                      ))}
+                        )
+                      })}
                     </>
                   )}
                 </div>

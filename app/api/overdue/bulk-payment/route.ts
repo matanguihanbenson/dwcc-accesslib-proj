@@ -53,21 +53,126 @@ export async function POST(request: NextRequest) {
       }, { status: 400 })
     }
 
-    // Fetch all selected settlements
-    const settlements = await prisma.overdueSettlement.findMany({
+    const currentDate = new Date()
+    const numericIds = settlement_ids.map((id: any) => parseInt(id))
+
+    // Fetch existing settlements
+    const existingSettlements = await prisma.overdueSettlement.findMany({
       where: {
-        settlement_id: { in: settlement_ids.map((id: any) => parseInt(id)) },
+        settlement_id: { in: numericIds },
         user_id: parseInt(user_id),
         status: { in: ['PENDING', 'PARTIAL'] }
       },
       orderBy: {
-        created_at: 'asc' // Pay oldest first
+        created_at: 'asc'
       }
     })
 
+    console.log('Bulk payment - Existing settlements found:', existingSettlements.length)
+
+    // Find IDs that are not settlements (these are transaction_ids for unreturned items)
+    const foundSettlementIds = existingSettlements.map(s => s.settlement_id)
+    const potentialTransactionIds = numericIds.filter(id => !foundSettlementIds.includes(id))
+
+    console.log('Bulk payment - Potential transaction IDs:', potentialTransactionIds.length)
+
+    // Create settlements for unreturned overdue books
+    const unreturnedBooks = potentialTransactionIds.length > 0 ? await prisma.bookTransaction.findMany({
+      where: {
+        transaction_id: { in: potentialTransactionIds },
+        user_id: parseInt(user_id),
+        return_date: null,
+        due_date: { lt: currentDate }
+      }
+    }) : []
+
+    // Create settlements for unreturned overdue lockers
+    const unreturnedLockers = potentialTransactionIds.length > 0 ? await prisma.lockerTransaction.findMany({
+      where: {
+        transaction_id: { in: potentialTransactionIds },
+        user_id: parseInt(user_id),
+        return_time: null
+      }
+    }) : []
+
+    console.log('Bulk payment - Unreturned books found:', unreturnedBooks.length)
+    console.log('Bulk payment - Unreturned lockers found:', unreturnedLockers.length)
+
+    // Create settlements for unreturned items
+    const newSettlements = []
+    
+    for (const book of unreturnedBooks) {
+      const dueDate = new Date(book.due_date)
+      const daysOverdue = Math.floor((currentDate.getTime() - dueDate.getTime()) / (1000 * 60 * 60 * 24))
+      const calculatedPenalty = Math.max(0, daysOverdue * 10)
+
+      if (calculatedPenalty > 0) {
+        const settlement = await prisma.overdueSettlement.create({
+          data: {
+            user_id: parseInt(user_id),
+            transaction_type: 'BOOK',
+            transaction_id: book.transaction_id,
+            penalty_amount: calculatedPenalty,
+            amount_paid: 0,
+            remaining_balance: calculatedPenalty,
+            status: 'PENDING',
+            processed_by: session.user.id ? parseInt(session.user.id) : null
+          }
+        })
+        newSettlements.push(settlement)
+      }
+    }
+
+    for (const locker of unreturnedLockers) {
+      const borrowTime = new Date(locker.borrow_time)
+      const dueTime = locker.due_time ? new Date(locker.due_time) : null
+      
+      const timeUsedMs = currentDate.getTime() - borrowTime.getTime()
+      const hoursUsed = timeUsedMs / (1000 * 60 * 60)
+      
+      let calculatedPenalty = 0
+      
+      if (dueTime) {
+        const exceededMs = currentDate.getTime() - dueTime.getTime()
+        if (exceededMs > 0) {
+          const hoursOverdue = exceededMs / (1000 * 60 * 60)
+          calculatedPenalty = Math.ceil(hoursOverdue) * 20
+        }
+      } else {
+        const freeHours = 2
+        if (hoursUsed > freeHours) {
+          const hoursOverdue = hoursUsed - freeHours
+          calculatedPenalty = Math.ceil(hoursOverdue) * 20
+        }
+      }
+
+      if (calculatedPenalty > 0) {
+        const settlement = await prisma.overdueSettlement.create({
+          data: {
+            user_id: parseInt(user_id),
+            transaction_type: 'LOCKER',
+            transaction_id: locker.transaction_id,
+            penalty_amount: calculatedPenalty,
+            amount_paid: 0,
+            remaining_balance: calculatedPenalty,
+            status: 'PENDING',
+            processed_by: session.user.id ? parseInt(session.user.id) : null
+          }
+        })
+        newSettlements.push(settlement)
+      }
+    }
+
+    console.log('Bulk payment - New settlements created:', newSettlements.length)
+
+    // Combine existing and new settlements
+    const settlements = [...existingSettlements, ...newSettlements].sort((a, b) => 
+      new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
+    )
+
     if (settlements.length === 0) {
       return NextResponse.json({ 
-        error: 'No valid pending settlements found' 
+        error: 'No valid pending penalties found for payment' 
       }, { status: 404 })
     }
 

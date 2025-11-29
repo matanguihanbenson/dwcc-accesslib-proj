@@ -42,29 +42,49 @@ export async function GET(
       return NextResponse.json({ error: 'User not found' }, { status: 404 })
     }
 
-    // Fetch all pending/partial settlements for this user
+    const currentDate = new Date()
+
+    // 1. Fetch all pending/partial settlements for this user
     const settlements = await prisma.overdueSettlement.findMany({
       where: {
         user_id: userId,
         status: { in: ['PENDING', 'PARTIAL'] }
       },
       orderBy: {
-        created_at: 'asc' // Oldest first
+        created_at: 'asc'
       }
     })
 
     console.log('User summary - Total settlements found:', settlements.length)
-    console.log('User summary - Settlement types:', settlements.map(s => ({ id: s.settlement_id, type: s.transaction_type, tx_id: s.transaction_id })))
 
-    // Get transaction details for each settlement
     const bookSettlements = settlements.filter(s => s.transaction_type === 'BOOK')
     const lockerSettlements = settlements.filter(s => s.transaction_type === 'LOCKER')
-    
-    console.log('User summary - Book settlements:', bookSettlements.length, bookSettlements.map(s => s.transaction_id))
-    console.log('User summary - Locker settlements:', lockerSettlements.length, lockerSettlements.map(s => s.transaction_id))
 
-    // Fetch book transactions
-    const bookTransactions = bookSettlements.length > 0 ? await prisma.bookTransaction.findMany({
+    // 2. Fetch UNRETURNED OVERDUE book transactions (may not have settlements yet)
+    const unreturnedOverdueBooks = await prisma.bookTransaction.findMany({
+      where: {
+        user_id: userId,
+        due_date: { lt: currentDate },
+        return_date: null // Not yet returned
+      },
+      include: {
+        book: {
+          select: {
+            title: true,
+            authors: {
+              select: { name: true },
+              orderBy: { display_order: 'asc' },
+              take: 1
+            }
+          }
+        }
+      }
+    })
+
+    console.log('User summary - Unreturned overdue books:', unreturnedOverdueBooks.length)
+
+    // 3. Fetch book transactions WITH settlements
+    const bookTransactionsWithSettlements = bookSettlements.length > 0 ? await prisma.bookTransaction.findMany({
       where: {
         transaction_id: {
           in: bookSettlements.map(s => s.transaction_id)
@@ -83,11 +103,41 @@ export async function GET(
         }
       }
     }) : []
-    
-    console.log('User summary - Book transactions found:', bookTransactions.length)
 
-    // Fetch locker transactions
-    const lockerTransactions = lockerSettlements.length > 0 ? await prisma.lockerTransaction.findMany({
+    // 4. Fetch UNRETURNED OVERDUE locker transactions
+    const allLockerTransactions = await prisma.lockerTransaction.findMany({
+      where: {
+        user_id: userId,
+        return_time: null // Not yet returned
+      },
+      include: {
+        locker: {
+          select: {
+            locker_number: true,
+            location: true
+          }
+        }
+      }
+    })
+
+    // Filter for overdues: past 2 hours free use or past due_time
+    const unreturnedOverdueLockers = allLockerTransactions.filter(locker => {
+      const borrowTime = new Date(locker.borrow_time)
+      const dueTime = locker.due_time ? new Date(locker.due_time) : null
+      
+      if (dueTime) {
+        return currentDate > dueTime
+      } else {
+        const twoHoursMs = 2 * 60 * 60 * 1000
+        const freeUseEndTime = new Date(borrowTime.getTime() + twoHoursMs)
+        return currentDate > freeUseEndTime
+      }
+    })
+
+    console.log('User summary - Unreturned overdue lockers:', unreturnedOverdueLockers.length)
+
+    // 5. Fetch locker transactions WITH settlements
+    const lockerTransactionsWithSettlements = lockerSettlements.length > 0 ? await prisma.lockerTransaction.findMany({
       where: {
         transaction_id: {
           in: lockerSettlements.map(s => s.transaction_id)
@@ -102,34 +152,119 @@ export async function GET(
         }
       }
     }) : []
-    
-    console.log('User summary - Locker transactions found:', lockerTransactions.length)
 
-    // Map settlements with transaction details
-    const bookPenalties = bookSettlements.map(settlement => {
-      const transaction = bookTransactions.find(t => t.transaction_id === settlement.transaction_id)
-      return {
+    // Create a map of settlement by transaction_id
+    const settlementMap = new Map(settlements.map(s => [s.transaction_id, s]))
+
+    // 6. Build book penalties list
+    const bookPenalties = []
+
+    // Add unreturned overdue books (without settlements yet)
+    unreturnedOverdueBooks.forEach(transaction => {
+      const existingSettlement = settlementMap.get(transaction.transaction_id)
+      
+      // If already in settlements, skip (will be added below)
+      if (existingSettlement) return
+
+      const dueDate = new Date(transaction.due_date)
+      const daysOverdue = Math.floor((currentDate.getTime() - dueDate.getTime()) / (1000 * 60 * 60 * 24))
+      const calculatedPenalty = Math.max(0, daysOverdue * 10) // 10 pesos per day
+
+      bookPenalties.push({
+        settlement_id: null, // No settlement yet
+        transaction_id: transaction.transaction_id,
+        transaction_type: 'BOOK' as const,
+        item_name: transaction.book.title || 'Unknown Book',
+        item_author: transaction.book.authors?.[0]?.name,
+        penalty_amount: calculatedPenalty,
+        amount_paid: 0,
+        remaining_balance: calculatedPenalty,
+        status: 'PENDING' as const,
+        due_date: transaction.due_date,
+        return_date: null,
+        created_at: transaction.borrow_date,
+        is_returned: false
+      })
+    })
+
+    // Add books with settlements
+    bookSettlements.forEach(settlement => {
+      const transaction = bookTransactionsWithSettlements.find(t => t.transaction_id === settlement.transaction_id)
+      bookPenalties.push({
         settlement_id: settlement.settlement_id,
         transaction_id: settlement.transaction_id,
-        transaction_type: 'BOOK',
+        transaction_type: 'BOOK' as const,
         item_name: transaction?.book.title || 'Unknown Book',
-        item_author: transaction?.book.authors && transaction.book.authors.length > 0 ? transaction.book.authors[0].name : undefined,
+        item_author: transaction?.book.authors?.[0]?.name,
         penalty_amount: Number(settlement.penalty_amount),
         amount_paid: Number(settlement.amount_paid),
         remaining_balance: Number(settlement.remaining_balance),
         status: settlement.status,
         due_date: transaction?.due_date,
         return_date: transaction?.return_date,
-        created_at: settlement.created_at
-      }
+        created_at: settlement.created_at,
+        is_returned: !!transaction?.return_date
+      })
     })
 
-    const lockerPenalties = lockerSettlements.map(settlement => {
-      const transaction = lockerTransactions.find(t => t.transaction_id === settlement.transaction_id)
-      return {
+    // 7. Build locker penalties list
+    const lockerPenalties = []
+
+    // Add unreturned overdue lockers (without settlements yet)
+    unreturnedOverdueLockers.forEach(transaction => {
+      const existingSettlement = settlementMap.get(transaction.transaction_id)
+      
+      // If already in settlements, skip
+      if (existingSettlement) return
+
+      const borrowTime = new Date(transaction.borrow_time)
+      const dueTime = transaction.due_time ? new Date(transaction.due_time) : null
+      
+      const timeUsedMs = currentDate.getTime() - borrowTime.getTime()
+      const hoursUsed = timeUsedMs / (1000 * 60 * 60)
+      
+      let hoursOverdue = 0
+      let calculatedPenalty = 0
+      
+      if (dueTime) {
+        const exceededMs = currentDate.getTime() - dueTime.getTime()
+        if (exceededMs > 0) {
+          hoursOverdue = exceededMs / (1000 * 60 * 60)
+          calculatedPenalty = Math.ceil(hoursOverdue) * 20
+        }
+      } else {
+        const freeHours = 2
+        if (hoursUsed > freeHours) {
+          hoursOverdue = hoursUsed - freeHours
+          calculatedPenalty = Math.ceil(hoursOverdue) * 20
+        }
+      }
+
+      lockerPenalties.push({
+        settlement_id: null,
+        transaction_id: transaction.transaction_id,
+        transaction_type: 'LOCKER' as const,
+        item_name: transaction.locker.locker_number || 'Unknown Locker',
+        item_location: transaction.locker.location,
+        penalty_amount: calculatedPenalty,
+        amount_paid: 0,
+        remaining_balance: calculatedPenalty,
+        status: 'PENDING' as const,
+        borrow_time: transaction.borrow_time,
+        return_time: null,
+        created_at: transaction.borrow_time,
+        is_returned: false,
+        hours_overdue: Math.floor(hoursOverdue * 10) / 10
+      })
+    })
+
+    // Add lockers with settlements
+    lockerSettlements.forEach(settlement => {
+      const transaction = lockerTransactionsWithSettlements.find(t => t.transaction_id === settlement.transaction_id)
+      lockerPenalties.push({
         settlement_id: settlement.settlement_id,
         transaction_id: settlement.transaction_id,
-        transaction_type: 'LOCKER',
+        transaction_type: 'LOCKER' as const,
         item_name: transaction?.locker.locker_number || 'Unknown Locker',
         item_location: transaction?.locker.location,
         penalty_amount: Number(settlement.penalty_amount),
@@ -138,8 +273,9 @@ export async function GET(
         status: settlement.status,
         borrow_time: transaction?.borrow_time,
         return_time: transaction?.return_time,
-        created_at: settlement.created_at
-      }
+        created_at: settlement.created_at,
+        is_returned: !!transaction?.return_time
+      })
     })
 
     // Calculate totals
@@ -151,7 +287,9 @@ export async function GET(
       book_penalties: bookPenalties.length,
       locker_penalties: lockerPenalties.length,
       total_book_amount: totalBookPenalties,
-      total_locker_amount: totalLockerPenalties
+      total_locker_amount: totalLockerPenalties,
+      unreturned_books: unreturnedOverdueBooks.length,
+      unreturned_lockers: unreturnedOverdueLockers.length
     })
 
     return NextResponse.json({
@@ -166,7 +304,7 @@ export async function GET(
           total_penalties: totalPenalties,
           book_count: bookPenalties.length,
           locker_count: lockerPenalties.length,
-          total_count: settlements.length
+          total_count: bookPenalties.length + lockerPenalties.length
         }
       }
     }, {
