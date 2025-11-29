@@ -61,12 +61,13 @@ export default function EditSectionPage({ params }: { params: Promise<{ id: stri
       const res = await fetch(`/api/sections/${resolvedParams.id}`, { credentials: 'include' })
       if (res.ok) {
         const data = await res.json()
-        const sectionData = data.data || data
-        setSection(sectionData)
+        const payload = data.data || data
+        const s = payload.section || payload
+        setSection(s)
         setFormData({
-          name: sectionData.name,
-          description: sectionData.description || '',
-          is_active: sectionData.is_active
+          name: s.name,
+          description: s.description || '',
+          is_active: s.is_active
         })
       } else {
         router.push('/books/sections')

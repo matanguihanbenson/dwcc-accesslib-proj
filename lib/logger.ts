@@ -61,28 +61,9 @@ class Logger {
 
     const formattedMessage = this.formatLogEntry(entry)
 
-    // In development, use console methods for better formatting
-    if (this.isDevelopment) {
-      switch (level) {
-        case 'error':
-          console.error(formattedMessage)
-          break
-        case 'warn':
-          console.warn(formattedMessage)
-          break
-        case 'debug':
-          console.debug(formattedMessage)
-          break
-        default:
-          console.log(formattedMessage)
-      }
-    } else {
-      // In production, always use console.log for consistent formatting
-      console.log(formattedMessage)
-    }
-
-    // TODO: In production, send logs to external service (e.g., Sentry, LogRocket, etc.)
-    // this.sendToExternalService(entry)
+    // Logging disabled to prevent data exposure in console outputs.
+    // Send to external service here if needed.
+    void formattedMessage
   }
 
   info(message: string, context?: LogContext) {

@@ -100,8 +100,10 @@ export default function ReturnBooksPage() {
       if (status === 'loading') return
 
       if (status === 'authenticated' && session?.user) {
-        if (session.user.role !== 'ADMIN' && session.user.role !== 'STAFF' && session.user.role !== 'STAFF') {
-          router.push('/dashboard')
+        // Only STAFF can access return books page
+        if (session.user.role !== 'STAFF') {
+          notify.error('Unauthorized', 'Only staff members can access the return books page')
+          router.push('/books')
           return
         }
         setAuthReady(true)
@@ -110,8 +112,10 @@ export default function ReturnBooksPage() {
           const response = await fetch('/api/users/profile', { credentials: 'include' })
           if (response.ok) {
             const userData = await response.json()
-            if (userData.role !== 'ADMIN' && userData.role !== 'SUPER_ADMIN' && userData.role !== 'STAFF') {
-              router.push('/dashboard')
+            // Only STAFF can access return books page
+            if (userData.role !== 'STAFF') {
+              notify.error('Unauthorized', 'Only staff members can access the return books page')
+              router.push('/books')
               return
             }
             setAuthReady(true)

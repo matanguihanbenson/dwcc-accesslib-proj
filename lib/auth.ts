@@ -100,7 +100,6 @@ export const authOptions: NextAuthOptions = {
             accountId: userAccount.user.account_id
           }
         } catch (error) {
-          console.error("Auth error:", error)
           
           if (error instanceof AppError) {
             throw error
@@ -160,7 +159,6 @@ export const authOptions: NextAuthOptions = {
           token.accountId = userAccount.user.account_id
           token.realUserId = userAccount.user.user_id
         } catch (error) {
-          console.error("Error refreshing user data in JWT:", error)
           return {}
         }
       }

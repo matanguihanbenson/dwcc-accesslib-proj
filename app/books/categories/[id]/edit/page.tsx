@@ -59,11 +59,12 @@ export default function EditCategoryPage({ params }: { params: Promise<{ id: str
       const res = await fetch(`/api/book-categories/${resolvedParams.id}`, { credentials: 'include' })
       if (res.ok) {
         const data = await res.json()
-        const categoryData = data.data || data
-        setCategory(categoryData)
+        const payload = data.data || data
+        const c = payload.category || payload
+        setCategory(c)
         setFormData({
-          name: categoryData.name,
-          description: categoryData.description || ''
+          name: c.name,
+          description: c.description || ''
         })
       } else {
         router.push('/books/categories')

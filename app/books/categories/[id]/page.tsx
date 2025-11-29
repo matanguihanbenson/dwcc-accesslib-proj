@@ -211,7 +211,7 @@ export default function CategoryViewPage({ params }: { params: Promise<{ id: str
                         </td>
                         <td className="px-6 py-3 text-sm text-gray-900">{new Date(b.created_at).toLocaleDateString()}</td>
                         <td className="px-6 py-3 text-right">
-                          <Link href={`/books/${b.book_id}`} className="text-gray-600 hover:text-gray-900 px-2 py-1 text-sm border border-gray-600 hover:bg-gray-50 rounded transition-colors">
+                          <Link href={`/books/${b.book_id}/view`} className="text-gray-600 hover:text-gray-900 px-2 py-1 text-sm border border-gray-600 hover:bg-gray-50 rounded transition-colors">
                             <i className="fas fa-eye"></i>
                           </Link>
                         </td>

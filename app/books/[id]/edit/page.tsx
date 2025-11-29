@@ -5,14 +5,14 @@ import { useRouter, useParams } from 'next/navigation'
 import Link from 'next/link'
 import { notify } from '@/lib/notification'
 import { EnhancedBookForm } from '@/components/forms/EnhancedBookForm'
-import { useProtectedAction } from '@/lib/hooks'
+import { useUserStatus } from '@/lib/hooks'
 import { UserRole, Book } from '@/types'
 
 export default function EditBookPage() {
   const router = useRouter()
   const params = useParams()
   const bookId = params.id as string
-  const { isLoading: authLoading } = useProtectedAction([UserRole.ADMIN, UserRole.STAFF])
+  const { isLoading: authLoading, isAuthenticated, isStaff } = useUserStatus()
   
   const [loading, setLoading] = useState(true)
   const [categories, setCategories] = useState<{ category_id: number; name: string }[]>([])
@@ -21,6 +21,12 @@ export default function EditBookPage() {
 
   useEffect(() => {
     if (authLoading) return
+    
+    // Redirect if not authenticated or not staff
+    if (!isAuthenticated || !isStaff) {
+      router.push('/login')
+      return
+    }
     
     const loadData = async () => {
       try {
@@ -54,7 +60,6 @@ export default function EditBookPage() {
         const book = Array.isArray(bookPayload) ? bookPayload[0] : (bookPayload.data || bookPayload)
         setBookData(book)
       } catch (err) {
-        console.error('Failed to load book data', err)
         await notify.error('Error', 'Network error fetching book')
         router.push('/books')
       } finally {
@@ -63,7 +68,7 @@ export default function EditBookPage() {
     }
     
     loadData()
-  }, [authLoading, bookId, router])
+  }, [authLoading, isAuthenticated, isStaff, bookId, router])
 
   const handleSubmit = async (data: any) => {
     try {
@@ -80,7 +85,7 @@ export default function EditBookPage() {
       if (response.ok) {
         notify.close()
         await notify.success('Success', 'Book updated successfully')
-        router.push(`/books/${bookId}`)
+        router.push(`/books/${bookId}/view`)
       } else {
         let message = 'Failed to update book'
         try {
@@ -96,7 +101,6 @@ export default function EditBookPage() {
     } catch (error) {
       notify.close()
       await notify.error('Error', 'Network error occurred')
-      console.error('Error updating book:', error)
     }
   }
 
@@ -122,53 +126,45 @@ export default function EditBookPage() {
   }
 
   return (
-    <>
-      {/* Header */}
-      <div className="bg-white shadow-sm border-b">
-        <div className="px-6 py-3">
-          <div className="flex items-center justify-between">
-            <div>
-              <h1 className="text-xl font-semibold text-gray-800">
-                Edit Book
-              </h1>
-              <p className="text-sm text-gray-600 mt-1">
-                Professional library cataloging with comprehensive metadata
-              </p>
-            </div>
-            <div className="flex gap-3">
-              <Link 
-                href={`/books/${bookId}`}
-                className="bg-gray-600 hover:bg-gray-700 text-white px-4 py-2 rounded-md text-sm font-medium transition-colors"
-              >
-                <i className="fas fa-eye mr-2"></i>
-                View Book
-              </Link>
-              <Link 
-                href="/books"
-                className="bg-gray-600 hover:bg-gray-700 text-white px-4 py-2 rounded-md text-sm font-medium transition-colors"
-              >
-                <i className="fas fa-arrow-left mr-2"></i>
-                Back to Books
-              </Link>
-            </div>
+    <div className="space-y-6">
+      {/* Page Header with Back Button and Breadcrumb */}
+      <div className="flex items-center justify-between">
+        <div className="flex items-center space-x-4">
+          <button onClick={() => router.back()} className="text-gray-600 hover:text-gray-900 transition-colors">
+            <i className="fas fa-arrow-left text-lg"></i>
+          </button>
+          <div>
+            <h1 className="text-3xl font-bold text-gray-900">Edit Book</h1>
+            <nav className="flex items-center space-x-2 text-sm text-gray-500 mt-1">
+              <Link href="/books" className="hover:text-gray-700">Books</Link>
+              <i className="fas fa-chevron-right text-xs"></i>
+              <Link href={`/books/${bookId}/view`} className="hover:text-gray-700">{bookData.title}</Link>
+              <i className="fas fa-chevron-right text-xs"></i>
+              <span className="text-gray-900 font-medium">Edit</span>
+            </nav>
           </div>
         </div>
+        <Link 
+          href={`/books/${bookId}/view`}
+          className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md text-sm font-medium transition-colors"
+        >
+          <i className="fas fa-eye mr-2"></i>
+          View Book
+        </Link>
       </div>
 
       {/* Content */}
-      <div className="px-6 py-4">
-        <div className="max-w-6xl mx-auto">
-          <EnhancedBookForm
-            initialData={bookData}
-            categories={categories}
-            sections={sections}
-            onSubmit={handleSubmit}
-            onCancel={() => router.push(`/books/${bookId}`)}
-            isEditing={true}
-          />
-        </div>
+      <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+        <EnhancedBookForm
+          initialData={bookData}
+          categories={categories}
+          sections={sections}
+          onSubmit={handleSubmit}
+          onCancel={() => router.push(`/books/${bookId}/view`)}
+          isEditing={true}
+        />
       </div>
-    </>
+    </div>
   )
 }
 

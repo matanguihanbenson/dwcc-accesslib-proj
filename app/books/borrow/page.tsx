@@ -79,7 +79,6 @@ export default function BorrowBooksPage() {
           setDueDate(formattedDate)
         }
       } catch (error) {
-        console.error('Error fetching grace period:', error)
         // Fallback to 3 days if API fails
         const defaultDueDate = new Date()
         defaultDueDate.setDate(defaultDueDate.getDate() + 3)
@@ -102,11 +101,9 @@ export default function BorrowBooksPage() {
 
       if (status === 'authenticated' && session?.user) {
         if (!['STAFF', 'ADMIN'].includes(session.user.role)) {
-          console.warn('Access denied: User does not have appropriate privileges')
           router.push('/dashboard')
           return
         }
-        console.log('NextAuth session ready for borrow books')
         setAuthReady(true)
       } else {
         try {
@@ -120,19 +117,15 @@ export default function BorrowBooksPage() {
           if (response.ok) {
             const userData = await response.json()
             if (!['STAFF', 'ADMIN'].includes(userData.role)) {
-              console.warn('Access denied: User does not have appropriate privileges')
               router.push('/dashboard')
               return
             }
-            console.log('JWT token authentication ready for borrow books')
             setAuthReady(true)
           } else {
-            console.warn('No valid authentication found, redirecting to login')
             router.push('/login')
             return
           }
         } catch (error) {
-          console.warn('Auth check failed, redirecting to login:', error)
           router.push('/login')
           return
         }
@@ -209,7 +202,6 @@ export default function BorrowBooksPage() {
         }
       }
     } catch (error) {
-      console.error('Error looking up book:', error)
       setSelectedBook(null)
       // Only show error alerts if explicitly requested
       if (showAlerts) {
@@ -279,7 +271,6 @@ export default function BorrowBooksPage() {
         }
       }
     } catch (error) {
-      console.error('Error looking up user:', error)
       setSelectedUser(null)
       // Only show error alerts if explicitly requested
       if (showAlerts) {
@@ -438,7 +429,6 @@ export default function BorrowBooksPage() {
             setDueDate(formattedDate)
           }
         } catch (error) {
-          console.error('Error re-setting due date:', error)
           const defaultDueDate = new Date()
           defaultDueDate.setDate(defaultDueDate.getDate() + 3)
           const formattedDate = defaultDueDate.toISOString().split('T')[0]
@@ -453,7 +443,6 @@ export default function BorrowBooksPage() {
         })
       }
     } catch (error) {
-      console.error('Error submitting request:', error)
       await Swal.fire({
         icon: 'error',
         title: 'Network Error',
@@ -708,7 +697,6 @@ export default function BorrowBooksPage() {
                     setDueDate(formattedDate)
                   }
                 } catch (error) {
-                  console.error('Error re-setting due date:', error)
                   const defaultDueDate = new Date()
                   defaultDueDate.setDate(defaultDueDate.getDate() + 3)
                   const formattedDate = defaultDueDate.toISOString().split('T')[0]

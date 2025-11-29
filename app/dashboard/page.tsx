@@ -2,6 +2,7 @@
 
 import { useSession } from 'next-auth/react'
 import { useState, useEffect } from 'react'
+import Link from 'next/link'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { LoadingScreen } from '@/components/ui/loading-spinner'
@@ -58,7 +59,6 @@ export default function DashboardPage() {
           setRecentActivities(data.logs || [])
         }
       } catch (error) {
-        console.error('Error fetching recent activities:', error)
       } finally {
         setLoadingActivities(false)
       }
@@ -83,13 +83,10 @@ export default function DashboardPage() {
           })
           if (response.ok) {
             const data = await response.json()
-            console.log('Dashboard stats loaded:', data) // Debug log
             setDashboardStats(data)
           } else {
-            console.error('Failed to fetch dashboard stats:', response.status, response.statusText)
           }
         } catch (error) {
-          console.error('Error fetching dashboard stats:', error)
         } finally {
           setLoadingStats(false)
         }
@@ -118,7 +115,6 @@ export default function DashboardPage() {
           })
           if (analyticsResponse.ok) {
             const analyticsData = await analyticsResponse.json()
-            console.log('Staff Analytics Data:', analyticsData) // Debug log
             setUsageChartData(analyticsData.usageChartData || [])
             setStaffAnalytics(analyticsData)
           }
@@ -151,22 +147,17 @@ export default function DashboardPage() {
 
           if (borrowsResponse.ok) {
             const borrowData = await borrowsResponse.json()
-            console.log('Active Borrows API Response:', borrowData) // Debug log
             setActiveBorrows(borrowData?.data || [])
           } else {
-            console.error('Failed to fetch active borrows:', borrowsResponse.status, borrowsResponse.statusText)
           }
 
           if (overdueResponse.ok) {
             const overdueData = await overdueResponse.json()
-            console.log('Overdue API Response:', overdueData) // Debug log
             setOverdueAlerts([...(overdueData?.overdue_books || []), ...(overdueData?.overdue_lockers || [])])
           } else {
-            console.error('Failed to fetch overdue items:', overdueResponse.status, overdueResponse.statusText)
           }
 
         } catch (error) {
-          console.error('Error fetching staff data:', error)
           // Set empty arrays to prevent UI crashes
           if (!usageChartData.length) setUsageChartData([])
           if (!todayEntryLogs.length) setTodayEntryLogs([])
@@ -195,14 +186,14 @@ export default function DashboardPage() {
     }
   }, [session])
 
-  // Show loading only if session is truly loading (not if just mounting)
-  if (status === 'loading') {
+  // Show loading only on initial mount
+  if (!isMounted || status === 'loading') {
     return <LoadingScreen message="Loading dashboard..." />
   }
 
-  // If no session after loading, middleware will handle redirect
+  // If no session, let middleware handle redirect - don't show another loading screen
   if (!session) {
-    return <LoadingScreen message="Redirecting..." />
+    return null
   }
 
   const userRole = session.user.role as UserRole
@@ -215,7 +206,7 @@ export default function DashboardPage() {
           { icon: 'fa-user-shield', text: 'Add Admin', color: 'blue', href: '/users/register-admin' },
           { icon: 'fa-user-plus', text: 'Register User', color: 'green', href: '/library-users/add' },
           { icon: 'fa-history', text: 'System Logs', color: 'purple', href: '/activity-logs' },
-          { icon: 'fa-cogs', text: 'System Settings', color: 'orange', href: '/admin/settings' }
+          { icon: 'fa-cogs', text: 'System Settings', color: 'orange', href: '/system-settings' }
         ]
       case UserRole.ADMIN:
         return [
@@ -236,7 +227,7 @@ export default function DashboardPage() {
           { icon: 'fa-search', text: 'Browse Books', color: 'green', href: '/browse' },
           { icon: 'fa-user', text: 'My Profile', color: 'blue', href: '/profile' },
           { icon: 'fa-history', text: 'My Activity', color: 'purple', href: '/activity-logs' },
-          { icon: 'fa-question-circle', text: 'Help', color: 'orange', href: '/help' }
+          { icon: 'fa-question-circle', text: 'Help', color: 'orange', href: '/contact' }
         ]
     }
   }
@@ -462,29 +453,32 @@ export default function DashboardPage() {
         </div>
 
         {/* Summary Cards for ADMIN */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           {loadingStats ? (
             Array(4).fill(null).map((_, index) => (
               <Card key={index}>
-                <CardHeader className="text-center pb-2">
-                  <CardTitle className="text-sm font-medium">Loading...</CardTitle>
-                  <div className="animate-pulse bg-gray-200 h-6 w-6 rounded mx-auto mt-2" />
-                </CardHeader>
-                <CardContent className="text-center">
-                  <div className="animate-pulse bg-gray-200 h-8 w-16 rounded mx-auto" />
+                <CardContent className="p-6">
+                  <div className="flex items-center justify-between">
+                    <div className="animate-pulse bg-gray-200 h-4 w-24 rounded" />
+                    <div className="animate-pulse bg-gray-200 h-8 w-8 rounded-full" />
+                  </div>
+                  <div className="animate-pulse bg-gray-200 h-10 w-20 rounded mt-4" />
+                  <div className="animate-pulse bg-gray-200 h-3 w-32 rounded mt-2" />
                 </CardContent>
               </Card>
             ))
           ) : (
             summaryCards.map((card, index) => (
-              <Card key={index}>
-                <CardHeader className="text-center pb-2">
-                  <CardTitle className="text-sm font-medium">{card.title}</CardTitle>
-                  <i className={`fas ${card.icon} text-${card.color}-600 mx-auto mt-2`} />
-                </CardHeader>
-                <CardContent className="text-center">
-                  <div className="text-2xl font-bold">{card.value}</div>
-                  <p className="text-xs text-gray-500 mt-1">{card.description}</p>
+              <Card key={index} className="hover:shadow-md transition-shadow">
+                <CardContent className="p-6">
+                  <div className="flex items-center justify-between mb-4">
+                    <h3 className="text-sm font-medium text-gray-600">{card.title}</h3>
+                    <div className={`w-10 h-10 rounded-full bg-${card.color}-100 flex items-center justify-center`}>
+                      <i className={`fas ${card.icon} text-${card.color}-600 text-lg`} />
+                    </div>
+                  </div>
+                  <div className="text-3xl font-bold text-gray-900">{card.value}</div>
+                  <p className="text-xs text-gray-500 mt-2">{card.description}</p>
                 </CardContent>
               </Card>
             ))
@@ -507,77 +501,39 @@ export default function DashboardPage() {
             <p className="text-gray-600 mt-1">
               Monitor library operations and daily activities
             </p>
-            {lastUpdated && (
-              <p className="text-xs text-gray-500 mt-1">
-                Last updated: {lastUpdated.toLocaleTimeString()}
-              </p>
-            )}
           </div>
-          <div className="flex items-center gap-3">
-            <button
-              onClick={async () => {
-                setIsRefreshing(true)
-                try {
-                  const analyticsResponse = await fetch('/api/dashboard/staff-analytics', {
-                    credentials: 'include',
-                    headers: {
-                      'Cache-Control': 'no-cache, no-store, must-revalidate',
-                      'Pragma': 'no-cache',
-                      'Expires': '0'
-                    }
-                  })
-                  if (analyticsResponse.ok) {
-                    const analyticsData = await analyticsResponse.json()
-                    setUsageChartData(analyticsData.usageChartData || [])
-                    setStaffAnalytics(analyticsData)
-                    setLastUpdated(new Date())
-                  }
-                } catch (error) {
-                  console.error('Refresh error:', error)
-                } finally {
-                  setIsRefreshing(false)
-                }
-              }}
-              className="px-3 py-1 text-sm bg-blue-50 text-blue-700 rounded-md hover:bg-blue-100 transition-colors disabled:opacity-50"
-              disabled={isRefreshing}
-            >
-              {isRefreshing ? (
-                <i className="fas fa-spinner fa-spin mr-1"></i>
-              ) : (
-                <i className="fas fa-sync-alt mr-1"></i>
-              )}
-              Refresh
-            </button>
-            <Badge variant="outline">
-              {userRole}
-            </Badge>
-          </div>
+          <Badge variant="outline">
+            {userRole}
+          </Badge>
         </div>
 
         {/* Summary Cards for STAFF */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           {loadingStats ? (
             Array(4).fill(null).map((_, index) => (
               <Card key={index}>
-                <CardHeader className="text-center pb-2">
-                  <CardTitle className="text-sm font-medium">Loading...</CardTitle>
-                  <div className="animate-pulse bg-gray-200 h-6 w-6 rounded mx-auto mt-2" />
-                </CardHeader>
-                <CardContent className="text-center">
-                  <div className="animate-pulse bg-gray-200 h-8 w-16 rounded mx-auto" />
+                <CardContent className="p-6">
+                  <div className="flex items-center justify-between">
+                    <div className="animate-pulse bg-gray-200 h-4 w-24 rounded" />
+                    <div className="animate-pulse bg-gray-200 h-8 w-8 rounded-full" />
+                  </div>
+                  <div className="animate-pulse bg-gray-200 h-10 w-20 rounded mt-4" />
+                  <div className="animate-pulse bg-gray-200 h-3 w-32 rounded mt-2" />
                 </CardContent>
               </Card>
             ))
           ) : (
             summaryCards.map((card, index) => (
-              <Card key={index}>
-                <CardHeader className="text-center pb-2">
-                  <CardTitle className="text-sm font-medium">{card.title}</CardTitle>
-                  <i className={`fas ${card.icon} text-${card.color}-600 mx-auto mt-2`} />
-                </CardHeader>
-                <CardContent className="text-center">
-                  <div className="text-2xl font-bold">{card.value}</div>
-                  <p className="text-xs text-gray-500 mt-1">{card.description}</p>
+              <Card key={index} className="hover:shadow-md transition-shadow">
+                <CardContent className="p-6">
+                  <div className="flex items-center justify-between mb-4">
+                    <h3 className="text-sm font-medium text-gray-600">{card.title}</h3>
+                    <div className={`w-10 h-10 rounded-full bg-${card.color}-100 flex items-center justify-center`}>
+                      <i className={`fas ${card.icon} text-${card.color}-600 text-lg`} />
+                    </div>
+                  </div>
+                  <div className="text-3xl font-bold text-gray-900">{card.value}</div>
+                  <p className="text-xs text-gray-500 mt-2">{card.description}</p>
                 </CardContent>
               </Card>
             ))
@@ -868,14 +824,16 @@ export default function DashboardPage() {
           <CardContent>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
               {quickActions.map((action, index) => (
-                <a
+                <Link
                   key={index}
                   href={action.href}
-                  className="p-4 text-center border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors block"
+                  className="aspect-square flex flex-col items-center justify-center p-6 border-2 border-gray-200 rounded-xl hover:border-gray-400 hover:shadow-md transition-all duration-200 group"
                 >
-                  <i className={`fas ${action.icon} text-${action.color}-600 text-xl mb-2`} />
-                  <p className="text-sm font-medium">{action.text}</p>
-                </a>
+                  <div className="flex-1 flex items-center justify-center">
+                    <i className={`fas ${action.icon} text-${action.color}-600 text-3xl group-hover:scale-110 transition-transform duration-200`} />
+                  </div>
+                  <p className="text-sm font-semibold text-gray-700 group-hover:text-gray-900 mt-3">{action.text}</p>
+                </Link>
               ))}
             </div>
           </CardContent>
@@ -898,29 +856,32 @@ export default function DashboardPage() {
         </Badge>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         {loadingStats ? (
           Array(4).fill(null).map((_, index) => (
             <Card key={index}>
-              <CardHeader className="text-center pb-2">
-                <CardTitle className="text-sm font-medium">Loading...</CardTitle>
-                <div className="animate-pulse bg-gray-200 h-6 w-6 rounded mx-auto mt-2" />
-              </CardHeader>
-              <CardContent className="text-center">
-                <div className="animate-pulse bg-gray-200 h-8 w-16 rounded mx-auto" />
+              <CardContent className="p-6">
+                <div className="flex items-center justify-between">
+                  <div className="animate-pulse bg-gray-200 h-4 w-24 rounded" />
+                  <div className="animate-pulse bg-gray-200 h-8 w-8 rounded-full" />
+                </div>
+                <div className="animate-pulse bg-gray-200 h-10 w-20 rounded mt-4" />
+                <div className="animate-pulse bg-gray-200 h-3 w-32 rounded mt-2" />
               </CardContent>
             </Card>
           ))
         ) : (
           summaryCards.map((card, index) => (
-            <Card key={index}>
-              <CardHeader className="text-center pb-2">
-                <CardTitle className="text-sm font-medium">{card.title}</CardTitle>
-                <i className={`fas ${card.icon} text-${card.color}-600 mx-auto mt-2`} />
-              </CardHeader>
-              <CardContent className="text-center">
-                <div className="text-2xl font-bold">{card.value}</div>
-                <p className="text-xs text-gray-500 mt-1">{card.description}</p>
+            <Card key={index} className="hover:shadow-md transition-shadow">
+              <CardContent className="p-6">
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="text-sm font-medium text-gray-600">{card.title}</h3>
+                  <div className={`w-10 h-10 rounded-full bg-${card.color}-100 flex items-center justify-center`}>
+                    <i className={`fas ${card.icon} text-${card.color}-600 text-lg`} />
+                  </div>
+                </div>
+                <div className="text-3xl font-bold text-gray-900">{card.value}</div>
+                <p className="text-xs text-gray-500 mt-2">{card.description}</p>
               </CardContent>
             </Card>
           ))
@@ -975,14 +936,16 @@ export default function DashboardPage() {
             <CardContent>
               <div className="grid grid-cols-2 gap-4">
                 {quickActions.map((action, index) => (
-                  <a
+                  <Link
                     key={index}
                     href={action.href}
-                    className="p-4 text-center border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors block"
+                    className="aspect-square flex flex-col items-center justify-center p-6 border-2 border-gray-200 rounded-xl hover:border-gray-400 hover:shadow-md transition-all duration-200 group"
                   >
-                    <i className={`fas ${action.icon} text-${action.color}-600 text-xl mb-2`} />
-                    <p className="text-sm font-medium">{action.text}</p>
-                  </a>
+                    <div className="flex-1 flex items-center justify-center">
+                      <i className={`fas ${action.icon} text-${action.color}-600 text-3xl group-hover:scale-110 transition-transform duration-200`} />
+                    </div>
+                    <p className="text-sm font-semibold text-gray-700 group-hover:text-gray-900 mt-3">{action.text}</p>
+                  </Link>
                 ))}
               </div>
             </CardContent>

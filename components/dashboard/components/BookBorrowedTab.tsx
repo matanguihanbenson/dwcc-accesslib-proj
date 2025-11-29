@@ -65,18 +65,29 @@ function BookBorrowedTab({ bookBorrowedData }: BookBorrowedTabProps): React.Reac
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <div className="bg-gray-50 p-4 rounded-lg border border-gray-200">
-          <h4 className="text-sm font-semibold text-gray-800 mb-2">Borrowing Statistics</h4>
-          <div className="space-y-2">
-            <p className="text-gray-600">
-              <span className="font-medium">Most Popular Book:</span> {bookBorrowedData.popularBook}
-            </p>
-            <p className="text-gray-600">
-              <span className="font-medium">Average Duration:</span> {bookBorrowedData.averageBorrowDuration}
-            </p>
-            <p className="text-gray-600">
-              <span className="font-medium">Return Rate:</span> {bookBorrowedData.returnRate}%
-            </p>
+        <div className="bg-white p-5 rounded-lg border border-gray-200 shadow-sm">
+          <h4 className="text-base font-semibold text-gray-800 mb-4">Borrowing Statistics</h4>
+          <div className="space-y-3">
+            <div className="flex items-start justify-between py-2 border-b border-gray-100">
+              <span className="text-sm text-gray-600">Most Popular Book</span>
+              <span className="text-sm font-semibold text-gray-900 text-right max-w-[60%]">
+                {bookBorrowedData.popularBook === 'N/A' || bookBorrowedData.popularBook === 'Loading...' || bookBorrowedData.popularBook.includes('No data')
+                  ? '—' 
+                  : bookBorrowedData.popularBook}
+              </span>
+            </div>
+            <div className="flex items-center justify-between py-2 border-b border-gray-100">
+              <span className="text-sm text-gray-600">Average Duration</span>
+              <span className="text-sm font-semibold text-gray-900">
+                {bookBorrowedData.averageBorrowDuration === 'N/A' || bookBorrowedData.averageBorrowDuration === 'Loading...'
+                  ? '—' 
+                  : bookBorrowedData.averageBorrowDuration}
+              </span>
+            </div>
+            <div className="flex items-center justify-between py-2">
+              <span className="text-sm text-gray-600">Return Rate</span>
+              <span className="text-sm font-semibold text-gray-900">{bookBorrowedData.returnRate}%</span>
+            </div>
           </div>
         </div>
 

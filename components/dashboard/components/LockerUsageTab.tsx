@@ -60,18 +60,29 @@ function LockerUsageTab({ lockerUsageData }: LockerUsageTabProps): React.ReactEl
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="bg-gray-50 p-4 rounded-lg border border-gray-200">
-          <h4 className="text-sm font-semibold text-gray-800 mb-2">Usage Statistics</h4>
-          <div className="space-y-2">
-            <p className="text-gray-600">
-              <span className="font-medium">Average Usage Time:</span> {lockerUsageData.averageUsageTime}
-            </p>
-            <p className="text-gray-600">
-              <span className="font-medium">Most Used Locker:</span> {lockerUsageData.mostUsedLocker}
-            </p>
-            <p className="text-gray-600">
-              <span className="font-medium">Utilization Rate:</span> {lockerUsageData.utilizationRate}%
-            </p>
+        <div className="bg-white p-5 rounded-lg border border-gray-200 shadow-sm">
+          <h4 className="text-base font-semibold text-gray-800 mb-4">Usage Statistics</h4>
+          <div className="space-y-3">
+            <div className="flex items-center justify-between py-2 border-b border-gray-100">
+              <span className="text-sm text-gray-600">Average Usage Time</span>
+              <span className="text-sm font-semibold text-gray-900">
+                {lockerUsageData.averageUsageTime === 'N/A' || lockerUsageData.averageUsageTime === 'Loading...' 
+                  ? '—' 
+                  : lockerUsageData.averageUsageTime}
+              </span>
+            </div>
+            <div className="flex items-center justify-between py-2 border-b border-gray-100">
+              <span className="text-sm text-gray-600">Most Used Locker</span>
+              <span className="text-sm font-semibold text-gray-900">
+                {lockerUsageData.mostUsedLocker === 'N/A' || lockerUsageData.mostUsedLocker === 'Loading...' || lockerUsageData.mostUsedLocker.includes('#N/A')
+                  ? '—' 
+                  : lockerUsageData.mostUsedLocker}
+              </span>
+            </div>
+            <div className="flex items-center justify-between py-2">
+              <span className="text-sm text-gray-600">Utilization Rate</span>
+              <span className="text-sm font-semibold text-gray-900">{lockerUsageData.utilizationRate}%</span>
+            </div>
           </div>
         </div>
 

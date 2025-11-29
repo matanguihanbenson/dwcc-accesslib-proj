@@ -28,22 +28,32 @@ export async function GET(req: NextRequest) {
       where: {
         OR: [
           { title: { contains: query } },
-          { book_author: { contains: query } },
+          { authors: { some: { name: { contains: query } } } },
           { isbn: { contains: query } }
         ]
       },
       include: {
-        category: true
+        category: true,
+        authors: {
+          select: {
+            name: true
+          },
+          orderBy: {
+            display_order: 'asc'
+          },
+          take: 1
+        }
       },
       take: Math.ceil(limit / 3)
     })
 
     books.forEach(book => {
+      const authorName = book.authors[0]?.name || 'Unknown Author'
       results.push({
         type: 'book',
         id: book.book_id,
         title: book.title,
-        subtitle: `by ${book.book_author} - ${book.category?.name || 'Unknown Category'}`,
+        subtitle: `by ${authorName} - ${book.category?.name || 'Unknown Category'}`,
         url: `/books/${book.book_id}`
       })
     })
@@ -125,7 +135,6 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ results: sortedResults })
 
   } catch (error) {
-    console.error('Error in search:', error)
     return NextResponse.json(
       { error: 'Internal server error' },
       { status: 500 }

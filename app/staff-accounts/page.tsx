@@ -1,14 +1,12 @@
 'use client'
 
 import React, { useState, useEffect } from 'react'
-import { useSession } from 'next-auth/react'
-import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { useProtectedAction } from '@/lib/hooks/useUserStatus'
 import { PasswordResetModal } from '@/components/modals/PasswordResetModal'
 import { notify } from '@/lib/notification'
 import { useApiSWR, useApi, API_ENDPOINTS } from '@/lib/hooks/useApi'
 import { useCacheManager, createMutationHandler } from '@/lib/hooks/useCacheManager'
+import { useUserStatus } from '@/lib/hooks'
 
 interface User {
   id: number
@@ -26,9 +24,8 @@ interface User {
 }
 
 function StaffAccounts() {
-  const { data: session, status } = useSession()
-  const router = useRouter()
   const [authReady, setAuthReady] = useState(false)
+  const { userRole } = useUserStatus()
   const { invalidateUserData } = useCacheManager()
 
   // Use SWR for real-time staff data
@@ -73,7 +70,6 @@ function StaffAccounts() {
   const [showAddModal, setShowAddModal] = useState(false)
   const [showPasswordResetModal, setShowPasswordResetModal] = useState(false)
   const [passwordResetUser, setPasswordResetUser] = useState<{id: number, name: string} | null>(null)
-  const executeProtectedAction = useProtectedAction()
 
   // Mutation hooks for staff operations
   const { execute: toggleStatus, loading: toggleLoading } = useApi({
@@ -114,41 +110,9 @@ function StaffAccounts() {
   })
 
   useEffect(() => {
-    const checkAuth = async () => {
-      if (status === 'loading') {
-        return
-      }
-
-      if (status === 'authenticated' && session?.user) {
-        console.log('NextAuth session ready for staff accounts')
-        setAuthReady(true)
-      } else {
-        try {
-          const response = await fetch('/api/users/profile', {
-            credentials: 'include',
-            headers: {
-              'Content-Type': 'application/json',
-            },
-          })
-          
-          if (response.ok) {
-            console.log('JWT token authentication ready for staff accounts')
-            setAuthReady(true)
-          } else {
-            console.warn('No valid authentication found, redirecting to login')
-            router.push('/login')
-            return
-          }
-        } catch (error) {
-          console.warn('Auth check failed, redirecting to login:', error)
-          router.push('/login')
-          return
-        }
-      }
-    }
-
-    checkAuth()
-  }, [session, status, router])
+    // Middleware guards this route; once mounted, enable data fetching
+    setAuthReady(true)
+  }, [])
 
   // Manual refresh function
   const handleRefresh = () => {
@@ -438,7 +402,7 @@ function StaffAccounts() {
                               <i className="fas fa-key"></i>
                             </button>
 
-                            {(session?.user?.role === 'ADMIN' || session?.user?.role === 'SUPER_ADMIN') && (
+                            {(userRole === 'ADMIN' || userRole === 'SUPER_ADMIN') && (
                               <button
                                 onClick={() => handleDemote(user.id)}
                                 className="text-red-600 hover:text-red-900 px-2 py-1 text-sm border border-red-600 hover:bg-red-50 rounded transition-colors"

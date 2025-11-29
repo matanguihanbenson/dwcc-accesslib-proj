@@ -47,9 +47,13 @@ export const GET = withAuth(
           },
           {
             book: {
-              book_author: {
-                contains: search,
-                mode: 'insensitive'
+              authors: {
+                some: {
+                  name: {
+                    contains: search,
+                    mode: 'insensitive'
+                  }
+                }
               }
             }
           },
@@ -107,7 +111,11 @@ export const GET = withAuth(
               select: {
                 book_id: true,
                 title: true,
-                book_author: true,
+                authors: {
+                  select: {
+                    name: true
+                  }
+                },
                 isbn: true,
                 category: {
                   select: {

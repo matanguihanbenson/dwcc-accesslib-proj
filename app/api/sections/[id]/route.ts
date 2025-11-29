@@ -12,7 +12,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
     const resolvedParams = await params
     const session = await getServerSession(authOptions)
     if (!session) return createErrorResponse('Unauthorized', 401, 'UNAUTHORIZED')
-    if (!hasPermission(session.user.role as UserRole, [UserRole.SUPER_ADMIN, UserRole.ADMIN])) {
+    if (!hasPermission(session.user.role as UserRole, [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.STAFF])) {
       return createErrorResponse('Forbidden', 403, 'FORBIDDEN')
     }
 
@@ -22,18 +22,30 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
     const section = await prisma.bookSection.findUnique({ where: { section_id: id } })
     if (!section) return NextResponse.json({ error: 'Section not found' }, { status: 404 })
 
-    const recentBooks = await prisma.book.findMany({
+    const recent = await prisma.book.findMany({
       where: { section_id: id },
       orderBy: { created_at: 'desc' },
       take: 10,
       select: {
         book_id: true,
         title: true,
-        book_author: true,
         status: true,
         created_at: true,
+        authors: {
+          select: { name: true, display_order: true },
+          orderBy: { display_order: 'asc' },
+          take: 1,
+        },
       }
     })
+
+    const recentBooks = recent.map((b) => ({
+      book_id: b.book_id,
+      title: b.title,
+      book_author: (b as any).authors?.[0]?.name || 'Unknown',
+      status: b.status,
+      created_at: b.created_at,
+    }))
 
     return createSuccessResponse({ section, recentBooks })
   } catch (error) {
@@ -47,7 +59,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
     const resolvedParams = await params
     const session = await getServerSession(authOptions)
     if (!session) return createErrorResponse('Unauthorized', 401, 'UNAUTHORIZED')
-    if (!hasPermission(session.user.role as UserRole, [UserRole.SUPER_ADMIN, UserRole.ADMIN])) {
+    if (!hasPermission(session.user.role as UserRole, [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.STAFF])) {
       return createErrorResponse('Forbidden', 403, 'FORBIDDEN')
     }
 
@@ -82,7 +94,7 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
     const resolvedParams = await params
     const session = await getServerSession(authOptions)
     if (!session) return createErrorResponse('Unauthorized', 401, 'UNAUTHORIZED')
-    if (!hasPermission(session.user.role as UserRole, [UserRole.SUPER_ADMIN, UserRole.ADMIN])) {
+    if (!hasPermission(session.user.role as UserRole, [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.STAFF])) {
       return createErrorResponse('Forbidden', 403, 'FORBIDDEN')
     }
 

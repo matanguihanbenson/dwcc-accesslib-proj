@@ -34,7 +34,7 @@ export default function SectionViewPage({ params }: { params: Promise<{ id: stri
       if (status === 'loading') return
 
       if (status === 'authenticated' && session?.user) {
-        if (session.user.role !== 'ADMIN') {
+        if (session.user.role !== 'ADMIN' && session.user.role !== 'STAFF') {
           router.push('/dashboard')
           return
         }
@@ -235,7 +235,7 @@ export default function SectionViewPage({ params }: { params: Promise<{ id: stri
                       </td>
                       <td className="px-6 py-3 text-sm text-gray-900">{new Date(b.created_at).toLocaleDateString()}</td>
                       <td className="px-6 py-3 text-right">
-                        <Link href={`/books/${b.book_id}`} className="text-gray-600 hover:text-gray-900 px-2 py-1 text-sm border border-gray-600 hover:bg-gray-50 rounded transition-colors">
+                        <Link href={`/books/${b.book_id}/view`} className="text-gray-600 hover:text-gray-900 px-2 py-1 text-sm border border-gray-600 hover:bg-gray-50 rounded transition-colors">
                           <i className="fas fa-eye"></i>
                         </Link>
                       </td>

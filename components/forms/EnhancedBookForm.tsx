@@ -14,7 +14,7 @@ interface EnhancedBookFormProps {
   isEditing?: boolean
 }
 
-type TabType = 'brief' | 'series' | 'resources' | 'entries'
+type TabType = 'brief' | 'details' | 'series' | 'resources' | 'entries'
 
 export function EnhancedBookForm({ 
   onSubmit, 
@@ -100,8 +100,7 @@ export function EnhancedBookForm({
     section_id: '' as number | '',
     language: 'English',
     description: '',
-    copies: '1',
-    ...sanitizedInitialData
+    copies: '1'
   })
 
   const [categories, setCategories] = useState<{ category_id: number; name: string }[]>(propCategories || [])
@@ -115,6 +114,100 @@ export function EnhancedBookForm({
     if (propSections) setSections(propSections)
   }, [propSections])
 
+  // Map incoming initialData (DB shape) to form state shape for edit mode
+  useEffect(() => {
+    if (!initialData) return
+    const d: any = initialData
+
+    const firstAuthor = Array.isArray(d.authors) && d.authors.length > 0 ? d.authors[0] : null
+    const contributors = Array.isArray(d.coAuthors)
+      ? d.coAuthors
+      : Array.isArray(d.contributors)
+        ? d.contributors.map((c: any) => ({ name: c.name || '', dates: c.dates || '', role: c.role || '' }))
+        : []
+
+    const links = Array.isArray(d.links)
+      ? d.links.map((l: any) => ({ url: l.url || '', description: l.description || '' }))
+      : []
+
+    const digitalContent = Array.isArray(d.digital_content)
+      ? d.digital_content.map((c: any) => ({ title: c.title || '', url: c.url || '', type: c.file_type || c.type || '' }))
+      : Array.isArray(d.digitalContent)
+        ? d.digitalContent
+        : []
+
+    const notes = Array.isArray(d.notes)
+      ? d.notes
+      : (typeof d.notes === 'string' && d.notes.trim())
+        ? (() => {
+            try {
+              const parsed = JSON.parse(d.notes)
+              if (Array.isArray(parsed)) return parsed
+              if (parsed && typeof parsed === 'object') return [parsed]
+              return []
+            } catch {
+              return [{ type: 'Note', content: d.notes }]
+            }
+          })()
+        : []
+
+    const mapped: any = {
+      // Titles & authors
+      title: d.title ?? '',
+      subtitle: d.subtitle ?? '',
+      book_author: (d.book_author || firstAuthor?.name || ''),
+      authorName: firstAuthor?.name || d.authorName || d.book_author || '',
+      authorDates: firstAuthor?.dates || d.authorDates || '',
+
+      // Series/levels
+      seriesTitle: d.series_title ?? d.seriesTitle ?? '',
+      volumeNumber: d.volume_number ?? d.volumeNumber ?? '',
+      interestLevel: d.interest_level ?? d.interestLevel ?? 'Adult',
+      lexile: d.lexile_code ?? d.lexile ?? 'No Code',
+      fountasPinnell: d.fountas_pinnell ?? d.fountasPinnell ?? 'Any Level',
+      notes,
+
+      // Standards
+      lccn: d.lccn ?? '',
+      isbn: d.isbn ?? '',
+      issn: d.issn ?? '',
+
+      // Material & publication
+      materialType: d.material_type ?? d.materialType ?? 'Book',
+      subtype: d.subtype ?? '',
+      publicationPlace: d.publication_place ?? d.publicationPlace ?? '',
+      publisher: d.publisher ?? '',
+      publication_year: (d.year_published != null ? String(d.year_published) : (d.publication_year ?? '')),
+
+      // Physical
+      extent: d.extent ?? '',
+      otherDetails: d.other_details ?? d.otherDetails ?? '',
+      size: d.size ?? '',
+
+      // Library mgmt
+      category_id: d.category_id ?? (typeof d.category === 'object' && d.category ? d.category.category_id : ''),
+      section_id: d.section_id ?? (typeof d.section === 'object' && d.section ? d.section.section_id : ''),
+      language: d.language ?? 'English',
+      copies: (d.copies != null ? String(d.copies) : (d.copies_total != null ? String(d.copies_total) : formData.copies)),
+
+      // Resources
+      links,
+      digitalContent,
+
+      // Added entries
+      coAuthors: contributors,
+
+      // Single alternate title input -> take first alternate_titles if present
+      alternateTitle: d.alternateTitle ?? (Array.isArray(d.alternate_titles) && d.alternate_titles[0]?.title ? d.alternate_titles[0].title : ''),
+    }
+
+    setFormData(prev => ({
+      ...prev,
+      ...mapped,
+    }))
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialData])
+
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value } = e.target
     setFormData(prev => ({
@@ -122,6 +215,16 @@ export function EnhancedBookForm({
       [name]: (name === 'category_id' || name === 'section_id') ? (value ? parseInt(value) : '') : value
     }))
   }
+
+  // Auto-fill primary author from first co-author if empty
+  useEffect(() => {
+    if (!formData.book_author.trim()) {
+      const first = formData.coAuthors.find((a) => a.name && a.name.trim())
+      if (first) {
+        setFormData(prev => ({ ...prev, book_author: first.name }))
+      }
+    }
+  }, [formData.coAuthors])
 
   const addCoAuthor = () => {
     setFormData(prev => ({
@@ -249,6 +352,7 @@ export function EnhancedBookForm({
 
   const tabs = [
     { id: 'brief' as TabType, label: 'Brief Title' },
+    { id: 'details' as TabType, label: 'Title Information' },
     { id: 'series' as TabType, label: 'Series/Notes' },
     { id: 'resources' as TabType, label: 'Resources' },
     { id: 'entries' as TabType, label: 'Added Entries' },
@@ -358,7 +462,7 @@ export function EnhancedBookForm({
                 <div className="space-y-4 pt-4 border-t border-gray-200">
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">
-                      Authors
+                      Primary author
                     </label>
                     <input
                       type="text"
@@ -366,7 +470,7 @@ export function EnhancedBookForm({
                       value={formData.book_author}
                       onChange={handleInputChange}
                       className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                      placeholder="Enter author name or use Added Entries tab"
+                      placeholder="Enter primary author name or use Added Entries"
                     />
                   </div>
 
@@ -453,32 +557,7 @@ export function EnhancedBookForm({
                   </div>
                 </div>
 
-                {/* Author Details */}
-                <div className="space-y-4 pt-4 border-t border-gray-200">
-                  <h3 className="font-medium text-gray-900">Author</h3>
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">Name</label>
-                      <input
-                        type="text"
-                        name="authorName"
-                        value={formData.authorName}
-                        onChange={handleInputChange}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">Dates</label>
-                      <input
-                        type="text"
-                        name="authorDates"
-                        value={formData.authorDates}
-                        onChange={handleInputChange}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                      />
-                    </div>
-                  </div>
-                </div>
+                {/* Author Details (removed to avoid duplication; use Primary author and Added Entries) */}
 
                 {/* Publication Information */}
                 <div className="space-y-4 pt-4 border-t border-gray-200">
@@ -734,19 +813,7 @@ export function EnhancedBookForm({
                   />
                 </div>
 
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Authors
-                  </label>
-                  <input
-                    type="text"
-                    name="book_author"
-                    value={formData.book_author}
-                    onChange={handleInputChange}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                    placeholder="Enter author name or use co-authors in Brief Title tab"
-                  />
-                </div>
+                {/* Duplicate Authors input removed to avoid confusion */}
 
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Edition</label>
@@ -1008,7 +1075,7 @@ export function EnhancedBookForm({
                               onChange={(e) => updateCoAuthor(index, 'role', e.target.value)}
                               className="flex-1 px-3 py-2 border border-gray-300 rounded-md"
                             />
-                            <Button type="button" onClick={() => removeCoAuthor(index)} size="sm" variant="destructive">
+                            <Button type="button" onClick={() => removeCoAuthor(index)} size="sm" variant="error">
                               Remove
                             </Button>
                           </div>
@@ -1058,7 +1125,7 @@ export function EnhancedBookForm({
                             </div>
                           </div>
                           <div className="mt-2 flex justify-end">
-                            <Button type="button" onClick={() => removeLink(index)} size="sm" variant="destructive">
+                            <Button type="button" onClick={() => removeLink(index)} size="sm" variant="error">
                               Remove
                             </Button>
                           </div>
@@ -1119,7 +1186,7 @@ export function EnhancedBookForm({
                             </div>
                           </div>
                           <div className="mt-2 flex justify-end">
-                            <Button type="button" onClick={() => removeDigitalContent(index)} size="sm" variant="destructive">
+                            <Button type="button" onClick={() => removeDigitalContent(index)} size="sm" variant="error">
                               Remove
                             </Button>
                           </div>

@@ -51,7 +51,7 @@ export const GET = withAuth(
       })
 
       // Transform data to include computed fields
-      const lockersWithStatus = lockers.map(locker => {
+      const lockersWithStatus = lockers.map((locker: any) => {
         const activeTransaction = locker.locker_transactions?.[0]
         const now = new Date()
         
@@ -81,7 +81,6 @@ export const GET = withAuth(
 
       return createSuccessResponse(lockersWithStatus)
     } catch (error) {
-      console.error('Error fetching lockers:', error)
       return createErrorResponse('Failed to fetch lockers', 500)
     }
   },
@@ -129,7 +128,6 @@ export const POST = withAuth(
 
       return createSuccessResponse(locker, 'Locker created successfully')
     } catch (error) {
-      console.error('Error creating locker:', error)
       return createErrorResponse('Failed to create locker', 500)
     }
   },

@@ -192,12 +192,10 @@ export default function BooksPage() {
 
       if (status === 'authenticated' && session?.user) {
         if (session.user.role !== 'ADMIN' && session.user.role !== 'STAFF') {
-          console.warn('Access denied: User does not have required privileges')
           const lastLocation = localStorage.getItem('lastLocation') || '/dashboard'
           router.push(lastLocation)
           return
         }
-        console.log('NextAuth session ready for books management')
         setAuthReady(true)
       } else {
         try {
@@ -211,20 +209,16 @@ export default function BooksPage() {
           if (response.ok) {
             const userData = await response.json()
             if (userData.role !== 'ADMIN' && userData.role !== 'SUPER_ADMIN' && userData.role !== 'STAFF') {
-              console.warn('Access denied: User does not have required privileges')
               const lastLocation = localStorage.getItem('lastLocation') || '/dashboard'
               router.push(lastLocation)
               return
             }
-            console.log('JWT token authentication ready for books management')
             setAuthReady(true)
           } else {
-            console.warn('No valid authentication found, redirecting to login')
             router.push('/login')
             return
           }
         } catch (error) {
-          console.warn('Auth check failed, redirecting to login:', error)
           router.push('/login')
           return
         }
@@ -249,7 +243,6 @@ export default function BooksPage() {
   const fetchBooks = async () => {
     try {
       setLoading(true)
-      console.log('Fetching books...')
       
       const response = await fetch('/api/books', {
         credentials: 'include',
@@ -259,9 +252,6 @@ export default function BooksPage() {
           'Pragma': 'no-cache'
         },
       })
-      
-      console.log('Response status:', response.status)
-      console.log('Response ok:', response.ok)
       
       if (response.ok) {
         const data = await response.json()
@@ -281,7 +271,6 @@ export default function BooksPage() {
         setBooks(Array.isArray(normalized) ? normalized : [])
       } else {
         const errorData = await response.text()
-        console.error('Failed to fetch books:', response.status, errorData)
         
         if (response.status === 403) {
           const lastLocation = localStorage.getItem('lastLocation') || '/dashboard'
@@ -293,7 +282,6 @@ export default function BooksPage() {
         }
       }
     } catch (error) {
-      console.error('Error fetching books:', error)
       notify.error('Error', 'Network error occurred while fetching books')
     } finally {
       setLoading(false)
@@ -318,10 +306,8 @@ export default function BooksPage() {
         const data = await response.json()
         const list = Array.isArray(data) ? data : (data.data?.data || data.data || data.transactions || [])
         setPendingTransactions(Array.isArray(list) ? list : [])
-        console.log('Pending transactions refreshed:', list.length)
       }
     } catch (error) {
-      console.error('Error fetching pending transactions:', error)
     }
   }
 
@@ -343,10 +329,8 @@ export default function BooksPage() {
         const data = await response.json()
         const list = Array.isArray(data) ? data : (data.data?.data || data.data || data.transactions || [])
         setBorrowedBooks(Array.isArray(list) ? list : [])
-        console.log('Active transactions refreshed:', list.length)
       }
     } catch (error) {
-      console.error('Error fetching borrowed books:', error)
     }
   }
 
@@ -428,7 +412,6 @@ export default function BooksPage() {
       }
     } catch (error) {
       notify.error('Error', 'Network error occurred')
-      console.error('Error adding book:', error)
     }
   }
 
@@ -464,11 +447,9 @@ export default function BooksPage() {
           const errorData = await response.json().catch(() => ({}))
           const errorMessage = errorData.error || errorData.details || `Failed to ${action} transaction`
           notify.error('Error', errorMessage)
-          console.error(`Error ${action}ing transaction:`, errorData)
         }
       } catch (error) {
         notify.error('Error', 'Network error occurred')
-        console.error(`Error ${action}ing transaction:`, error)
       }
     }
   }
@@ -504,7 +485,6 @@ export default function BooksPage() {
         }
       } catch (error) {
         notify.error('Error', 'Network error occurred')
-        console.error('Error approving return:', error)
       }
     }
   }
@@ -532,7 +512,6 @@ export default function BooksPage() {
       }
     } catch (error) {
       notify.error('Error', 'Network error occurred')
-      console.error('Error sending notification:', error)
     }
   }
 
@@ -597,7 +576,6 @@ export default function BooksPage() {
       }
     } catch (error) {
       notify.error('Error', 'Network error occurred')
-      console.error('Error updating book:', error)
     } finally {
       setIsUpdating(false)
     }
@@ -682,13 +660,15 @@ export default function BooksPage() {
                   {effectivePendingTransactions.length} Pending Transaction{effectivePendingTransactions.length !== 1 ? 's' : ''}
                 </div>
               )}
-              <Link 
-                href="/books/return"
-                className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-md text-sm font-medium transition-colors inline-flex items-center"
-              >
-                <i className="fas fa-undo mr-2"></i>
-                Return Books
-              </Link>
+              {session?.user?.role === 'STAFF' && (
+                <Link 
+                  href="/books/return"
+                  className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-md text-sm font-medium transition-colors inline-flex items-center"
+                >
+                  <i className="fas fa-undo mr-2"></i>
+                  Return Books
+                </Link>
+              )}
               <Link 
                 href="/books/add"
                 className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md text-sm font-medium transition-colors inline-flex items-center"
@@ -746,13 +726,15 @@ export default function BooksPage() {
               <i className="fas fa-hand-holding mr-2"></i>
               Borrowed Books ({effectiveBorrowedBooks.length})
             </button>
-            <button
-              onClick={() => window.location.href = '/books/return'}
-              className="py-4 px-1 border-b-2 border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 font-medium text-sm"
-            >
-              <i className="fas fa-undo mr-2"></i>
-              Return Books
-            </button>
+            {session?.user?.role === 'STAFF' && (
+              <button
+                onClick={() => window.location.href = '/books/return'}
+                className="py-4 px-1 border-b-2 border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 font-medium text-sm"
+              >
+                <i className="fas fa-undo mr-2"></i>
+                Return Books
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -930,7 +912,7 @@ export default function BooksPage() {
                                 </button>
                                 
                                 <Link
-                                  href={`/books/${book.book_id}`}
+                                  href={`/books/${book.book_id}/view`}
                                   className="text-gray-600 hover:text-gray-900 px-2 py-1 text-sm border border-gray-600 hover:bg-gray-50 rounded transition-colors"
                                   title="View Details"
                                 >

@@ -6,12 +6,10 @@ import { useRouter } from 'next/navigation'
 import OverdueBooksTable from '@/components/overdue/OverdueBooksTable'
 import OverdueLockerTable from '@/components/overdue/OverdueLockerTable'
 const showErrorAlert = (title: string, message: string) => {
-  console.error(`ERROR: ${title} - ${message}`)
   alert(`${title}: ${message}`)
 }
 
 const showSuccessAlert = (title: string, message: string) => {
-  console.log(`SUCCESS: ${title} - ${message}`)
   alert(`${title}: ${message}`)
 }
 
@@ -90,7 +88,6 @@ export default function OverdueManagementPage() {
       }
 
       if (status === 'authenticated' && session?.user) {
-        console.log('NextAuth session ready for overdue management')
         setAuthReady(true)
       } else {
         try {
@@ -102,15 +99,12 @@ export default function OverdueManagementPage() {
           })
           
           if (response.ok) {
-            console.log('JWT token authentication ready for overdue management')
             setAuthReady(true)
           } else {
-            console.warn('No valid authentication found, redirecting to login')
             router.push('/login')
             return
           }
         } catch (error) {
-          console.warn('Auth check failed, redirecting to login:', error)
           router.push('/login')
           return
         }
@@ -123,7 +117,6 @@ export default function OverdueManagementPage() {
   const fetchOverdueData = useCallback(async (type: 'all' | 'books' | 'lockers' = 'all') => {
     try {
       setLoading(true)
-      console.log('Fetching overdue data...', type)
       
       const response = await fetch(`/api/overdue?type=${type}`, {
         credentials: 'include',
@@ -134,15 +127,11 @@ export default function OverdueManagementPage() {
         },
       })
       
-      console.log('Overdue API response status:', response.status)
-      
       if (response.ok) {
         const data = await response.json()
-        console.log('Fetched overdue data:', data)
         setOverdueData(data)
       } else {
         const errorData = await response.text()
-        console.error('Failed to fetch overdue data:', response.status, errorData)
         
         if (response.status === 403) {
           router.push('/dashboard')
@@ -153,7 +142,6 @@ export default function OverdueManagementPage() {
         }
       }
     } catch (error) {
-      console.error('Error fetching overdue data:', error)
       showErrorAlert('Error', 'Network error occurred while fetching overdue data')
     } finally {
       setLoading(false)
@@ -182,10 +170,8 @@ export default function OverdueManagementPage() {
         const data = await response.json()
         setPaymentHistory(data.settlements || [])
       } else {
-        console.error('Failed to fetch payment history:', response.status)
       }
     } catch (error) {
-      console.error('Error fetching payment history:', error)
     } finally {
       setLoadingHistory(false)
     }

@@ -34,13 +34,9 @@ export const GET = withAuth(
 
 export const POST = withAuth(
   async (req: NextRequest, session) => {
-    console.log('POST /api/entry-logs called')
-    console.log('Session:', JSON.stringify(session, null, 2))
-    
     return withValidation(
       req,
       (data) => {
-        console.log('Validation function called with data:', data)
         const errors: string[] = []
         
         if (!data.user_id && !data.rfid_code) {
@@ -51,16 +47,13 @@ export const POST = withAuth(
           errors.push('Invalid User ID')
         }
         
-        console.log('Validation result:', { isValid: errors.length === 0, errors })
         return { isValid: errors.length === 0, errors }
       },
       async (req, data) => {
         const typedData = data as any // Cast to any for property access
-        console.log('Processing entry log request for user_id:', typedData.user_id, 'rfid_code:', typedData.rfid_code)
         
         // Validate session.user.id before parsing
         if (!session.user.id || isNaN(parseInt(session.user.id))) {
-          console.error('Invalid session user ID:', session.user.id)
           return NextResponse.json(
             { success: false, error: 'Invalid session user ID', code: 'INVALID_SESSION' },
             { status: 500 }
@@ -86,9 +79,7 @@ export const POST = withAuth(
             )
           }
           
-          console.log('Entry service result:', result.success ? 'SUCCESS' : 'ERROR - ' + result.error)
         } catch (error) {
-          console.error('Error in service call:', error)
           return NextResponse.json(
             { success: false, error: 'Service error: ' + String(error), code: 'SERVICE_ERROR' },
             { status: 500 }
@@ -96,7 +87,6 @@ export const POST = withAuth(
         }
         
         if (!result.success) {
-          console.log('Service returned error:', result.error, 'code:', result.code)
           // Map service error codes to HTTP status
           const code = result.code || 'SERVER_ERROR'
           let status = 500
@@ -116,7 +106,6 @@ export const POST = withAuth(
           )
         }
         
-        console.log('Entry logged successfully')
         // Fire realtime event (omit large nested objects if needed)
         try {
           broadcastEntryLog({
@@ -125,7 +114,6 @@ export const POST = withAuth(
             ts: Date.now()
           })
         } catch (e) {
-          console.error('broadcastEntryLog failed', e)
         }
         return createSuccessResponse(result.data, result.message, 201)
       }

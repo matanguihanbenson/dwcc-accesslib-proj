@@ -142,35 +142,34 @@ export default function AddBookPage() {
   }
 
   return (
-    <>
-      {/* Header */}
-      <div className="bg-white shadow-sm border-b">
-        <div className="px-6 py-3">
-          <div className="flex items-center justify-between">
-            <div>
-              <h1 className="text-xl font-semibold text-gray-800">
-                Add New Book
-              </h1>
-              <p className="text-sm text-gray-600 mt-1">
-                Professional library cataloging with comprehensive metadata
-              </p>
-            </div>
+    <div className="space-y-6">
+      {/* Page Header with Back Button and Breadcrumb */}
+      <div className="flex items-center justify-between">
+        <div className="flex items-center space-x-4">
+          <button onClick={() => router.push('/books')} className="text-gray-600 hover:text-gray-900 transition-colors">
+            <i className="fas fa-arrow-left text-lg"></i>
+          </button>
+          <div>
+            <h1 className="text-3xl font-bold text-gray-900">Add New Book</h1>
+            <nav className="flex items-center space-x-2 text-sm text-gray-500 mt-1">
+              <button onClick={() => router.push('/books')} className="hover:text-gray-700">Books</button>
+              <i className="fas fa-chevron-right text-xs"></i>
+              <span className="text-gray-900 font-medium">Add New</span>
+            </nav>
           </div>
         </div>
       </div>
 
       {/* Content */}
-      <div className="px-6 py-4">
-        <div className="max-w-6xl mx-auto">
-          <EnhancedBookForm
-            categories={categories}
-            sections={sections}
-            onSubmit={handleSubmit}
-            onCancel={() => router.push('/books')}
-            isEditing={false}
-          />
-        </div>
+      <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+        <EnhancedBookForm
+          categories={categories}
+          sections={sections}
+          onSubmit={handleSubmit}
+          onCancel={() => router.push('/books')}
+          isEditing={false}
+        />
       </div>
-    </>
+    </div>
   )
 }

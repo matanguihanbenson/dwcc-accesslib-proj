@@ -43,7 +43,7 @@ export const POST = withDuplicatePreventionByBody(
       } catch {}
       return createSuccessResponse(created, 201 as any)
     },
-    [UserRole.SUPER_ADMIN, UserRole.ADMIN]
+    [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.STAFF]
   ),
   {
     keyFields: ['name'],

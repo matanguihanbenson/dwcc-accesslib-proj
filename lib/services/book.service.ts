@@ -33,11 +33,11 @@ export class BookService extends BaseService {
         throw new AppError('ISBN already exists', 'DUPLICATE_ENTRY', 409)
       }
 
-      // Extract related entities
-      const { authors, contributors, alternate_titles, links, digital_content, ...bookData } = data as any
+      // Extract related entities and drop legacy fields not in schema
+      const { authors, contributors, alternate_titles, links, digital_content, book_author, ...bookData } = data as any
 
       // Get first author name for display
-      const firstAuthorName = authors && authors.length > 0 ? authors[0].name : 'Unknown'
+      const firstAuthorName = authors && authors.length > 0 ? authors[0].name : (book_author || 'Unknown')
 
       // Create book with all relations in a transaction
       const book = await this.executeTransaction(async (tx) => {
@@ -249,11 +249,11 @@ export class BookService extends BaseService {
         }
       }
 
-      // Extract related entities
-      const { authors, contributors, alternate_titles, links, digital_content, ...bookData } = data as any
+      // Extract related entities and drop legacy fields not in schema
+      const { authors, contributors, alternate_titles, links, digital_content, book_author, ...bookData } = data as any
 
       // Get first author name for display
-      const firstAuthorName = authors && authors.length > 0 ? authors[0].name : 'Unknown'
+      const firstAuthorName = authors && authors.length > 0 ? authors[0].name : (book_author || 'Unknown')
 
       // Update copies validation
       if (bookData.copies_total !== undefined) {

@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useState, useEffect } from 'react'
+import Link from 'next/link'
 import UserEntryTab from './components/UserEntryTab'
 import LockerUsageTab from './components/LockerUsageTab'
 import BookBorrowedTab from './components/BookBorrowedTab'
@@ -198,47 +199,46 @@ function AdminView({ className }: AdminViewProps): React.ReactElement {
     <div className={`p-4 space-y-4 ${className || ''}`}>
       <div className="flex items-center justify-between">
         <h2 className="text-xl font-bold text-gray-800">Library Overview Reports</h2>
-        <div className="flex items-center space-x-2">
-          {(loading || isRefreshing) && (
-            <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600"></div>
-          )}
-          <button 
-            onClick={() => fetchAnalytics(true)}
-            className="text-xs text-blue-600 hover:text-blue-800 flex items-center space-x-1 disabled:opacity-50"
-            disabled={loading || isRefreshing}
-          >
-            <i className="fas fa-refresh text-xs"></i>
-            <span>Refresh</span>
-          </button>
-          <div className="text-xs text-gray-500">
-            {lastUpdated ? `Last updated: ${lastUpdated.toLocaleTimeString()}` : 'Loading...'}
-          </div>
-        </div>
       </div>
 
-      <div className="bg-white rounded-lg shadow-sm border border-gray-400 p-4">
-        <h3 className="text-sm font-semibold text-gray-800 mb-3">Quick Actions</h3>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-          <button className="bg-blue-600 hover:bg-blue-700 text-white px-3 py-2 rounded text-xs font-medium transition-colors flex items-center gap-1">
-            <i className="fas fa-chart-bar text-xs"></i>
-            View Reports
-          </button>
-          <button className="bg-teal-600 hover:bg-teal-700 text-white px-3 py-2 rounded text-xs font-medium transition-colors flex items-center gap-1">
-            <i className="fas fa-user-tie text-xs"></i>
-            Manage Staff
-          </button>
-          <button className="bg-orange-600 hover:bg-orange-700 text-white px-3 py-2 rounded text-xs font-medium transition-colors flex items-center gap-1">
-            <i className="fas fa-archive text-xs"></i>
-            Manage Lockers
-          </button>
-          <button className="bg-green-600 hover:bg-green-700 text-white px-3 py-2 rounded text-xs font-medium transition-colors flex items-center gap-1">
-            <i className="fas fa-book text-xs"></i>
-            Book Management
-          </button>
-          <button className="bg-red-600 hover:bg-red-700 text-white px-3 py-2 rounded text-xs font-medium transition-colors flex items-center gap-1">
-            <i className="fas fa-exclamation-triangle text-xs"></i>
-            Handle Overdues
-          </button>
+      <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-3">
+        <h3 className="text-sm font-semibold text-gray-800 mb-2">Quick Actions</h3>
+        <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-2">
+          <Link
+            href="/reports"
+            className="aspect-square flex flex-col items-center justify-center p-2 border border-gray-200 rounded-md hover:bg-gray-50"
+          >
+            <i className="fas fa-chart-bar text-blue-600 text-xl mb-1"></i>
+            <p className="text-xs font-medium text-gray-700 text-center leading-tight">View Reports</p>
+          </Link>
+          <Link
+            href="/users/register"
+            className="aspect-square flex flex-col items-center justify-center p-2 border border-gray-200 rounded-md hover:bg-gray-50"
+          >
+            <i className="fas fa-user-tie text-teal-600 text-xl mb-1"></i>
+            <p className="text-xs font-medium text-gray-700 text-center leading-tight">Manage Staff</p>
+          </Link>
+          <Link
+            href="/lockers"
+            className="aspect-square flex flex-col items-center justify-center p-2 border border-gray-200 rounded-md hover:bg-gray-50"
+          >
+            <i className="fas fa-lock text-orange-600 text-xl mb-1"></i>
+            <p className="text-xs font-medium text-gray-700 text-center leading-tight">Manage Lockers</p>
+          </Link>
+          <Link
+            href="/books"
+            className="aspect-square flex flex-col items-center justify-center p-2 border border-gray-200 rounded-md hover:bg-gray-50"
+          >
+            <i className="fas fa-book text-green-600 text-xl mb-1"></i>
+            <p className="text-xs font-medium text-gray-700 text-center leading-tight">Book Management</p>
+          </Link>
+          <Link
+            href="/overdue"
+            className="aspect-square flex flex-col items-center justify-center p-2 border border-gray-200 rounded-md hover:bg-gray-50"
+          >
+            <i className="fas fa-exclamation-triangle text-red-600 text-xl mb-1"></i>
+            <p className="text-xs font-medium text-gray-700 text-center leading-tight">Handle Overdues</p>
+          </Link>
         </div>
       </div>
 

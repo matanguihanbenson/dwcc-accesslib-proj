@@ -35,7 +35,6 @@ export function withAuth(
 
       return await handler(req, session, context)
     } catch (error) {
-      console.error('Auth middleware error:', error)
       if (error instanceof AppError) {
         return createErrorResponse(error.message, error.statusCode, error.code)
       }
@@ -114,7 +113,6 @@ export function createErrorResponse(
 }
 
 export function handleApiError(error: any): NextResponse {
-  console.error('API Error:', error)
   
   if (error instanceof AppError) {
     return createErrorResponse(error.message, error.statusCode, error.code)
@@ -198,7 +196,6 @@ export async function getCurrentUser(req: NextRequest) {
       user: userAccount.user
     }
   } catch (error) {
-    console.error('Error getting current user:', error)
     return null
   }
 }
@@ -310,7 +307,6 @@ export function withCachedAuth(
 
       return await handler(req, session)
     } catch (error) {
-      console.error('API Error:', error)
       return NextResponse.json(
         { error: 'Internal server error' },
         { status: 500 }
@@ -413,13 +409,11 @@ export function withPerformanceMonitoring<T extends any[], R>(
       
       // Log slow operations
       if (duration > 1000) {
-        console.warn(`Slow operation detected: ${operationName} took ${duration}ms`)
       }
       
       return result
     } catch (error) {
       const duration = Date.now() - startTime
-      console.error(`Operation failed: ${operationName} took ${duration}ms`, error)
       throw error
     }
   }

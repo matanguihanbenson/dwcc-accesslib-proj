@@ -268,9 +268,17 @@ export function validateCreateBook(data: any): ValidationResult {
     errors.push('Title must be less than 150 characters')
   }
   
-  if (!data.book_author) {
+  // Accept primary author from any of: book_author, authors[0].name, contributors[0].name
+  const firstAuthorName = (
+    (typeof data.book_author === 'string' && data.book_author.trim()) ||
+    (Array.isArray(data.authors) && data.authors.find((a: any) => a?.name?.trim())?.name) ||
+    (Array.isArray(data.contributors) && data.contributors.find((c: any) => c?.name?.trim())?.name) ||
+    ''
+  ) as string
+
+  if (!firstAuthorName) {
     errors.push('Author is required')
-  } else if (data.book_author.length > 100) {
+  } else if (firstAuthorName.length > 100) {
     errors.push('Author must be less than 100 characters')
   }
   

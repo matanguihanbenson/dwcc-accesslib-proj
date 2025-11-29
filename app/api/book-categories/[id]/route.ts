@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
+import { Prisma } from '@prisma/client'
 import { UserRole } from '@/types'
 import { createSuccessResponse, createErrorResponse } from '@/lib/api-utils'
 import { prisma } from '@/lib/prisma'
@@ -11,7 +12,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   try {
     const session = await getServerSession(authOptions)
     if (!session) return createErrorResponse('Unauthorized', 401, 'UNAUTHORIZED')
-    if (!hasPermission(session.user.role as UserRole, [UserRole.SUPER_ADMIN, UserRole.ADMIN])) {
+    if (!hasPermission(session.user.role as UserRole, [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.STAFF])) {
       return createErrorResponse('Forbidden', 403, 'FORBIDDEN')
     }
 
@@ -22,7 +23,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     const category = await prisma.bookCategory.findUnique({ where: { category_id: id } })
     if (!category) return NextResponse.json({ error: 'Category not found' }, { status: 404 })
 
-    const recentBooks = await prisma.book.findMany({
+    const recent = await prisma.book.findMany({
       where: { category_id: id },
       orderBy: { created_at: 'desc' },
       take: 10,
@@ -32,12 +33,20 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
         status: true,
         created_at: true,
         authors: {
-          select: { name: true },
+          select: { name: true, display_order: true },
           orderBy: { display_order: 'asc' },
           take: 1
         }
       }
     })
+
+    const recentBooks = recent.map((b) => ({
+      book_id: b.book_id,
+      title: b.title,
+      book_author: (b as any).authors?.[0]?.name || 'Unknown',
+      status: b.status,
+      created_at: b.created_at,
+    }))
 
     return createSuccessResponse({ category, recentBooks })
   } catch (error) {
@@ -50,7 +59,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
   try {
     const session = await getServerSession(authOptions)
     if (!session) return createErrorResponse('Unauthorized', 401, 'UNAUTHORIZED')
-    if (!hasPermission(session.user.role as UserRole, [UserRole.SUPER_ADMIN, UserRole.ADMIN])) {
+    if (!hasPermission(session.user.role as UserRole, [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.STAFF])) {
       return createErrorResponse('Forbidden', 403, 'FORBIDDEN')
     }
 
@@ -74,7 +83,10 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
       }
     } catch {}
     return createSuccessResponse(updated)
-  } catch (error) {
+  } catch (error: any) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+      return createErrorResponse('Category name already exists', 409, 'UNIQUE_CONSTRAINT')
+    }
     console.error('PUT /api/book-categories/[id] error:', error)
     return createErrorResponse('Internal server error', 500, 'SERVER_ERROR')
   }
@@ -84,7 +96,7 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
   try {
     const session = await getServerSession(authOptions)
     if (!session) return createErrorResponse('Unauthorized', 401, 'UNAUTHORIZED')
-    if (!hasPermission(session.user.role as UserRole, [UserRole.SUPER_ADMIN, UserRole.ADMIN])) {
+    if (!hasPermission(session.user.role as UserRole, [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.STAFF])) {
       return createErrorResponse('Forbidden', 403, 'FORBIDDEN')
     }
 
@@ -104,7 +116,10 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
       }
     } catch {}
     return createSuccessResponse({ deleted: true })
-  } catch (error) {
+  } catch (error: any) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2003') {
+      return createErrorResponse('Cannot delete category with existing books', 409, 'FOREIGN_KEY_CONSTRAINT')
+    }
     console.error('DELETE /api/book-categories/[id] error:', error)
     return createErrorResponse('Internal server error', 500, 'SERVER_ERROR')
   }

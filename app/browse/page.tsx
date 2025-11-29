@@ -3,13 +3,26 @@
 import React, { useState, useEffect, Suspense } from 'react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
+import { PublicHeader } from '@/components/layout/PublicHeader'
 
 interface Book {
   book_id: number
   title: string
+  subtitle?: string
   book_author: string
+  authors: string[]
   category: string
+  section?: string
   status: string
+  isbn?: string
+  publisher?: string
+  year_published?: number
+  copies_available: number
+  copies_total: number
+  description?: string
+  summary?: string
+  material_type: string
+  location?: string
 }
 
 interface BooksResponse {
@@ -64,10 +77,8 @@ function BrowseContent() {
         setTotalCount(data.pagination.totalCount)
         setTotalPages(data.pagination.totalPages)
       } else {
-        console.error('Failed to fetch books:', response.status)
       }
     } catch (error) {
-      console.error('Error fetching books:', error)
     } finally {
       setLoading(false)
     }
@@ -84,44 +95,13 @@ function BrowseContent() {
     setCurrentPage(1)
   }
 
-  const handleBookClick = (book: Book) => {
-    setSelectedBook(book)
-    setShowBookModal(true)
-  }
-
-  const closeModal = () => {
-    setShowBookModal(false)
-    setSelectedBook(null)
+  const handleBookClick = (bookId: number) => {
+    window.location.href = `/books/${bookId}`
   }
 
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* Header */}
-      <header className="bg-white shadow-sm border-b">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-16">
-            {/* Left side - Title and Home link */}
-            <div className="flex items-center space-x-8">
-              <Link href="/" className="text-2xl font-bold text-gray-900 hover:text-green-600 transition-colors">
-                DWCC AccessLib
-              </Link>
-              <span className="text-gray-500">|</span>
-              <span className="text-gray-700 font-medium">Browse Books</span>
-            </div>
-            
-            {/* Right side - Login Button */}
-            <div>
-              <Link
-                href="/login"
-                className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-md text-sm font-medium transition-colors inline-flex items-center"
-              >
-                <i className="fas fa-sign-in-alt mr-2"></i>
-                Staff Login
-              </Link>
-            </div>
-          </div>
-        </div>
-      </header>
+      <PublicHeader showSubtitle={true} subtitle="Browse Books" />
 
       {/* Search Section */}
       <div className="bg-white border-b">
@@ -213,20 +193,20 @@ function BrowseContent() {
 
           {/* Loading State */}
           {loading ? (
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
-              {Array.from({ length: 10 }).map((_, i) => (
-                <div key={i} className="bg-white rounded-lg shadow-sm p-3 animate-pulse">
-                  <div className="h-24 bg-gray-200 rounded mb-3"></div>
-                  <div className="h-3 bg-gray-200 rounded mb-2"></div>
-                  <div className="h-3 bg-gray-200 rounded mb-2"></div>
-                  <div className="h-3 bg-gray-200 rounded w-2/3"></div>
+            <div className="space-y-4">
+              {Array.from({ length: 5 }).map((_, i) => (
+                <div key={i} className="bg-white rounded-lg shadow-sm p-6 animate-pulse">
+                  <div className="h-6 bg-gray-200 rounded mb-3 w-3/4"></div>
+                  <div className="h-4 bg-gray-200 rounded mb-2 w-1/4"></div>
+                  <div className="h-4 bg-gray-200 rounded mb-2 w-full"></div>
+                  <div className="h-4 bg-gray-200 rounded w-2/3"></div>
                 </div>
               ))}
             </div>
           ) : books.length === 0 ? (
-            <div className="text-center py-8">
-              <i className="fas fa-book-open text-3xl text-gray-300 mb-3"></i>
-              <h3 className="text-lg font-medium text-gray-900 mb-2">
+            <div className="text-center py-12">
+              <i className="fas fa-book-open text-5xl text-gray-300 mb-4"></i>
+              <h3 className="text-xl font-medium text-gray-900 mb-2">
                 No books found
               </h3>
               <p className="text-gray-600">
@@ -237,36 +217,64 @@ function BrowseContent() {
             </div>
           ) : (
             <>
-              {/* Books Grid */}
-              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+              {/* Books List */}
+              <div className="space-y-3">
                 {books.map((book) => (
                   <div
                     key={book.book_id}
-                    onClick={() => handleBookClick(book)}
-                    className="bg-white rounded-lg shadow-sm hover:shadow-md transition-all duration-200 cursor-pointer transform hover:-translate-y-1"
+                    onClick={() => handleBookClick(book.book_id)}
+                    className="bg-white rounded-lg shadow-sm hover:shadow-md transition-all duration-200 cursor-pointer p-4 border border-gray-100"
                   >
-                    <div className="p-3">
-                      {/* Book Icon */}
-                      <div className="h-24 bg-gradient-to-br from-green-400 to-green-600 rounded-lg flex items-center justify-center mb-3">
-                        <i className="fas fa-book text-white text-2xl"></i>
-                      </div>
-                      
-                      {/* Book Details */}
-                      <h3 className="text-sm font-semibold text-gray-900 mb-1 line-clamp-2 h-8">
-                        {book.title}
-                      </h3>
-                      <p className="text-xs text-gray-600 mb-2">
-                        by {book.book_author}
+                    {/* Title and Subtitle */}
+                    <h3 className="text-lg font-medium text-blue-600 hover:text-blue-800 hover:underline mb-1 line-clamp-1">
+                      {book.title}
+                      {book.subtitle && <span className="text-gray-600"> - {book.subtitle}</span>}
+                    </h3>
+                    
+                    {/* URL-style breadcrumb */}
+                    <div className="flex items-center text-xs text-green-700 mb-2">
+                      <span>DWCC Library › {book.category}</span>
+                      {book.section && <span> › {book.section}</span>}
+                    </div>
+                    
+                    {/* Summary/Description */}
+                    {(book.summary || book.description) && (
+                      <p className="text-sm text-gray-700 mb-2 line-clamp-2">
+                        {book.summary || book.description}
                       </p>
-                      <div className="flex items-center justify-between">
-                        <span className="inline-flex px-2 py-1 text-xs font-medium rounded-full bg-green-100 text-green-800">
-                          {book.category}
+                    )}
+                    
+                    {/* Author and Publication Info */}
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-600 mb-2">
+                      <span>
+                        <strong>by</strong> {book.book_author}
+                      </span>
+                      {book.publisher && <span>• {book.publisher}</span>}
+                      {book.year_published && <span>• {book.year_published}</span>}
+                      {book.isbn && <span>• ISBN: {book.isbn}</span>}
+                    </div>
+                    
+                    {/* Tags and Status */}
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="inline-flex items-center px-2 py-0.5 text-xs font-medium rounded bg-green-100 text-green-800">
+                        <i className="fas fa-check-circle mr-1"></i>
+                        {book.copies_available} of {book.copies_total} available
+                      </span>
+                      <span className="inline-flex px-2 py-0.5 text-xs font-medium rounded bg-purple-100 text-purple-800">
+                        {book.material_type}
+                      </span>
+                      {book.section && (
+                        <span className="inline-flex items-center px-2 py-0.5 text-xs font-medium rounded bg-blue-100 text-blue-800">
+                          <i className="fas fa-bookmark mr-1"></i>
+                          {book.section}
                         </span>
-                        <span className="inline-flex items-center px-1.5 py-0.5 text-xs font-medium rounded-full bg-green-100 text-green-800">
-                          <i className="fas fa-check-circle mr-1"></i>
-                          Available
+                      )}
+                      {book.location && (
+                        <span className="inline-flex items-center px-2 py-0.5 text-xs font-medium rounded bg-orange-100 text-orange-800">
+                          <i className="fas fa-map-marker-alt mr-1"></i>
+                          {book.location}
                         </span>
-                      </div>
+                      )}
                     </div>
                   </div>
                 ))}
@@ -324,75 +332,6 @@ function BrowseContent() {
           )}
         </div>
       </main>
-
-      {/* Book Details Modal */}
-      {showBookModal && selectedBook && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-lg max-w-md w-full max-h-[90vh] overflow-y-auto">
-            <div className="p-6">
-              <div className="flex items-center justify-between mb-4">
-                <h2 className="text-xl font-semibold text-gray-900">
-                  Book Details
-                </h2>
-                <button
-                  onClick={closeModal}
-                  className="text-gray-400 hover:text-gray-600 transition-colors"
-                >
-                  <i className="fas fa-times text-xl"></i>
-                </button>
-              </div>
-              
-              <div className="space-y-4">
-                {/* Book Icon */}
-                <div className="h-32 bg-gradient-to-br from-green-400 to-green-600 rounded-lg flex items-center justify-center">
-                  <i className="fas fa-book text-white text-3xl"></i>
-                </div>
-                
-                <div>
-                  <h3 className="text-lg font-semibold text-gray-900 mb-2">
-                    {selectedBook?.title || 'Unknown Title'}
-                  </h3>
-                  <p className="text-gray-600 mb-2">
-                    <strong>Author:</strong> {selectedBook?.book_author || 'Unknown Author'}
-                  </p>
-                  <p className="text-gray-600 mb-2">
-                    <strong>Category:</strong> {selectedBook?.category || 'Unknown Category'}
-                  </p>
-                  <p className="text-gray-600 mb-4">
-                    <strong>Status:</strong>
-                    <span className="inline-flex items-center ml-2 px-2 py-1 text-xs font-medium rounded-full bg-green-100 text-green-800">
-                      <i className="fas fa-check-circle mr-1"></i>
-                      Available
-                    </span>
-                  </p>
-                  <p className="text-gray-600 text-sm">
-                    <strong>Book ID:</strong> {selectedBook?.book_id || 'N/A'}
-                  </p>
-                </div>
-                
-                <div className="bg-blue-50 border border-blue-200 rounded-md p-4">
-                  <div className="flex items-start">
-                    <i className="fas fa-info-circle text-blue-600 mt-1 mr-3"></i>
-                    <div className="text-sm text-blue-800">
-                      <p className="font-medium mb-1">How to borrow this book:</p>
-                      <p>Contact the library staff or visit the circulation desk to request this book for borrowing.</p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-              
-              <div className="mt-6 flex justify-end">
-                <button
-                  onClick={closeModal}
-                  className="px-4 py-2 bg-gray-300 text-gray-700 rounded-md hover:bg-gray-400 transition-colors"
-                >
-                  Close
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* Footer */}
       <footer className="bg-white border-t mt-12">

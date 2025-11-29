@@ -109,7 +109,6 @@ export default function LoginPage() {
         setLoading(false)
       }
     } catch (error) {
-      console.error('Login error:', error)
       setErrors({ general: 'An error occurred. Please try again.' })
       setLoading(false)
     }

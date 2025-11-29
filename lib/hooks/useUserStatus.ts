@@ -15,12 +15,10 @@ export function useProtectedAction() {
   const executeProtectedAction = async (action: () => Promise<void>) => {
     // Check if user is authenticated
     if (status === 'loading') {
-      console.warn('Authentication still loading, please wait...')
       return
     }
 
     if (status === 'unauthenticated' || !session) {
-      console.error('User not authenticated, redirecting to login...')
       router.push('/login')
       return
     }
@@ -28,7 +26,6 @@ export function useProtectedAction() {
     // Check if user has appropriate permissions (admin/super_admin)
     const userRole = session.user.role
     if (userRole !== 'ADMIN' && userRole !== 'SUPER_ADMIN') {
-      console.error('Insufficient permissions for this action')
       alert('You do not have permission to perform this action.')
       return
     }
@@ -37,7 +34,6 @@ export function useProtectedAction() {
       setIsLoading(true)
       await action()
     } catch (error) {
-      console.error('Error executing protected action:', error)
       alert('An error occurred while performing this action. Please try again.')
     } finally {
       setIsLoading(false)

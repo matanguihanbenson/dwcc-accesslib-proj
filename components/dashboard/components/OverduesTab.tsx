@@ -57,18 +57,25 @@ function OverduesTab({ overdueData }: OverduesTabProps): React.ReactElement {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="bg-gray-50 p-4 rounded-lg border border-gray-200">
-          <h4 className="text-sm font-semibold text-gray-800 mb-2">Overdue Statistics</h4>
-          <div className="space-y-2">
-            <p className="text-gray-600">
-              <span className="font-medium">Total Fines:</span> ₱{overdueData.totalFines.toLocaleString()}
-            </p>
-            <p className="text-gray-600">
-              <span className="font-medium">Oldest Overdue:</span> {overdueData.oldestOverdue}
-            </p>
-            <p className="text-gray-600">
-              <span className="font-medium">Average Days Overdue:</span> {overdueData.averageOverdueDays} days
-            </p>
+        <div className="bg-white p-5 rounded-lg border border-gray-200 shadow-sm">
+          <h4 className="text-base font-semibold text-gray-800 mb-4">Overdue Statistics</h4>
+          <div className="space-y-3">
+            <div className="flex items-center justify-between py-2 border-b border-gray-100">
+              <span className="text-sm text-gray-600">Total Fines</span>
+              <span className="text-sm font-semibold text-gray-900">₱{overdueData.totalFines.toLocaleString()}</span>
+            </div>
+            <div className="flex items-center justify-between py-2 border-b border-gray-100">
+              <span className="text-sm text-gray-600">Oldest Overdue</span>
+              <span className="text-sm font-semibold text-gray-900">
+                {overdueData.oldestOverdue === 'None' || overdueData.oldestOverdue === 'N/A' || overdueData.oldestOverdue === 'Loading...'
+                  ? '—' 
+                  : overdueData.oldestOverdue}
+              </span>
+            </div>
+            <div className="flex items-center justify-between py-2">
+              <span className="text-sm text-gray-600">Average Days Overdue</span>
+              <span className="text-sm font-semibold text-gray-900">{overdueData.averageOverdueDays} days</span>
+            </div>
           </div>
         </div>
 

@@ -3,6 +3,7 @@ import { getToken } from 'next-auth/jwt'
 import { UserRole } from '@/types'
 // Import config only on the server. Do not import this file client-side.
 import config from './config'
+import { NAVIGATION_ITEMS } from '@/lib/constants'
 
 export interface RoutePermission {
   path: string
@@ -10,28 +11,38 @@ export interface RoutePermission {
   exact?: boolean
 }
 
-const protectedRoutes: RoutePermission[] = [
-  { path: '/dashboard', roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.STAFF, UserRole.USER] },
-  { path: '/admin-accounts', roles: [UserRole.SUPER_ADMIN] },
-  { path: '/staff-accounts', roles: [UserRole.ADMIN] },
-  { path: '/library-users', roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN] },
-  { path: '/users', roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN] },
-  { path: '/books/add', roles: [UserRole.ADMIN, UserRole.STAFF] },
-  { path: '/books/return', roles: [UserRole.ADMIN, UserRole.STAFF] },
-  { path: '/books', roles: [UserRole.ADMIN, UserRole.STAFF] },
-  { path: '/books/categories', roles: [UserRole.ADMIN] },
-  { path: '/books/sections', roles: [UserRole.ADMIN] },
-  { path: '/lockers', roles: [UserRole.ADMIN, UserRole.STAFF] },
-  { path: '/entry-monitoring', roles: [UserRole.ADMIN, UserRole.STAFF] },
-  { path: '/overdue', roles: [UserRole.ADMIN, UserRole.STAFF] },
-  { path: '/user-penalties', roles: [UserRole.ADMIN, UserRole.STAFF] },
-  { path: '/reports', roles: [UserRole.ADMIN] },
-  { path: '/activity-logs', roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.STAFF] },
-  { path: '/profile', roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.STAFF, UserRole.USER] },
-  { path: '/browse', roles: [UserRole.USER], exact: true },
-]
+// Build protected routes from navigation items to centralize role checks
+const buildProtectedRoutes = (): RoutePermission[] => {
+  const routes: RoutePermission[] = []
 
-const publicRoutes = ['/login', '/api/auth', '/']
+  // Include dashboard explicitly for all roles, including USER
+  routes.push({ path: '/dashboard', roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.STAFF, UserRole.USER] })
+
+  // Flatten navigation items
+  NAVIGATION_ITEMS.forEach(item => {
+    if (item.href && item.roles && item.href !== '/browse') {
+      routes.push({ path: item.href, roles: item.roles as UserRole[] })
+    }
+    if (item.children) {
+      item.children.forEach(child => {
+        if (child.href && child.roles) {
+          routes.push({ path: child.href, roles: child.roles as UserRole[] })
+        }
+      })
+    }
+  })
+
+  // Fine-grained protections not in navigation
+  routes.push({ path: '/books', roles: [UserRole.ADMIN, UserRole.STAFF], exact: true }) // only /books list page
+  // Protect book edit pages explicitly
+  routes.push({ path: '/books/', roles: [UserRole.ADMIN, UserRole.STAFF] }) // will be filtered by detail regex below
+
+  return routes
+}
+
+const protectedRoutes: RoutePermission[] = buildProtectedRoutes()
+
+const publicRoutes = ['/login', '/api/auth', '/', '/browse', '/search', '/about', '/contact']
 
 export async function authMiddleware(request: NextRequest) {
   const { pathname } = request.nextUrl
@@ -53,8 +64,13 @@ export async function authMiddleware(request: NextRequest) {
     return NextResponse.next()
   }
   
-  // Only treat exact public routes as public. Note: middleware doesn't run for /api anyway due to matcher.
-  if (pathname === '/' || pathname === '/login') {
+  // Allow public routes - no authentication required
+  if (publicRoutes.some(route => pathname === route || pathname.startsWith(route + '/'))) {
+    return NextResponse.next()
+  }
+
+  // Allow public access to book detail pages (e.g., /books/123)
+  if (pathname.match(/^\/books\/\d+$/)) {
     return NextResponse.next()
   }
 
@@ -82,12 +98,6 @@ export async function authMiddleware(request: NextRequest) {
       if (pathname === '/dashboard') {
         return NextResponse.next()
       }
-      const dashboardUrl = new URL('/dashboard', request.url)
-      return NextResponse.redirect(dashboardUrl)
-    }
-
-    if (pathname === '/' && token) {
-      // Authenticated user on home page - redirect to dashboard
       const dashboardUrl = new URL('/dashboard', request.url)
       return NextResponse.redirect(dashboardUrl)
     }
