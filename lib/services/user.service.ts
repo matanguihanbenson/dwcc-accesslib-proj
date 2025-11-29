@@ -41,10 +41,17 @@ export class UserService extends BaseService {
         throw new DuplicateError('RFID code already exists')
       }
 
+      // Construct full_name from parts if not provided
+      const full_name = data.full_name || [data.first_name, data.middle_name, data.last_name]
+        .filter(part => part && part.trim())
+        .join(' ')
+
       const user = await this.create<LibraryUser>(prisma.user, {
         ...data,
         account_id: data.account_id || generateAccountId(data.user_type),
+        full_name,
         // Normalize optional empty strings to null to satisfy DB constraints
+        middle_name: data.middle_name ? data.middle_name : null,
         department_id: data.department_id ? data.department_id : null,
         program_id: data.program_id ? data.program_id : null,
         year_level: data.year_level ? data.year_level : null,
@@ -58,7 +65,7 @@ export class UserService extends BaseService {
         createdBy,
         createdByRole,
         'CREATE_USER',
-        `Created library user: ${user.full_name} (${user.account_id})`
+        `Created library user: ${full_name} (${user.account_id})`
       )
 
       return this.handleSuccess(user, 'User created successfully')
@@ -189,6 +196,9 @@ export class UserService extends BaseService {
     
     if (filters.query) {
       where.OR = [
+        { first_name: { contains: filters.query, mode: 'insensitive' } },
+        { last_name: { contains: filters.query, mode: 'insensitive' } },
+        { middle_name: { contains: filters.query, mode: 'insensitive' } },
         { full_name: { contains: filters.query, mode: 'insensitive' } },
         { account_id: { contains: filters.query, mode: 'insensitive' } },
         { email: { contains: filters.query, mode: 'insensitive' } },

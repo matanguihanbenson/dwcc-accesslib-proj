@@ -197,6 +197,12 @@ export const NAVIGATION_ITEMS: NavigationItem[] = [
     roles: [UserRole.SUPER_ADMIN]
   },
   {
+    name: 'Offices',
+    href: '/offices',
+    icon: 'fa-briefcase',
+    roles: [UserRole.SUPER_ADMIN]
+  },
+  {
     name: 'Reports',
     href: '/reports',
     icon: 'fa-chart-bar',

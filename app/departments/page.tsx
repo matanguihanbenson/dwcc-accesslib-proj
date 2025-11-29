@@ -13,6 +13,7 @@ import { Pagination, PaginationControls } from '@/components/ui/pagination'
 import { useApiSWR } from '@/lib/hooks/useApi'
 import { UserRole } from '@/types'
 import { formatDate } from '@/lib/utils'
+import { notify } from '@/lib/notification'
 
 interface Department {
   department_id: number
@@ -101,6 +102,40 @@ export default function DepartmentsPage() {
   const handleItemsPerPageChange = (newItemsPerPage: number) => {
     setItemsPerPage(newItemsPerPage)
     setCurrentPage(1)
+  }
+
+  const handleToggleStatus = async (departmentId: number, currentStatus: boolean, departmentName: string) => {
+    const action = currentStatus ? 'deactivate' : 'activate'
+    const confirmed = window.confirm(`Are you sure you want to ${action} this department?`)
+    
+    if (!confirmed) return
+
+    try {
+      const response = await fetch(`/api/departments/${departmentId}`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include',
+        body: JSON.stringify({
+          is_active: !currentStatus
+        }),
+      })
+
+      if (response.ok) {
+        await notify.success(
+          'Success', 
+          `Department "${departmentName}" has been ${currentStatus ? 'deactivated' : 'activated'} successfully`
+        )
+        refreshDepartments()
+      } else {
+        const errorData = await response.json()
+        await notify.error('Error', errorData.error || `Failed to ${action} department`)
+      }
+    } catch (error) {
+      console.error(`Error ${action}ing department:`, error)
+      await notify.error('Error', `Network error occurred while ${action}ing department`)
+    }
   }
 
   if (status === 'loading') {
@@ -219,6 +254,17 @@ export default function DepartmentsPage() {
                             title="View Department"
                           >
                             <i className="fas fa-eye" />
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => handleToggleStatus(department.department_id, department.is_active, department.name)}
+                            title={department.is_active ? 'Deactivate Department' : 'Activate Department'}
+                            className={department.is_active 
+                              ? 'text-red-600 hover:text-red-700 hover:bg-red-50 border-red-600' 
+                              : 'text-green-600 hover:text-green-700 hover:bg-green-50 border-green-600'}
+                          >
+                            <i className={`fas ${department.is_active ? 'fa-times-circle' : 'fa-check-circle'}`} />
                           </Button>
                         </div>
                       </TableCell>

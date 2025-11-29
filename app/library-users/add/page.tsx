@@ -13,12 +13,15 @@ export default function AddLibraryUserPage() {
   const { data: session, status } = useSession()
   const router = useRouter()
   const [formData, setFormData] = useState({
-    full_name: '',
+    first_name: '',
+    last_name: '',
+    middle_name: '',
     account_id: '',
     user_type: 'STUDENT' as UserType,
     email: '',
     department_id: '',
     program_id: '',
+    office_id: '',
     year_level: '',
     contact_number: '',
     rfid_code: '',
@@ -28,6 +31,7 @@ export default function AddLibraryUserPage() {
   const [submitting, setSubmitting] = useState(false)
   const [departments, setDepartments] = useState<any[]>([])
   const [programs, setPrograms] = useState<any[]>([])
+  const [offices, setOffices] = useState<any[]>([])
   const [authReady, setAuthReady] = useState(false)
   const [accountIdStatus, setAccountIdStatus] = useState<'idle' | 'checking' | 'available' | 'taken'>('idle')
   const [checkingTimer, setCheckingTimer] = useState<NodeJS.Timeout | null>(null)
@@ -57,6 +61,7 @@ export default function AddLibraryUserPage() {
   useEffect(() => {
     if (authReady) {
       fetchDepartments()
+      fetchOffices()
     }
   }, [authReady])
 
@@ -75,6 +80,24 @@ export default function AddLibraryUserPage() {
       }
     } catch (error) {
       console.error('Error fetching departments:', error)
+    }
+  }
+
+  const fetchOffices = async () => {
+    try {
+      const response = await fetch('/api/offices', {
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      })
+      
+      if (response.ok) {
+        const result = await response.json()
+        setOffices(result.data || [])
+      }
+    } catch (error) {
+      console.error('Error fetching offices:', error)
     }
   }
 
@@ -181,6 +204,11 @@ export default function AddLibraryUserPage() {
       setSubmitting(true)
       notify.loading('Creating user...', 'Please wait while we save the record')
       
+      // Construct full_name from name parts
+      const full_name = [formData.first_name, formData.middle_name, formData.last_name]
+        .filter(part => part.trim())
+        .join(' ')
+
       const response = await fetch('/api/library-users', {
         method: 'POST',
         headers: {
@@ -189,8 +217,10 @@ export default function AddLibraryUserPage() {
         credentials: 'include',
         body: JSON.stringify({
           ...formData,
+          full_name,
           department_id: formData.department_id ? parseInt(formData.department_id) : null,
           program_id: formData.program_id ? parseInt(formData.program_id) : null,
+          office_id: formData.office_id ? parseInt(formData.office_id) : null,
         }),
       })
       
@@ -264,12 +294,28 @@ export default function AddLibraryUserPage() {
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <Input
-                    label="Full Name"
-                    placeholder="Enter full name"
-                    value={formData.full_name}
-                    onChange={(e) => handleInputChange('full_name', e.target.value)}
+                    label="First Name"
+                    placeholder="Enter first name"
+                    value={formData.first_name}
+                    onChange={(e) => handleInputChange('first_name', e.target.value)}
                     required
                   />
+                  <Input
+                    label="Last Name"
+                    placeholder="Enter last name"
+                    value={formData.last_name}
+                    onChange={(e) => handleInputChange('last_name', e.target.value)}
+                    required
+                  />
+                  <Input
+                    label="Middle Name (Optional)"
+                    placeholder="Enter middle name"
+                    value={formData.middle_name}
+                    onChange={(e) => handleInputChange('middle_name', e.target.value)}
+                  />
+                </div>
+                
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div className="relative">
                     <Input
                       label="Account ID"
@@ -343,7 +389,7 @@ export default function AddLibraryUserPage() {
                   />
                 </div>
 
-                {/* Department, Program, Year Level - Show based on user type */}
+                {/* Department, Office, Program, Year Level - Show based on user type */}
                 {(formData.user_type === 'STUDENT' || formData.user_type === 'EMPLOYEE' || formData.user_type === 'ALUMNI') && (
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     {/* Department - Show for STUDENT, EMPLOYEE, ALUMNI */}
@@ -364,6 +410,27 @@ export default function AddLibraryUserPage() {
                         ))}
                       </select>
                     </div>
+
+                    {/* Office - Show for EMPLOYEE only */}
+                    {formData.user_type === 'EMPLOYEE' && (
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                          Office
+                        </label>
+                        <select 
+                          className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                          value={formData.office_id}
+                          onChange={(e) => handleInputChange('office_id', e.target.value)}
+                        >
+                          <option value="">Select Office</option>
+                          {offices.map((office) => (
+                            <option key={office.office_id} value={office.office_id}>
+                              {office.name} ({office.code})
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    )}
 
                     {/* Program - Show for STUDENT, ALUMNI */}
                     {(formData.user_type === 'STUDENT' || formData.user_type === 'ALUMNI') && (

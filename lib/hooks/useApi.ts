@@ -209,8 +209,8 @@ export const apiCache = {
 // Pre-defined API endpoints for consistency
 export const API_ENDPOINTS = {
   LIBRARY_USERS: '/api/library-users',
-  STAFF_ACCOUNTS: '/api/users/by-role/STAFF',
-  ADMIN_ACCOUNTS: '/api/users/by-role/ADMIN',
+  STAFF_ACCOUNTS: '/api/staff-accounts',
+  ADMIN_ACCOUNTS: '/api/admin-accounts',
   BOOKS: '/api/books',
   BORROWING_TRANSACTIONS: '/api/borrowing-transactions',
   ENTRY_LOGS: '/api/entry-logs',

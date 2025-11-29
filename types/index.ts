@@ -107,10 +107,14 @@ export interface PaginatedResponse<T> extends ApiResponse<T[]> {
 export interface LibraryUser {
   user_id: number
   account_id: string
-  full_name: string
+  first_name: string
+  last_name: string
+  middle_name?: string
+  full_name?: string
   user_type: UserType
   course?: string
   department?: string
+  office_id?: number
   year_level?: string
   email?: string
   rfid_code?: string
@@ -416,11 +420,15 @@ export interface SystemConfig {
 }
 
 export interface CreateUserData {
-  full_name: string
+  first_name: string
+  last_name: string
+  middle_name?: string
+  full_name?: string
   account_id: string
   user_type: UserType
   department_id?: number
   program_id?: number
+  office_id?: number
   year_level?: string
   email?: string
   contact_number?: string
@@ -436,6 +444,9 @@ export interface CreateUserAccountData {
 }
 
 export interface UpdateUserData {
+  first_name?: string
+  last_name?: string
+  middle_name?: string
   full_name?: string
   course?: string
   department?: string

@@ -7,41 +7,43 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { notify } from '@/lib/notification'
 
-interface LibraryUser {
-  user_id: number
-  account_id: string
-  full_name: string
-  user_type: string
-  email?: string
-  year_level?: string
-  department_ref?: {
-    name: string
-    code: string
-  }
-  program?: {
-    name: string
-    code: string
-  }
+interface Department {
+  department_id: number
+  name: string
+  code: string
+}
+
+interface Program {
+  program_id: number
+  name: string
+  code: string
 }
 
 function AddStaffPage() {
   const { data: session, status } = useSession()
   const router = useRouter()
   
-  const [libraryUsers, setLibraryUsers] = useState<LibraryUser[]>([])
-  const [filteredUsers, setFilteredUsers] = useState<LibraryUser[]>([])
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(false)
   const [authReady, setAuthReady] = useState(false)
-  const [searchTerm, setSearchTerm] = useState('')
-  const [selectedUser, setSelectedUser] = useState<LibraryUser | null>(null)
-  const [showDropdown, setShowDropdown] = useState(false)
-  const [isSearchFocused, setIsSearchFocused] = useState(false)
+  const [firstName, setFirstName] = useState('')
+  const [lastName, setLastName] = useState('')
+  const [middleName, setMiddleName] = useState('')
+  const [email, setEmail] = useState('')
+  const [userType, setUserType] = useState('EMPLOYEE')
+  const [departmentId, setDepartmentId] = useState('')
+  const [programId, setProgramId] = useState('')
+  const [officeId, setOfficeId] = useState('')
+  const [contactNumber, setContactNumber] = useState('')
+  const [rfidCode, setRfidCode] = useState('')
+  const [purpose, setPurpose] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
-  const [role, setRole] = useState('STAFF')
   const [submitting, setSubmitting] = useState(false)
+  const [departments, setDepartments] = useState<Department[]>([])
+  const [programs, setPrograms] = useState<Program[]>([])
+  const [offices, setOffices] = useState<any[]>([])
 
   useEffect(() => {
     const checkAuth = async () => {
@@ -78,81 +80,69 @@ function AddStaffPage() {
 
   useEffect(() => {
     if (authReady) {
-      fetchLibraryUsers()
+      fetchDepartments()
+      fetchOffices()
     }
   }, [authReady])
 
-  useEffect(() => {
-    if (searchTerm.trim()) {
-      const filtered = libraryUsers.filter(user =>
-        user.account_id.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        user.full_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        user.email?.toLowerCase().includes(searchTerm.toLowerCase())
-      )
-      setFilteredUsers(filtered)
-      setShowDropdown(true)
-    } else {
-      setFilteredUsers([])
-      setShowDropdown(false)
-    }
-  }, [searchTerm, libraryUsers])
-
-  // Close dropdown when clicking outside
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      const target = event.target as Element
-      if (!target.closest('.user-search-container')) {
-        setShowDropdown(false)
-        setIsSearchFocused(false)
-      }
-    }
-
-    document.addEventListener('mousedown', handleClickOutside)
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside)
-    }
-  }, [])
-
-  const fetchLibraryUsers = async () => {
+  const fetchDepartments = async () => {
     try {
-      setLoading(true)
-      
-      const response = await fetch('/api/library-users/available-for-staff', {
+      const response = await fetch('/api/departments', {
         credentials: 'include',
-        headers: {
-          'Content-Type': 'application/json',
-        },
       })
-      
       if (response.ok) {
         const data = await response.json()
-        console.log('Fetched library users:', data)
-        setLibraryUsers(data)
-      } else {
-        console.error('Failed to fetch library users:', response.status, response.statusText)
-        try {
-          const errorData = await response.json()
-          console.error('Error details:', errorData)
-          await notify.error('Error', errorData.error || 'Failed to fetch library users')
-        } catch (parseError) {
-          const errorText = await response.text()
-          console.error('Error response text:', errorText)
-          await notify.error('Error', 'Failed to fetch library users: ' + response.statusText)
-        }
+        const departmentsList = Array.isArray(data) ? data : (data.departments || [])
+        setDepartments(departmentsList)
       }
     } catch (error) {
-      console.error('Error fetching library users:', error)
-      await notify.error('Error', 'Network error occurred')
-    } finally {
-      setLoading(false)
+      console.error('Error fetching departments:', error)
+      setDepartments([])
+    }
+  }
+
+  const fetchOffices = async () => {
+    try {
+      const response = await fetch('/api/offices', {
+        credentials: 'include',
+      })
+      if (response.ok) {
+        const data = await response.json()
+        const officesList = Array.isArray(data) ? data : (data.data || [])
+        setOffices(officesList)
+      }
+    } catch (error) {
+      console.error('Error fetching offices:', error)
+      setOffices([])
+    }
+  }
+
+  const fetchPrograms = async (deptId: string) => {
+    if (!deptId) {
+      setPrograms([])
+      return
+    }
+    try {
+      const response = await fetch(`/api/departments/${deptId}`, {
+        credentials: 'include',
+      })
+      if (response.ok) {
+        const data = await response.json()
+        // Handle different response structures
+        const programsList = data.programs || data.data?.programs || []
+        setPrograms(Array.isArray(programsList) ? programsList : [])
+      }
+    } catch (error) {
+      console.error('Error fetching programs:', error)
+      setPrograms([]) // Set empty array on error
     }
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
 
-    if (!selectedUser) {
-      await notify.error('Error', 'Please select a user')
+    if (!firstName.trim() || !lastName.trim()) {
+      await notify.error('Error', 'First name and last name are required')
       return
     }
 
@@ -170,16 +160,28 @@ function AddStaffPage() {
     notify.loading('Creating staff account...')
 
     try {
-      const response = await fetch('/api/users/promote-to-staff', {
+      // Construct full_name from name parts
+      const full_name = [firstName, middleName, lastName]
+        .filter(part => part.trim())
+        .join(' ')
+      
+      const response = await fetch('/api/staff-accounts', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
         credentials: 'include',
         body: JSON.stringify({
-          userId: selectedUser.user_id,
+          full_name,
+          email: email || null,
+          user_type: userType,
           password: password,
-          role: role
+          department_id: departmentId ? parseInt(departmentId) : null,
+          program_id: programId ? parseInt(programId) : null,
+          office_id: officeId ? parseInt(officeId) : null,
+          contact_number: contactNumber || null,
+          rfid_code: rfidCode || null,
+          purpose: purpose || null
         })
       })
 
@@ -190,6 +192,7 @@ function AddStaffPage() {
           // Import dynamically to avoid SSR issues
           const { mutate } = await import('swr')
           await mutate('/api/users/by-role/STAFF')
+          await mutate('/api/staff-accounts')
           await mutate('/api/staff/users')
           await mutate('/api/users')
         }
@@ -257,136 +260,195 @@ function AddStaffPage() {
           </CardHeader>
           <CardContent>
             <form onSubmit={handleSubmit} className="space-y-4">
-              {/* User Selection */}
-              <div className="user-search-container relative">
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Select Library User
-                </label>
-                
-                {/* Selected User Display */}
-                {selectedUser && (
-                  <div className="mb-3 p-3 bg-blue-50 border border-blue-200 rounded-md">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <div className="font-medium text-gray-900">{selectedUser.full_name}</div>
-                        <div className="text-sm text-gray-600">ID: {selectedUser.account_id}</div>
-                        {selectedUser.email && (
-                          <div className="text-sm text-gray-600">{selectedUser.email}</div>
-                        )}
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSelectedUser(null)
-                          setSearchTerm('')
-                        }}
-                        className="text-blue-600 hover:text-blue-800 text-sm font-medium"
-                      >
-                        Change
-                      </button>
-                    </div>
-                  </div>
-                )}
-                
-                {/* Search Input */}
-                <div className="relative">
-                  <div className="relative">
-                    <input
-                      type="text"
-                      placeholder={selectedUser ? 'Search to change user...' : 'Search by account ID, name, or email...'}
-                      className="w-full px-3 py-2 pr-10 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                      value={searchTerm}
-                      onChange={(e) => setSearchTerm(e.target.value)}
-                      onFocus={() => {
-                        setIsSearchFocused(true)
-                        if (searchTerm.trim()) {
-                          setShowDropdown(true)
-                        }
-                      }}
-                      disabled={loading}
-                    />
-                    {loading ? (
-                      <div className="absolute inset-y-0 right-0 pr-3 flex items-center">
-                        <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600"></div>
-                      </div>
-                    ) : (
-                      searchTerm && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSearchTerm('')
-                            setShowDropdown(false)
-                          }}
-                          className="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600"
-                        >
-                          <i className="fas fa-times"></i>
-                        </button>
-                      )
-                    )}
-                  </div>
+              {/* Name Fields */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    First Name *
+                  </label>
+                  <input
+                    type="text"
+                    value={firstName}
+                    onChange={(e) => setFirstName(e.target.value)}
+                    placeholder="Enter first name"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    required
+                    disabled={submitting}
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Last Name *
+                  </label>
+                  <input
+                    type="text"
+                    value={lastName}
+                    onChange={(e) => setLastName(e.target.value)}
+                    placeholder="Enter last name"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    required
+                    disabled={submitting}
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Middle Name (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    value={middleName}
+                    onChange={(e) => setMiddleName(e.target.value)}
+                    placeholder="Enter middle name"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    disabled={submitting}
+                  />
+                </div>
+              </div>
 
-                  {/* Dropdown */}
-                  {showDropdown && searchTerm.trim() && (
-                    <div className="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-md shadow-lg max-h-60 overflow-y-auto">
-                      {filteredUsers.length === 0 ? (
-                        <div className="p-3 text-center text-gray-500 text-sm">
-                          No users found matching "{searchTerm}"
-                        </div>
-                      ) : (
-                        <div className="divide-y divide-gray-100">
-                          {filteredUsers.map((user) => (
-                            <div
-                              key={user.user_id}
-                              className="p-3 cursor-pointer hover:bg-gray-50 transition-colors duration-150"
-                              onClick={() => {
-                                setSelectedUser(user)
-                                setSearchTerm('')
-                                setShowDropdown(false)
-                                setIsSearchFocused(false)
-                              }}
-                            >
-                              <div className="flex items-start">
-                                <div className="flex-shrink-0 h-8 w-8">
-                                  <div className="h-8 w-8 rounded-full bg-blue-100 flex items-center justify-center">
-                                    <span className="text-xs font-medium text-blue-600">
-                                      {user.full_name.charAt(0).toUpperCase()}
-                                    </span>
-                                  </div>
-                                </div>
-                                <div className="ml-3 flex-1 min-w-0">
-                                  <div className="font-medium text-gray-900 truncate">{user.full_name}</div>
-                                  <div className="text-sm text-gray-600">ID: {user.account_id}</div>
-                                  {user.email && (
-                                    <div className="text-sm text-gray-500 truncate">{user.email}</div>
-                                  )}
-                                  <div className="text-xs text-gray-400 mt-1">
-                                    {user.user_type}
-                                    {user.program && ` • ${user.program.name}`}
-                                    {user.department_ref && ` • ${user.department_ref.name}`}
-                                    {user.year_level && ` • ${user.year_level}`}
-                                  </div>
-                                </div>
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  )}
+              {/* Email */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Email (Optional)
+                </label>
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="Enter email address"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  disabled={submitting}
+                />
+              </div>
+
+              {/* User Type */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  User Type
+                </label>
+                <select
+                  value={userType}
+                  onChange={(e) => setUserType(e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  disabled={submitting}
+                >
+                  <option value="EMPLOYEE">Employee</option>
+                  <option value="STUDENT">Student</option>
+                  <option value="ALUMNI">Alumni</option>
+                  <option value="GUEST">Guest</option>
+                </select>
+              </div>
+
+              {/* Department and Office */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Department (Optional)
+                  </label>
+                  <select
+                    value={departmentId}
+                    onChange={(e) => {
+                      setDepartmentId(e.target.value)
+                      setProgramId('')
+                      fetchPrograms(e.target.value)
+                    }}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    disabled={submitting}
+                  >
+                    <option value="">Select Department</option>
+                    {departments.map((dept) => (
+                      <option key={dept.department_id} value={dept.department_id}>
+                        {dept.name}
+                      </option>
+                    ))}
+                  </select>
                 </div>
 
-                {/* Show total available users */}
-                {!loading && libraryUsers.length > 0 && !searchTerm && !selectedUser && (
-                  <div className="mt-2 text-sm text-gray-500">
-                    {libraryUsers.length} library users available for staff promotion
+                {/* Office - Only show for EMPLOYEE */}
+                {userType === 'EMPLOYEE' && (
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Office (Optional)
+                    </label>
+                    <select
+                      value={officeId}
+                      onChange={(e) => setOfficeId(e.target.value)}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                      disabled={submitting}
+                    >
+                      <option value="">Select Office</option>
+                      {offices.map((office) => (
+                        <option key={office.office_id} value={office.office_id}>
+                          {office.name} ({office.code})
+                        </option>
+                      ))}
+                    </select>
                   </div>
                 )}
-                
-                {!loading && libraryUsers.length === 0 && (
-                  <div className="mt-2 text-sm text-gray-500">
-                    No library users available for staff promotion
-                  </div>
-                )}
+              </div>
+
+              {/* Program (Optional) */}
+              {departmentId && programs.length > 0 && (
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Program (Optional)
+                  </label>
+                  <select
+                    value={programId}
+                    onChange={(e) => setProgramId(e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    disabled={submitting}
+                  >
+                    <option value="">Select Program</option>
+                    {programs.map((prog) => (
+                      <option key={prog.program_id} value={prog.program_id}>
+                        {prog.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
+              {/* Contact Number, RFID, Purpose */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Contact Number (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    value={contactNumber}
+                    onChange={(e) => setContactNumber(e.target.value)}
+                    placeholder="Enter contact number"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    disabled={submitting}
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    RFID Code (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    value={rfidCode}
+                    onChange={(e) => setRfidCode(e.target.value)}
+                    placeholder="Enter RFID code"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    disabled={submitting}
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Purpose (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    value={purpose}
+                    onChange={(e) => setPurpose(e.target.value)}
+                    placeholder="Enter purpose"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    disabled={submitting}
+                  />
+                </div>
               </div>
 
               {/* Role Display */}
@@ -463,7 +525,7 @@ function AddStaffPage() {
                 >
                   Cancel
                 </Button>
-                <Button type="submit" disabled={submitting || !selectedUser}>
+                <Button type="submit" disabled={submitting}>
                   {submitting ? 'Creating...' : 'Create Staff Account'}
                 </Button>
               </div>

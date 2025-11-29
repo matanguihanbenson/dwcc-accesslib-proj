@@ -40,7 +40,6 @@ function AdminAccounts() {
   const [itemsPerPage, setItemsPerPage] = useState(10)
   const [selectedUser, setSelectedUser] = useState<User | null>(null)
   const [showUserModal, setShowUserModal] = useState(false)
-  const [showAddModal, setShowAddModal] = useState(false)
   const [showPasswordResetModal, setShowPasswordResetModal] = useState(false)
   const [passwordResetUser, setPasswordResetUser] = useState<{id: number, name: string} | null>(null)
 
@@ -263,14 +262,6 @@ function AdminAccounts() {
     setShowUserModal(false)
   }
 
-  const handleAddAdmin = () => {
-    setShowAddModal(true)
-  }
-
-  const handleCloseAddModal = () => {
-    setShowAddModal(false)
-  }
-
   if (!authReady) {
     return (
       <div className="px-6 py-4">
@@ -293,12 +284,12 @@ function AdminAccounts() {
             <h1 className="text-xl font-semibold text-gray-800">
               Library Admin
             </h1>
-            <button
-              onClick={handleAddAdmin}
+            <Link
+              href="/users/register-admin"
               className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md text-sm font-medium transition-colors"
             >
               Add New Admin
-            </button>
+            </Link>
           </div>
         </div>
       </div>
@@ -628,44 +619,6 @@ function AdminAccounts() {
               >
                 Close
               </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Add Admin Modal */}
-      {showAddModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4">
-            <div className="flex justify-between items-center mb-4">
-              <h3 className="text-lg font-semibold text-gray-900">Add New Library Admin</h3>
-              <button
-                onClick={handleCloseAddModal}
-                className="text-gray-400 hover:text-gray-600"
-              >
-                <i className="fas fa-times"></i>
-              </button>
-            </div>
-            
-            <div className="text-center py-8">
-              <i className="fas fa-user-plus text-4xl text-gray-400 mb-4"></i>
-              <p className="text-gray-600 mb-4">
-                To add a new library admin, first create a user account, then promote them to admin role.
-              </p>
-              <div className="space-y-2">
-                <Link
-                  href="/users/register-admin"
-                  className="block w-full bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md text-sm font-medium transition-colors"
-                >
-                  Create New Admin
-                </Link>
-                <button
-                  onClick={handleCloseAddModal}
-                  className="block w-full bg-gray-100 hover:bg-gray-200 text-gray-700 px-4 py-2 rounded-md text-sm font-medium transition-colors"
-                >
-                  Cancel
-                </button>
-              </div>
             </div>
           </div>
         </div>

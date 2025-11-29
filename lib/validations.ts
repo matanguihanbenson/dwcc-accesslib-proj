@@ -210,8 +210,31 @@ export function validatePastDate(date: string | Date): string | null {
 export function validateCreateUser(data: any): ValidationResult {
   const errors: string[] = []
   
-  const nameError = validateName(data.full_name)
-  if (nameError) errors.push(nameError)
+  // Support both old (full_name) and new (first_name, last_name) formats
+  if (data.full_name) {
+    const nameError = validateName(data.full_name)
+    if (nameError) errors.push(nameError)
+  } else {
+    // Validate first_name and last_name separately
+    if (!data.first_name || !data.first_name.trim()) {
+      errors.push('First name is required')
+    } else {
+      const firstNameError = validateName(data.first_name)
+      if (firstNameError) errors.push(`First name: ${firstNameError}`)
+    }
+    
+    if (!data.last_name || !data.last_name.trim()) {
+      errors.push('Last name is required')
+    } else {
+      const lastNameError = validateName(data.last_name)
+      if (lastNameError) errors.push(`Last name: ${lastNameError}`)
+    }
+    
+    if (data.middle_name) {
+      const middleNameError = validateName(data.middle_name)
+      if (middleNameError) errors.push(`Middle name: ${middleNameError}`)
+    }
+  }
   
   const accountIdError = validateAccountId(data.account_id)
   if (accountIdError) errors.push(accountIdError)
