@@ -63,13 +63,7 @@ export async function POST(request: NextRequest) {
       errors: [] as string[]
     }
 
-    // In a production environment, you would integrate with an email service like:
-    // - Nodemailer (SMTP)
-    // - SendGrid
-    // - Amazon SES
-    // - Resend
-    // For now, we'll log the notifications and create in-app notifications
-
+    // Send email notifications directly (no in-app notifications)
     for (const user of users) {
       try {
         if (!user.email) {
@@ -83,26 +77,7 @@ export async function POST(request: NextRequest) {
         console.log(`   User: ${user.full_name} (${user.account_id})`)
         console.log(`   Subject: ${email_subject}`)
 
-        // Create in-app notification
-        await prisma.notificationLog.create({
-          data: {
-            user_id: user.user_id,
-            type: notification_type === 'BOOK' ? 'BOOK_OVERDUE' : 
-                  notification_type === 'LOCKER' ? 'LOCKER_OVERDUE' : 'SYSTEM_ALERT',
-            title: email_subject,
-            message: email_content,
-            status: 'QUEUED',
-            metadata: JSON.stringify({
-              sender_email: senderEmail,
-              sent_by: session.user.id,
-              sent_by_role: session.user.role,
-              sent_at: new Date().toISOString()
-            })
-          }
-        })
-        console.log(`   ✓ In-app notification created`)
-
-        // Send actual email using nodemailer
+        // Send email using nodemailer (no in-app notification)
         console.log(`   → Calling email service...`)
         const emailResult = await sendEmail({
           from: senderEmail,
@@ -119,46 +94,9 @@ export async function POST(request: NextRequest) {
         console.log(`   ← Email service response:`, emailResult)
 
         if (emailResult.success) {
-          // Update notification status to SENT
-          await prisma.notificationLog.updateMany({
-            where: {
-              user_id: user.user_id,
-              title: email_subject,
-              status: 'QUEUED'
-            },
-            data: {
-              status: 'SENT',
-              metadata: JSON.stringify({
-                sender_email: senderEmail,
-                sent_by: session.user.id,
-                sent_by_role: session.user.role,
-                sent_at: new Date().toISOString(),
-                message_id: emailResult.messageId
-              })
-            }
-          })
-
           console.log(`✅ Email sent successfully to ${user.email}`)
           results.sent++
         } else {
-          // Mark notification as FAILED
-          await prisma.notificationLog.updateMany({
-            where: {
-              user_id: user.user_id,
-              title: email_subject,
-              status: 'QUEUED'
-            },
-            data: {
-              status: 'FAILED',
-              metadata: JSON.stringify({
-                sender_email: senderEmail,
-                sent_by: session.user.id,
-                sent_by_role: session.user.role,
-                error: emailResult.error
-              })
-            }
-          })
-
           results.failed++
           results.errors.push(`Failed for ${user.full_name}: ${emailResult.error}`)
           console.error(`❌ Failed to send email to ${user.email}:`, emailResult.error)

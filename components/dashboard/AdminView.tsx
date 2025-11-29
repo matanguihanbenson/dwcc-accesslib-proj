@@ -57,7 +57,7 @@ type ChartData = {
   year: Array<{ name: string; entries: number; unique: number }>
 }
 
-function AdminView({ className }: AdminViewProps): React.ReactElement {
+function AdminView({ className, userEmail }: AdminViewProps): React.ReactElement {
   const [activeTab, setActiveTab] = useState<'userEntry' | 'lockerUsage' | 'bookBorrowed' | 'overdues'>('userEntry')
   const [loading, setLoading] = useState(false) // Changed to false for immediate display
   const [isRefreshing, setIsRefreshing] = useState(false)

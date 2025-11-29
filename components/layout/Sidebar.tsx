@@ -2,7 +2,6 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import Image from 'next/image'
 import { usePathname } from 'next/navigation'
 import { useSession } from 'next-auth/react'
 import { cn } from '@/lib/utils'
@@ -123,27 +122,21 @@ export function Sidebar({ isOpen, onToggle, isCollapsed, onCollapsedToggle }: Si
             isCollapsed ? 'justify-center p-3' : 'justify-between p-4'
           )}>
             {isCollapsed ? (
-              <div className="w-12 h-12 flex items-center justify-center">
-                <Image 
+              <div className="w-12 h-12 bg-blue-600 rounded-lg flex items-center justify-center p-1.5">
+                <img 
                   src="/logo-dwcc.png" 
                   alt="DWCC Logo" 
-                  width={48}
-                  height={48}
-                  className="object-contain"
-                  priority
+                  className="w-full h-full object-contain"
                 />
               </div>
             ) : (
               <>
                 <div className="flex items-center space-x-3">
-                  <div className="w-10 h-10 flex items-center justify-center">
-                    <Image 
+                  <div className="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center p-1.5">
+                    <img 
                       src="/logo-dwcc.png" 
                       alt="DWCC Logo" 
-                      width={40}
-                      height={40}
-                      className="object-contain"
-                      priority
+                      className="w-full h-full object-contain"
                     />
                   </div>
                   <div>
