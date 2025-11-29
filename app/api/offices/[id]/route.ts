@@ -8,10 +8,11 @@ const apiPrisma = new PrismaClient()
 
 export const GET = async (
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) => {
   try {
-    const officeId = parseInt(params.id)
+    const { id } = await params
+    const officeId = parseInt(id)
     
     const office = await apiPrisma.office.findUnique({
       where: { office_id: officeId }
@@ -29,9 +30,10 @@ export const GET = async (
 }
 
 export const PATCH = withAuth(
-  async (req: NextRequest, session, { params }: { params: { id: string } }) => {
+  async (req: NextRequest, session, { params }: { params: Promise<{ id: string }> }) => {
     try {
-      const officeId = parseInt(params.id)
+      const { id } = await params
+      const officeId = parseInt(id)
       const data = await req.json()
       
       // Check if office exists
@@ -84,9 +86,10 @@ export const PATCH = withAuth(
 )
 
 export const DELETE = withAuth(
-  async (req: NextRequest, session, { params }: { params: { id: string } }) => {
+  async (req: NextRequest, session, { params }: { params: Promise<{ id: string }> }) => {
     try {
-      const officeId = parseInt(params.id)
+      const { id } = await params
+      const officeId = parseInt(id)
       
       const office = await apiPrisma.office.update({
         where: { office_id: officeId },

@@ -88,7 +88,7 @@ export default function LibraryUsersPage() {
   const filteredUsers = useMemo(() => {
     return users.filter(user => {
       const matchesSearch = searchQuery === '' || (
-        user.full_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        (user.full_name?.toLowerCase().includes(searchQuery.toLowerCase()) || false) ||
         user.account_id.toLowerCase().includes(searchQuery.toLowerCase()) ||
         (user.email?.toLowerCase().includes(searchQuery.toLowerCase()) || false) ||
         (user.department?.toLowerCase().includes(searchQuery.toLowerCase()) || false) ||

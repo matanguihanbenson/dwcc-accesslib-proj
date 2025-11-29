@@ -157,7 +157,21 @@ export async function GET(
     const settlementMap = new Map(settlements.map(s => [s.transaction_id, s]))
 
     // 6. Build book penalties list
-    const bookPenalties = []
+    const bookPenalties: Array<{
+      settlement_id: number | null
+      transaction_id: number
+      transaction_type: 'BOOK'
+      item_name: string
+      item_author?: string
+      penalty_amount: number
+      amount_paid: number
+      remaining_balance: number
+      status: string
+      due_date: Date | null | undefined
+      return_date: Date | null | undefined
+      created_at: Date
+      is_returned: boolean
+    }> = []
 
     // Add unreturned overdue books (without settlements yet)
     unreturnedOverdueBooks.forEach(transaction => {
@@ -165,6 +179,12 @@ export async function GET(
       
       // If already in settlements, skip (will be added below)
       if (existingSettlement) return
+
+      // Skip if no due date
+      if (!transaction.due_date) {
+        console.warn(`Transaction ${transaction.transaction_id} has no due date, skipping`)
+        return
+      }
 
       const dueDate = new Date(transaction.due_date)
       const daysOverdue = Math.floor((currentDate.getTime() - dueDate.getTime()) / (1000 * 60 * 60 * 24))
@@ -182,7 +202,7 @@ export async function GET(
         status: 'PENDING' as const,
         due_date: transaction.due_date,
         return_date: null,
-        created_at: transaction.borrow_date,
+        created_at: transaction.borrow_date || new Date(),
         is_returned: false
       })
     })
@@ -208,7 +228,23 @@ export async function GET(
     })
 
     // 7. Build locker penalties list
-    const lockerPenalties = []
+    const lockerPenalties: Array<{
+      settlement_id: number | null
+      transaction_id: number
+      transaction_type: 'LOCKER'
+      item_name: string
+      item_location?: string
+      penalty_amount: number
+      amount_paid: number
+      remaining_balance: number
+      status: string
+      borrow_time: Date | null | undefined
+      due_time?: Date | null
+      return_time: Date | null | undefined
+      created_at: Date
+      is_returned: boolean
+      hours_overdue?: number
+    }> = []
 
     // Add unreturned overdue lockers (without settlements yet)
     unreturnedOverdueLockers.forEach(transaction => {
@@ -216,6 +252,12 @@ export async function GET(
       
       // If already in settlements, skip
       if (existingSettlement) return
+
+      // Skip if no borrow time
+      if (!transaction.borrow_time) {
+        console.warn(`Locker transaction ${transaction.transaction_id} has no borrow time, skipping`)
+        return
+      }
 
       const borrowTime = new Date(transaction.borrow_time)
       const dueTime = transaction.due_time ? new Date(transaction.due_time) : null

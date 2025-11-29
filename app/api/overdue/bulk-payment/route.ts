@@ -102,6 +102,11 @@ export async function POST(request: NextRequest) {
     const newSettlements = []
     
     for (const book of unreturnedBooks) {
+      if (!book.due_date) {
+        console.warn(`Book transaction ${book.transaction_id} has no due date, skipping`)
+        continue
+      }
+      
       const dueDate = new Date(book.due_date)
       const daysOverdue = Math.floor((currentDate.getTime() - dueDate.getTime()) / (1000 * 60 * 60 * 24))
       const calculatedPenalty = Math.max(0, daysOverdue * 10)
