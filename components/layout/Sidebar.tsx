@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
+import Image from 'next/image'
 import { usePathname } from 'next/navigation'
 import { useSession } from 'next-auth/react'
 import { cn } from '@/lib/utils'
@@ -122,14 +123,28 @@ export function Sidebar({ isOpen, onToggle, isCollapsed, onCollapsedToggle }: Si
             isCollapsed ? 'justify-center p-3' : 'justify-between p-4'
           )}>
             {isCollapsed ? (
-              <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
-                <Icon name="fa-book" className="text-white text-sm" />
+              <div className="w-12 h-12 flex items-center justify-center">
+                <Image 
+                  src="/logo-dwcc.png" 
+                  alt="DWCC Logo" 
+                  width={48}
+                  height={48}
+                  className="object-contain"
+                  priority
+                />
               </div>
             ) : (
               <>
                 <div className="flex items-center space-x-3">
-                  <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
-                    <Icon name="fa-book" className="text-white text-sm" />
+                  <div className="w-10 h-10 flex items-center justify-center">
+                    <Image 
+                      src="/logo-dwcc.png" 
+                      alt="DWCC Logo" 
+                      width={40}
+                      height={40}
+                      className="object-contain"
+                      priority
+                    />
                   </div>
                   <div>
                     <h1 className="text-lg font-bold text-gray-900">AccessLib</h1>

@@ -79,6 +79,7 @@ export async function GET(request: NextRequest) {
         include: {
           user: {
             select: {
+              user_id: true,
               full_name: true,
               email: true,
               user_type: true,
@@ -122,6 +123,7 @@ export async function GET(request: NextRequest) {
           },
           user: {
             select: {
+              user_id: true,
               full_name: true,
               email: true,
               user_type: true,
@@ -221,6 +223,7 @@ export async function GET(request: NextRequest) {
           },
           user: {
             select: {
+              user_id: true,
               full_name: true,
               email: true,
               user_type: true,

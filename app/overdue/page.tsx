@@ -5,6 +5,7 @@ import { useSession } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
 import OverdueBooksTable from '@/components/overdue/OverdueBooksTable'
 import OverdueLockerTable from '@/components/overdue/OverdueLockerTable'
+import SendOverdueNotificationModal from '@/components/modals/SendOverdueNotificationModal'
 const showErrorAlert = (title: string, message: string) => {
   alert(`${title}: ${message}`)
 }
@@ -20,12 +21,14 @@ interface OverdueBook {
   penalty: number
   days_overdue: number
   calculated_penalty: number
+  remaining_balance: number
   book: {
     title: string
     book_author: string
     category: string
   }
   user: {
+    user_id: number
     full_name: string
     email: string
     user_type: string
@@ -43,11 +46,13 @@ interface OverdueLocker {
   hours_used: number
   days_used: number
   calculated_penalty: number
+  remaining_balance: number
   locker: {
     locker_number: string
     status: string
   }
   user: {
+    user_id: number
     full_name: string
     email: string
     user_type: string
@@ -80,6 +85,7 @@ export default function OverdueManagementPage() {
   const [filterType, setFilterType] = useState('all')
   const [paymentHistory, setPaymentHistory] = useState<any[]>([])
   const [loadingHistory, setLoadingHistory] = useState(false)
+  const [showNotificationModal, setShowNotificationModal] = useState(false)
 
   useEffect(() => {
     const checkAuth = async () => {
@@ -250,6 +256,18 @@ export default function OverdueManagementPage() {
             </div>
             <div className="flex gap-3">
               <button
+                onClick={() => setShowNotificationModal(true)}
+                disabled={loading || !overdueData || (
+                  overdueData.summary.total_overdue_books === 0 && 
+                  overdueData.summary.total_overdue_lockers === 0
+                )}
+                className="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-md text-sm font-medium transition-colors flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                title="Send overdue notification emails"
+              >
+                <i className="fas fa-envelope"></i>
+                Send Notifications
+              </button>
+              <button
                 onClick={() => router.push('/user-penalties')}
                 className="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-md text-sm font-medium transition-colors flex items-center gap-2"
               >
@@ -381,12 +399,14 @@ export default function OverdueManagementPage() {
               <OverdueBooksTable 
                 books={filteredBooks}
                 onRefresh={handleRefresh}
+                userEmail={session?.user?.email}
               />
             )}
             {activeTab === 'lockers' && (
               <OverdueLockerTable 
                 lockers={filteredLockers}
                 onRefresh={handleRefresh}
+                userEmail={session?.user?.email}
               />
             )}
             {activeTab === 'history' && (
@@ -466,6 +486,17 @@ export default function OverdueManagementPage() {
         )}
       </div>
 
+      {/* Notification Modal */}
+      <SendOverdueNotificationModal
+        isOpen={showNotificationModal}
+        onClose={() => {
+          setShowNotificationModal(false)
+          handleRefresh() // Refresh data after sending notifications
+        }}
+        overdueBooks={overdueData?.overdue_books || []}
+        overdueLockers={overdueData?.overdue_lockers || []}
+        userEmail={session?.user?.email || null}
+      />
     </>
   )
 }

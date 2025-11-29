@@ -4,6 +4,7 @@ import React, { useState } from 'react'
 import { notify } from '@/lib/notification'
 import { Pagination, PaginationControls } from '@/components/ui/pagination'
 import PaymentModal from '@/components/modals/PaymentModal'
+import SendIndividualNotificationModal from '@/components/modals/SendIndividualNotificationModal'
 
 interface OverdueLocker {
   transaction_id: number
@@ -33,9 +34,10 @@ interface OverdueLocker {
 interface OverdueLockerTableProps {
   lockers: OverdueLocker[]
   onRefresh: () => void
+  userEmail?: string | null
 }
 
-export default function OverdueLockerTable({ lockers, onRefresh }: OverdueLockerTableProps) {
+export default function OverdueLockerTable({ lockers, onRefresh, userEmail }: OverdueLockerTableProps) {
   const [processingId, setProcessingId] = useState<number | null>(null)
   const [currentPage, setCurrentPage] = useState(1)
   const [itemsPerPage, setItemsPerPage] = useState(25)
@@ -46,6 +48,13 @@ export default function OverdueLockerTable({ lockers, onRefresh }: OverdueLocker
   }>({
     isOpen: false,
     item: null
+  })
+  const [notificationModal, setNotificationModal] = useState<{
+    isOpen: boolean
+    locker: any
+  }>({
+    isOpen: false,
+    locker: null
   })
 
   // Pagination calculations
@@ -176,29 +185,11 @@ export default function OverdueLockerTable({ lockers, onRefresh }: OverdueLocker
     }
   }
 
-    const handleSendReminder = async (userId: number, email: string) => {
-    const confirmed = await notify.confirm(
-      'Send Reminder?',
-      `Are you sure you want to send an overdue reminder to ${email}?`
-    )
-
-    if (confirmed) {
-      try {
-        const response = await fetch('/api/notifications/send-reminder', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ userId, type: 'locker' })
-        })
-
-        if (response.ok) {
-          await notify.success('Reminder Sent', `Overdue reminder sent to ${email}`)
-        } else {
-          await notify.error('Error', 'Failed to send reminder')
-        }
-      } catch (error) {
-        await notify.error('Error', 'Network error occurred')
-      }
-    }
+  const handleSendReminder = (locker: OverdueLocker) => {
+    setNotificationModal({
+      isOpen: true,
+      locker: locker
+    })
   }
 
     const handleForceReturn = async (transactionId: number, lockerNumber: string) => {
@@ -427,10 +418,7 @@ export default function OverdueLockerTable({ lockers, onRefresh }: OverdueLocker
                     
                     {locker.user.email && (
                       <button
-                        onClick={() => handleSendReminder(
-                          parseInt(locker.user.account_id),
-                          locker.user.email!
-                        )}
+                        onClick={() => handleSendReminder(locker)}
                         className="text-blue-600 hover:text-blue-900 px-2 py-1 text-sm border border-blue-600 hover:bg-blue-50 rounded transition-colors"
                         title="Send Reminder Email"
                       >
@@ -479,6 +467,31 @@ export default function OverdueLockerTable({ lockers, onRefresh }: OverdueLocker
           penaltyAmount={paymentModal.item.remaining_balance || paymentModal.item.calculated_penalty}
           transactionType="LOCKER"
           remainingBalance={paymentModal.item.remaining_balance}
+        />
+      )}
+
+      {notificationModal.isOpen && notificationModal.locker && (
+        <SendIndividualNotificationModal
+          isOpen={notificationModal.isOpen}
+          onClose={() => {
+            setNotificationModal({ isOpen: false, locker: null })
+            onRefresh()
+          }}
+          user={{
+            user_id: notificationModal.locker.user.user_id || 0,
+            full_name: notificationModal.locker.user.full_name,
+            account_id: notificationModal.locker.user.account_id,
+            email: notificationModal.locker.user.email,
+            user_type: notificationModal.locker.user.user_type
+          }}
+          overdueType="LOCKER"
+          itemDetails={{
+            name: notificationModal.locker.locker.locker_number,
+            daysOrHours: notificationModal.locker.hours_used,
+            penalty: notificationModal.locker.remaining_balance || notificationModal.locker.calculated_penalty,
+            isHours: true
+          }}
+          senderEmail={userEmail}
         />
       )}
     </div>

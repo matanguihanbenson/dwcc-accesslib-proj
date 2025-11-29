@@ -9,6 +9,7 @@ import OverduesTab from './components/OverduesTab'
 
 interface AdminViewProps {
   className?: string
+  userEmail?: string | null
 }
 
 type UserEntryData = {
@@ -306,7 +307,7 @@ function AdminView({ className }: AdminViewProps): React.ReactElement {
           )}
 
           {activeTab === 'overdues' && (
-            <OverduesTab overdueData={overdueData} />
+            <OverduesTab overdueData={overdueData} userEmail={userEmail} />
           )}
         </div>
       </div>

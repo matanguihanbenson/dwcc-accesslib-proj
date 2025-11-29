@@ -4,6 +4,7 @@ import React, { useState } from 'react'
 import { Pagination, PaginationControls } from '@/components/ui/pagination'
 import { notify } from '@/lib/notification'
 import PaymentModal from '@/components/modals/PaymentModal'
+import SendIndividualNotificationModal from '@/components/modals/SendIndividualNotificationModal'
 
 interface OverdueBook {
   transaction_id: number
@@ -34,9 +35,10 @@ interface OverdueBook {
 interface OverdueBooksTableProps {
   books: OverdueBook[]
   onRefresh: () => void
+  userEmail?: string | null
 }
 
-export default function OverdueBooksTable({ books, onRefresh }: OverdueBooksTableProps) {
+export default function OverdueBooksTable({ books, onRefresh, userEmail }: OverdueBooksTableProps) {
   const [processingId, setProcessingId] = useState<number | null>(null)
   const [currentPage, setCurrentPage] = useState(1)
   const [itemsPerPage, setItemsPerPage] = useState(25)
@@ -47,6 +49,13 @@ export default function OverdueBooksTable({ books, onRefresh }: OverdueBooksTabl
   }>({
     isOpen: false,
     item: null
+  })
+  const [notificationModal, setNotificationModal] = useState<{
+    isOpen: boolean
+    book: any
+  }>({
+    isOpen: false,
+    book: null
   })
 
   // Pagination calculations
@@ -157,21 +166,11 @@ export default function OverdueBooksTable({ books, onRefresh }: OverdueBooksTabl
     }
   }
 
-    const handleSendReminder = async (email: string) => {
-    const confirmed = await notify.confirm(
-      'Send Reminder?',
-      `Send overdue reminder to ${email}?`
-    )
-
-    if (confirmed) {
-      try {
-        // Mock API call - replace with actual implementation
-        await new Promise(resolve => setTimeout(resolve, 1000))
-        await notify.success('Reminder Sent', `Overdue reminder sent to ${email}`)
-      } catch (error) {
-        await notify.error('Error', 'Failed to send reminder')
-      }
-    }
+  const handleSendReminder = (book: OverdueBook) => {
+    setNotificationModal({
+      isOpen: true,
+      book: book
+    })
   }
 
   if (filteredBooks.length === 0) {
@@ -362,7 +361,7 @@ export default function OverdueBooksTable({ books, onRefresh }: OverdueBooksTabl
                       
                       {book.user.email && (
                         <button
-                          onClick={() => handleSendReminder(book.user.email!)}
+                          onClick={() => handleSendReminder(book)}
                           className="text-blue-600 hover:text-blue-900 px-2 py-1 text-sm border border-blue-600 hover:bg-blue-50 rounded transition-colors"
                           title="Send Reminder Email"
                         >
@@ -406,6 +405,32 @@ export default function OverdueBooksTable({ books, onRefresh }: OverdueBooksTabl
           penaltyAmount={paymentModal.item.remaining_balance || paymentModal.item.calculated_penalty}
           transactionType="BOOK"
           remainingBalance={paymentModal.item.remaining_balance}
+        />
+      )}
+
+      {notificationModal.isOpen && notificationModal.book && (
+        <SendIndividualNotificationModal
+          isOpen={notificationModal.isOpen}
+          onClose={() => {
+            setNotificationModal({ isOpen: false, book: null })
+            onRefresh()
+          }}
+          user={{
+            user_id: notificationModal.book.user.user_id || 0,
+            full_name: notificationModal.book.user.full_name,
+            account_id: notificationModal.book.user.account_id,
+            email: notificationModal.book.user.email,
+            user_type: notificationModal.book.user.user_type
+          }}
+          overdueType="BOOK"
+          itemDetails={{
+            name: notificationModal.book.book.title,
+            daysOrHours: notificationModal.book.days_overdue,
+            penalty: notificationModal.book.remaining_balance || notificationModal.book.calculated_penalty,
+            dueDate: notificationModal.book.due_date,
+            isHours: false
+          }}
+          senderEmail={userEmail}
         />
       )}
     </div>

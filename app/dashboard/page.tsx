@@ -486,7 +486,7 @@ export default function DashboardPage() {
         </div>
 
         {/* Detailed Analytics View for ADMIN */}
-        <AdminView className="mt-6" />
+        <AdminView className="mt-6" userEmail={session?.user?.email} />
       </div>
     )
   }

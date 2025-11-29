@@ -1,8 +1,10 @@
 'use client'
 
-import React from 'react'
+import React, { useState, useEffect } from 'react'
+import { useRouter } from 'next/navigation'
 import { PieChart } from '@/components/charts'
 import { transformOverdueDataForChart } from '@/services/chartService'
+import SendOverdueNotificationModal from '@/components/modals/SendOverdueNotificationModal'
 
 interface OverdueData {
   totalOverdue: number
@@ -15,10 +17,45 @@ interface OverdueData {
 
 interface OverduesTabProps {
   overdueData: OverdueData
+  userEmail?: string | null
 }
 
-function OverduesTab({ overdueData }: OverduesTabProps): React.ReactElement {
+function OverduesTab({ overdueData, userEmail }: OverduesTabProps): React.ReactElement {
+  const router = useRouter()
   const chartData = transformOverdueDataForChart(overdueData)
+  const [showNotificationModal, setShowNotificationModal] = useState(false)
+  const [overdueItems, setOverdueItems] = useState<any>(null)
+  const [loading, setLoading] = useState(false)
+
+  // Fetch overdue items for notifications
+  const fetchOverdueItems = async () => {
+    setLoading(true)
+    try {
+      const response = await fetch('/api/overdue?type=all', {
+        credentials: 'include',
+        headers: {
+          'Cache-Control': 'no-cache'
+        }
+      })
+      if (response.ok) {
+        const data = await response.json()
+        setOverdueItems(data)
+      }
+    } catch (error) {
+      console.error('Error fetching overdue items:', error)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleSendNotifications = async () => {
+    await fetchOverdueItems()
+    setShowNotificationModal(true)
+  }
+
+  const handleViewOverdueList = () => {
+    router.push('/overdue')
+  }
 
   return (
     <div className="space-y-4">
@@ -82,13 +119,35 @@ function OverduesTab({ overdueData }: OverduesTabProps): React.ReactElement {
         <div className="bg-white p-4 rounded-lg border border-gray-200">
           <h4 className="text-sm font-semibold text-gray-800 mb-4">Overdue Actions</h4>
           <div className="space-y-2">
-            <button className="w-full bg-red-600 hover:bg-red-700 text-white py-2 px-3 rounded text-sm font-medium transition-colors">
-              Send Overdue Notifications
+            <button 
+              onClick={handleSendNotifications}
+              disabled={loading || overdueData.totalOverdue === 0}
+              className="w-full bg-red-600 hover:bg-red-700 text-white py-2 px-3 rounded text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+            >
+              {loading ? (
+                <>
+                  <i className="fas fa-spinner fa-spin"></i>
+                  Loading...
+                </>
+              ) : (
+                <>
+                  <i className="fas fa-envelope"></i>
+                  Send Overdue Notifications
+                </>
+              )}
             </button>
-            <button className="w-full bg-orange-600 hover:bg-orange-700 text-white py-2 px-3 rounded text-sm font-medium transition-colors">
+            <button 
+              onClick={() => router.push('/reports')}
+              className="w-full bg-orange-600 hover:bg-orange-700 text-white py-2 px-3 rounded text-sm font-medium transition-colors flex items-center justify-center gap-2"
+            >
+              <i className="fas fa-file-alt"></i>
               Generate Fine Reports
             </button>
-            <button className="w-full bg-yellow-600 hover:bg-yellow-700 text-white py-2 px-3 rounded text-sm font-medium transition-colors">
+            <button 
+              onClick={handleViewOverdueList}
+              className="w-full bg-yellow-600 hover:bg-yellow-700 text-white py-2 px-3 rounded text-sm font-medium transition-colors flex items-center justify-center gap-2"
+            >
+              <i className="fas fa-list"></i>
               View Overdue List
             </button>
           </div>
@@ -126,6 +185,17 @@ function OverduesTab({ overdueData }: OverduesTabProps): React.ReactElement {
           </div>
         </div>
       </div>
+
+      {/* Notification Modal */}
+      {overdueItems && (
+        <SendOverdueNotificationModal
+          isOpen={showNotificationModal}
+          onClose={() => setShowNotificationModal(false)}
+          overdueBooks={overdueItems.overdue_books || []}
+          overdueLockers={overdueItems.overdue_lockers || []}
+          userEmail={userEmail}
+        />
+      )}
     </div>
   )
 }
