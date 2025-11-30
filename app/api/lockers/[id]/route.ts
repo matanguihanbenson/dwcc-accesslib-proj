@@ -14,7 +14,7 @@ export const PATCH = withAuth(
       const resolvedParams = await params
       const lockerId = validateId(resolvedParams.id, 'Locker ID')
       const body = await req.json()
-      const { locker_number, location, status } = body
+      const { locker_number, location, status, unarchive } = body
       
       console.log('Update Locker - Validated:', { lockerId, locker_number, location, status })
 
@@ -46,6 +46,12 @@ export const PATCH = withAuth(
       if (locker_number) updateData.locker_number = locker_number
       if (location) updateData.location = location
       if (status) updateData.status = status
+      
+      // Handle unarchiving
+      if (unarchive === true) {
+        updateData.archived_at = null
+        if (!status) updateData.status = 'AVAILABLE'
+      }
 
       const updated = await prisma.locker.update({
         where: { locker_id: lockerId },

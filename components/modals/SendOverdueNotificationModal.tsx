@@ -36,7 +36,7 @@ export default function SendOverdueNotificationModal({
   const [isSending, setIsSending] = useState(false)
   
   // Use SMTP_USER as sender (not editable)
-  const senderEmail = process.env.NEXT_PUBLIC_SMTP_FROM || 'DWCC Library <matanguihanmarkbenson@gmail.com>'
+  const senderEmail = process.env.NEXT_PUBLIC_SMTP_FROM || 'DWCC Library <dwccaccesslib@noreply.com>'
 
   // Group users by their overdue items
   const bookUsers = new Map<number, UserWithOverdue>()

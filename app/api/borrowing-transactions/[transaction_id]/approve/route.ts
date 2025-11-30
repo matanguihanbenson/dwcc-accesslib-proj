@@ -114,8 +114,14 @@ export const PATCH = withDuplicatePreventionByBody(
     // Determine if this is a borrow or return request
     if (transaction.status === 'PENDING_APPROVAL' && !transaction.borrow_date) {
       // This is a borrow request
+      // Get grace period from system settings
+      const gracePeriodSetting = await prisma.systemConfig.findUnique({
+        where: { key: 'grace_period_days' }
+      })
+      const gracePeriodDays = gracePeriodSetting ? parseInt(gracePeriodSetting.value) || 3 : 3
+      
       const dueDate = new Date()
-      dueDate.setDate(dueDate.getDate() + 14) // 14 days from now
+      dueDate.setDate(dueDate.getDate() + gracePeriodDays)
 
       updatedTransaction = await prisma.$transaction(async (tx) => {
         // Update the borrowing transaction

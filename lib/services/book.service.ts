@@ -548,13 +548,40 @@ export class BookService extends BaseService {
         prisma.bookTransaction,
         filters,
         {
-          book: { include: { category: true } },
+          book: { 
+            include: { 
+              category: true,
+              authors: {
+                select: { name: true },
+                orderBy: { display_order: 'asc' },
+                take: 1
+              }
+            } 
+          },
           user: true,
         },
         customWhere
       )
 
-      // The paginate method already returns the correct structure
+      // Transform authors array to book_author string
+      if (result.success && result.data) {
+        const transactions = Array.isArray(result.data) ? result.data : []
+        const transformedTransactions = transactions.map((tx: any) => ({
+          ...tx,
+          book: {
+            ...tx.book,
+            book_author: tx.book.authors && tx.book.authors.length > 0
+              ? tx.book.authors[0].name
+              : 'Unknown Author'
+          }
+        }))
+        
+        return {
+          ...result,
+          data: transformedTransactions
+        }
+      }
+      
       return result
     } catch (error) {
       return this.handleError(error, 'BookService.getBookTransactions')
@@ -595,13 +622,40 @@ export class BookService extends BaseService {
         prisma.bookTransaction,
         filters,
         {
-          book: { include: { category: true } },
+          book: { 
+            include: { 
+              category: true,
+              authors: {
+                select: { name: true },
+                orderBy: { display_order: 'asc' },
+                take: 1
+              }
+            } 
+          },
           user: true,
         },
         customWhere
       )
 
-      // The paginate method already returns the correct structure
+      // Transform authors array to book_author string
+      if (result.success && result.data) {
+        const transactions = Array.isArray(result.data) ? result.data : []
+        const transformedTransactions = transactions.map((tx: any) => ({
+          ...tx,
+          book: {
+            ...tx.book,
+            book_author: tx.book.authors && tx.book.authors.length > 0
+              ? tx.book.authors[0].name
+              : 'Unknown Author'
+          }
+        }))
+        
+        return {
+          ...result,
+          data: transformedTransactions
+        }
+      }
+      
       return result
     } catch (error) {
       return this.handleError(error, 'BookService.getUserBookTransactions')

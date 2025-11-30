@@ -92,7 +92,7 @@ export default function OverdueLockerTable({ lockers, onRefresh, userEmail }: Ov
       return `${hours} hours`
     }
     const days = Math.floor(hours / 24)
-    const remainingHours = hours % 24
+    const remainingHours = Math.round((hours % 24) * 10) / 10  // Round to 1 decimal to fix floating point precision
     return `${days}d ${remainingHours}h`
   }
 

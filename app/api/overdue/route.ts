@@ -68,6 +68,22 @@ export async function GET(request: NextRequest) {
     const currentDate = new Date()
     const response: any = {}
 
+    // Fetch fine settings from system config
+    const fineSettings = await prisma.systemConfig.findMany({
+      where: {
+        key: {
+          in: ['book_fine_per_day', 'locker_fine_per_hour', 'max_book_fine', 'max_locker_fine', 'grace_period_days', 'grace_period_hours']
+        }
+      }
+    })
+
+    const bookFinePerDay = parseFloat(fineSettings.find(s => s.key === 'book_fine_per_day')?.value || '5')
+    const lockerFinePerHour = parseFloat(fineSettings.find(s => s.key === 'locker_fine_per_hour')?.value || '20')
+    const maxBookFine = parseFloat(fineSettings.find(s => s.key === 'max_book_fine')?.value || '100')
+    const maxLockerFine = parseFloat(fineSettings.find(s => s.key === 'max_locker_fine')?.value || '500')
+    const gracePeriodDays = parseInt(fineSettings.find(s => s.key === 'grace_period_days')?.value || '3')
+    const gracePeriodHours = parseInt(fineSettings.find(s => s.key === 'grace_period_hours')?.value || '2')
+
     // Fetch overdue books (including returned books with unpaid penalties)
     if (type === 'books' || type === 'all') {
       // Get all overdue settlement records (both settled and unsettled)
@@ -164,17 +180,33 @@ export async function GET(request: NextRequest) {
         
         // Calculate days overdue (up to return date if returned, otherwise current date)
         const endDate = returnDate || currentDate
-        const daysOverdue = dueDate ? Math.floor(
+        const totalDaysOverdue = dueDate ? Math.floor(
           (endDate.getTime() - dueDate.getTime()) / (1000 * 60 * 60 * 24)
         ) : 0
         
-        const calculatedPenalty = Math.max(Number(transaction.penalty), daysOverdue * 10) // 10 pesos per day
+        // Apply grace period
+        const daysOverdue = Math.max(0, totalDaysOverdue - gracePeriodDays)
+        
+        // Calculate penalty with grace period and max fine
+        const calculatedPenalty = Math.min(
+          Math.max(Number(transaction.penalty), daysOverdue * bookFinePerDay),
+          maxBookFine
+        )
         
         const settlement = settlementMap.get(transaction.transaction_id)
         
+        // Transform authors array to string for frontend
+        const bookData = {
+          ...transaction.book,
+          book_author: transaction.book.authors && transaction.book.authors.length > 0
+            ? transaction.book.authors[0].name
+            : 'Unknown Author'
+        }
+        
         return {
           ...transaction,
-          days_overdue: Math.max(0, daysOverdue),
+          book: bookData,
+          days_overdue: Math.max(0, totalDaysOverdue),
           calculated_penalty: calculatedPenalty,
           settlement_status: settlement?.status || 'PENDING',
           settlement_id: settlement?.settlement_id || null,
@@ -198,21 +230,27 @@ export async function GET(request: NextRequest) {
         }
       })
 
+      // Build the OR conditions for the query
+      const lockerWhereConditions: any[] = [
+        // Active lockers (might be overdue)
+        { return_time: null }
+      ]
+
+      // Only add the returned lockers condition if there are settlements
+      if (lockerOverdueSettlements.length > 0) {
+        lockerWhereConditions.push({
+          transaction_id: {
+            in: lockerOverdueSettlements.map(s => s.transaction_id)
+          }
+        })
+      }
+
       // Fetch locker transactions that are either:
       // 1. Active (not returned) and overdue, OR
       // 2. Returned but have pending settlements
       const allLockerTransactions = await prisma.lockerTransaction.findMany({
         where: {
-          OR: [
-            // Active lockers (might be overdue)
-            { return_time: null },
-            // Returned lockers with unpaid penalties
-            {
-              transaction_id: {
-                in: lockerOverdueSettlements.map(s => s.transaction_id)
-              }
-            }
-          ]
+          OR: lockerWhereConditions
         },
         include: {
           locker: {
@@ -249,20 +287,27 @@ export async function GET(request: NextRequest) {
         const dueTime = locker.due_time ? new Date(locker.due_time) : null
         const returnTime = locker.return_time ? new Date(locker.return_time) : null
         
-        // If returned with pending settlement, include it
-        if (returnTime && lockerOverdueSettlements.some(s => s.transaction_id === locker.transaction_id)) {
-          return true
+        // If returned with pending settlement, always include it
+        if (returnTime) {
+          const hasPendingSettlement = lockerOverdueSettlements.some(
+            s => s.transaction_id === locker.transaction_id
+          )
+          if (hasPendingSettlement) {
+            return true
+          }
+          // If returned but no settlement, it's not overdue
+          return false
         }
         
-        // If not returned, check if overdue
+        // For active lockers, check if overdue
         if (!returnTime) {
           if (dueTime) {
             // If due_time exists (with extensions), check if past due_time
             return currentDate > dueTime
           } else {
-            // No due_time, check if past 2 hours free use
-            const twoHoursMs = 2 * 60 * 60 * 1000
-            const freeUseEndTime = new Date(borrowTime.getTime() + twoHoursMs)
+            // No due_time, check if past grace period free use
+            const graceHoursMs = gracePeriodHours * 60 * 60 * 1000
+            const freeUseEndTime = new Date(borrowTime.getTime() + graceHoursMs)
             return currentDate > freeUseEndTime
           }
         }
@@ -271,14 +316,16 @@ export async function GET(request: NextRequest) {
       })
 
       // Get settlement status for all overdue lockers
-      const lockerSettlementStatuses = await prisma.overdueSettlement.findMany({
-        where: {
-          transaction_type: 'LOCKER',
-          transaction_id: {
-            in: overdueLockers.map(locker => locker.transaction_id)
-          }
-        }
-      })
+      const lockerSettlementStatuses = overdueLockers.length > 0 
+        ? await prisma.overdueSettlement.findMany({
+            where: {
+              transaction_type: 'LOCKER',
+              transaction_id: {
+                in: overdueLockers.map(locker => locker.transaction_id)
+              }
+            }
+          })
+        : []
 
       const lockerSettlementMap = new Map(
         lockerSettlementStatuses.map(s => [s.transaction_id, s])
@@ -295,7 +342,7 @@ export async function GET(request: NextRequest) {
         const timeUsedMs = endTime.getTime() - borrowTime.getTime()
         const hoursUsed = timeUsedMs / (1000 * 60 * 60)
         
-        // Calculate hours overdue and penalty (20 pesos per hour after 2 hours or after due_time)
+        // Calculate hours overdue and penalty (using system settings)
         let hoursOverdue = 0
         let calculatedPenalty = 0
         
@@ -304,14 +351,19 @@ export async function GET(request: NextRequest) {
           const exceededMs = endTime.getTime() - dueTime.getTime()
           if (exceededMs > 0) {
             hoursOverdue = exceededMs / (1000 * 60 * 60)
-            calculatedPenalty = Math.ceil(hoursOverdue) * 20 // 20 pesos per hour, rounded up
+            calculatedPenalty = Math.min(
+              Math.ceil(hoursOverdue) * lockerFinePerHour,
+              maxLockerFine
+            )
           }
         } else {
-          // No due_time, calculate from 2 hours free use
-          const freeHours = 2
-          if (hoursUsed > freeHours) {
-            hoursOverdue = hoursUsed - freeHours
-            calculatedPenalty = Math.ceil(hoursOverdue) * 20
+          // No due_time, calculate from grace period free use
+          if (hoursUsed > gracePeriodHours) {
+            hoursOverdue = hoursUsed - gracePeriodHours
+            calculatedPenalty = Math.min(
+              Math.ceil(hoursOverdue) * lockerFinePerHour,
+              maxLockerFine
+            )
           }
         }
         
@@ -320,6 +372,7 @@ export async function GET(request: NextRequest) {
         return {
           ...transaction,
           hours_used: Math.floor(hoursUsed * 10) / 10, // Round to 1 decimal
+          days_used: Math.floor(hoursUsed / 24), // Calculate days for display
           hours_overdue: Math.floor(hoursOverdue * 10) / 10,
           calculated_penalty: Math.max(calculatedPenalty, Number(transaction.penalty)),
           settlement_status: settlement?.status || 'PENDING',

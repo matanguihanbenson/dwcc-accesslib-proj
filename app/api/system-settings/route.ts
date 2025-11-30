@@ -10,7 +10,8 @@ export async function GET() {
   try {
     const session = await getServerSession(authOptions)
     
-    if (!session || session.user.role !== UserRole.SUPER_ADMIN) {
+    // Allow ADMIN, SUPER_ADMIN, and STAFF to read settings
+    if (!session || !['SUPER_ADMIN', 'ADMIN', 'STAFF'].includes(session.user.role)) {
       return createErrorResponse('Unauthorized', 401)
     }
 
@@ -40,7 +41,7 @@ export async function PUT(req: NextRequest) {
   try {
     const session = await getServerSession(authOptions)
     
-    if (!session || session.user.role !== UserRole.SUPER_ADMIN) {
+    if (!session || (session.user.role !== UserRole.SUPER_ADMIN && session.user.role !== UserRole.ADMIN)) {
       return createErrorResponse('Unauthorized', 401)
     }
 

@@ -223,27 +223,34 @@ model DigitalContent {
 }
 
 model BookTransaction {
-  transaction_id      Int               @id @default(autoincrement())
-  borrow_date         DateTime?         @db.Date
-  return_date         DateTime?         @db.Date
-  due_date            DateTime?         @db.Date
-  penalty             Decimal           @default(0.00) @db.Decimal(10, 2)
-  status              TransactionStatus @default(PENDING_APPROVAL)
-  condition_on_borrow BookCondition?
-  condition_on_return BookCondition?
-  book_id             Int
-  user_id             Int
-  requested_by        Int?
-  approved_by         Int?
-  returned_by         Int?
-  notes               String?           @db.Text
-  created_at          DateTime          @default(now()) @db.Timestamp(0)
-  updated_at          DateTime          @updatedAt @db.Timestamp(0)
-  book                Book              @relation(fields: [book_id], references: [book_id], onDelete: Cascade)
-  user                User              @relation(fields: [user_id], references: [user_id], onDelete: Cascade)
+  transaction_id          Int               @id @default(autoincrement())
+  borrow_date             DateTime?         @db.Date
+  return_date             DateTime?         @db.Date
+  due_date                DateTime?         @db.Date
+  penalty                 Decimal           @default(0.00) @db.Decimal(10, 2)
+  status                  TransactionStatus @default(PENDING_APPROVAL)
+  condition_on_borrow     BookCondition?
+  condition_on_return     BookCondition?
+  book_id                 Int
+  user_id                 Int?
+  department_id           Int?
+  office_id               Int?
+  borrower_representative String?           @db.VarChar(100)
+  requested_by            Int?
+  approved_by             Int?
+  returned_by             Int?
+  notes                   String?           @db.Text
+  created_at              DateTime          @default(now()) @db.Timestamp(0)
+  updated_at              DateTime          @updatedAt @db.Timestamp(0)
+  book                    Book              @relation(fields: [book_id], references: [book_id], onDelete: Cascade)
+  user                    User?             @relation(fields: [user_id], references: [user_id], onDelete: Cascade)
+  department              Department?       @relation(fields: [department_id], references: [department_id])
+  office                  Office?           @relation(fields: [office_id], references: [office_id])
 
   @@index([book_id])
   @@index([user_id])
+  @@index([department_id])
+  @@index([office_id])
   @@index([due_date])
   @@index([borrow_date])
   @@index([return_date])
@@ -416,16 +423,17 @@ model SystemConfig {
 }
 
 model Department {
-  department_id Int       @id @default(autoincrement())
-  name          String    @unique @db.VarChar(100)
-  code          String    @unique @db.VarChar(10)
-  description   String?   @db.Text
-  is_active     Boolean   @default(true)
-  created_at    DateTime  @default(now()) @db.Timestamp(0)
-  updated_at    DateTime  @updatedAt @db.Timestamp(0)
-  archived_at   DateTime? @db.Timestamp(0)
-  programs      Program[]
-  users         User[]
+  department_id     Int               @id @default(autoincrement())
+  name              String            @unique @db.VarChar(100)
+  code              String            @unique @db.VarChar(10)
+  description       String?           @db.Text
+  is_active         Boolean           @default(true)
+  created_at        DateTime          @default(now()) @db.Timestamp(0)
+  updated_at        DateTime          @updatedAt @db.Timestamp(0)
+  archived_at       DateTime?         @db.Timestamp(0)
+  programs          Program[]
+  users             User[]
+  book_transactions BookTransaction[]
 
   @@index([code])
   @@index([is_active])
@@ -454,15 +462,16 @@ model Program {
 }
 
 model Office {
-  office_id   Int       @id @default(autoincrement())
-  name        String    @unique @db.VarChar(100)
-  code        String    @unique @db.VarChar(10)
-  description String?   @db.Text
-  is_active   Boolean   @default(true)
-  created_at  DateTime  @default(now()) @db.Timestamp(0)
-  updated_at  DateTime  @updatedAt @db.Timestamp(0)
-  archived_at DateTime? @db.Timestamp(0)
-  users       User[]
+  office_id         Int               @id @default(autoincrement())
+  name              String            @unique @db.VarChar(100)
+  code              String            @unique @db.VarChar(10)
+  description       String?           @db.Text
+  is_active         Boolean           @default(true)
+  created_at        DateTime          @default(now()) @db.Timestamp(0)
+  updated_at        DateTime          @updatedAt @db.Timestamp(0)
+  archived_at       DateTime?         @db.Timestamp(0)
+  users             User[]
+  book_transactions BookTransaction[]
 
   @@index([code])
   @@index([is_active])

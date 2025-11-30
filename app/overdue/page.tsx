@@ -6,13 +6,8 @@ import { useRouter } from 'next/navigation'
 import OverdueBooksTable from '@/components/overdue/OverdueBooksTable'
 import OverdueLockerTable from '@/components/overdue/OverdueLockerTable'
 import SendOverdueNotificationModal from '@/components/modals/SendOverdueNotificationModal'
-const showErrorAlert = (title: string, message: string) => {
-  alert(`${title}: ${message}`)
-}
-
-const showSuccessAlert = (title: string, message: string) => {
-  alert(`${title}: ${message}`)
-}
+import { notify } from '@/lib/notification'
+import { UserRole } from '@/types'
 
 interface OverdueBook {
   transaction_id: number
@@ -80,12 +75,22 @@ export default function OverdueManagementPage() {
   const [overdueData, setOverdueData] = useState<OverdueData | null>(null)
   const [loading, setLoading] = useState(true)
   const [authReady, setAuthReady] = useState(false)
-  const [activeTab, setActiveTab] = useState<'books' | 'lockers' | 'history'>('books')
+  const [activeTab, setActiveTab] = useState<'books' | 'lockers' | 'history' | 'settings'>('books')
   const [searchTerm, setSearchTerm] = useState('')
   const [filterType, setFilterType] = useState('all')
   const [paymentHistory, setPaymentHistory] = useState<any[]>([])
   const [loadingHistory, setLoadingHistory] = useState(false)
   const [showNotificationModal, setShowNotificationModal] = useState(false)
+  const [fineSettings, setFineSettings] = useState({
+    book_fine_per_day: 5,
+    locker_fine_per_hour: 20,
+    max_book_fine: 100,
+    max_locker_fine: 500,
+    grace_period_days: 3,
+    grace_period_hours: 2,
+  })
+  const [loadingSettings, setLoadingSettings] = useState(false)
+  const [savingSettings, setSavingSettings] = useState(false)
 
   useEffect(() => {
     const checkAuth = async () => {
@@ -144,11 +149,11 @@ export default function OverdueManagementPage() {
         } else if (response.status === 401) {
           router.push('/login')
         } else {
-          showErrorAlert('Error', 'Failed to fetch overdue data')
+          await notify.error('Error', 'Failed to fetch overdue data')
         }
       }
     } catch (error) {
-      showErrorAlert('Error', 'Network error occurred while fetching overdue data')
+      await notify.error('Error', 'Network error occurred while fetching overdue data')
     } finally {
       setLoading(false)
     }
@@ -187,7 +192,57 @@ export default function OverdueManagementPage() {
     if (authReady && activeTab === 'history') {
       fetchPaymentHistory()
     }
-  }, [authReady, activeTab, fetchPaymentHistory])
+    if (authReady && activeTab === 'settings' && session?.user?.role === UserRole.ADMIN) {
+      fetchFineSettings()
+    }
+  }, [authReady, activeTab, fetchPaymentHistory, session])
+
+  const fetchFineSettings = async () => {
+    try {
+      setLoadingSettings(true)
+      const response = await fetch('/api/system-settings', {
+        credentials: 'include',
+      })
+      if (response.ok) {
+        const data = await response.json()
+        setFineSettings(data.data.fines)
+      }
+    } catch (error) {
+      await notify.error('Error', 'Failed to load fine settings')
+    } finally {
+      setLoadingSettings(false)
+    }
+  }
+
+  const handleSaveFineSettings = async () => {
+    try {
+      setSavingSettings(true)
+      const response = await fetch('/api/system-settings', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ fines: fineSettings }),
+      })
+      if (response.ok) {
+        await notify.success('Success', 'Fine settings saved successfully')
+      } else {
+        const errorData = await response.json()
+        await notify.error('Error', errorData.error || 'Failed to save settings')
+      }
+    } catch (error) {
+      await notify.error('Error', 'Network error occurred while saving settings')
+    } finally {
+      setSavingSettings(false)
+    }
+  }
+
+  const handleFineSettingChange = (field: string, value: string) => {
+    const numValue = parseFloat(value) || 0
+    setFineSettings((prev) => ({
+      ...prev,
+      [field]: numValue,
+    }))
+  }
 
   const handleRefresh = () => {
     fetchOverdueData()
@@ -274,13 +329,6 @@ export default function OverdueManagementPage() {
                 <i className="fas fa-user-circle"></i>
                 User Penalty Summary
               </button>
-              <button
-                onClick={handleRefresh}
-                disabled={loading}
-                className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md text-sm font-medium transition-colors disabled:opacity-50"
-              >
-                {loading ? 'Refreshing...' : 'Refresh Data'}
-              </button>
             </div>
           </div>
         </div>
@@ -353,6 +401,19 @@ export default function OverdueManagementPage() {
             >
               Payment History ({paymentHistory.length})
             </button>
+            {session?.user?.role === UserRole.ADMIN && (
+              <button
+                onClick={() => setActiveTab('settings')}
+                className={`py-2 px-1 border-b-2 font-medium text-sm ${
+                  activeTab === 'settings'
+                    ? 'border-blue-500 text-blue-600'
+                    : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                }`}
+              >
+                <i className="fas fa-cog mr-1"></i>
+                Fine Settings
+              </button>
+            )}
           </nav>
         </div>
 
@@ -389,7 +450,7 @@ export default function OverdueManagementPage() {
         </div>
 
         {/* Content based on active tab */}
-        {loading && activeTab !== 'history' ? (
+        {loading && activeTab !== 'history' && activeTab !== 'settings' ? (
           <div className="p-8 text-center">
             <div className="text-gray-500">Loading overdue data...</div>
           </div>
@@ -478,6 +539,140 @@ export default function OverdueManagementPage() {
                         ))}
                       </tbody>
                     </table>
+                  </div>
+                )}
+              </div>
+            )}
+            {activeTab === 'settings' && session?.user?.role === UserRole.ADMIN && (
+              <div className="bg-white rounded-lg shadow-sm border">
+                {loadingSettings ? (
+                  <div className="p-8 text-center">
+                    <div className="text-gray-500">Loading fine settings...</div>
+                  </div>
+                ) : (
+                  <div className="p-6">
+                    <div className="mb-6">
+                      <h3 className="text-lg font-semibold text-gray-800 mb-2">
+                        Fine System Configuration
+                      </h3>
+                      <p className="text-sm text-gray-600">
+                        Configure fine rates for books and lockers, grace periods, and maximum fine amounts.
+                      </p>
+                    </div>
+                    
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
+                      <div>
+                        <label className="block text-sm font-medium mb-2 text-gray-700">
+                          Book Fine per Day (₱)
+                        </label>
+                        <input
+                          type="number"
+                          step="0.01"
+                          min="0"
+                          value={fineSettings.book_fine_per_day}
+                          onChange={(e) => handleFineSettingChange('book_fine_per_day', e.target.value)}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium mb-2 text-gray-700">
+                          Max Book Fine (₱)
+                        </label>
+                        <input
+                          type="number"
+                          step="0.01"
+                          min="0"
+                          value={fineSettings.max_book_fine}
+                          onChange={(e) => handleFineSettingChange('max_book_fine', e.target.value)}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium mb-2 text-gray-700">
+                          Book Grace Period (days)
+                        </label>
+                        <input
+                          type="number"
+                          min="0"
+                          value={fineSettings.grace_period_days}
+                          onChange={(e) => handleFineSettingChange('grace_period_days', e.target.value)}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium mb-2 text-gray-700">
+                          Locker Fine per Hour (₱)
+                        </label>
+                        <input
+                          type="number"
+                          step="0.01"
+                          min="0"
+                          value={fineSettings.locker_fine_per_hour}
+                          onChange={(e) => handleFineSettingChange('locker_fine_per_hour', e.target.value)}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium mb-2 text-gray-700">
+                          Max Locker Fine (₱)
+                        </label>
+                        <input
+                          type="number"
+                          step="0.01"
+                          min="0"
+                          value={fineSettings.max_locker_fine}
+                          onChange={(e) => handleFineSettingChange('max_locker_fine', e.target.value)}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium mb-2 text-gray-700">
+                          Locker Grace Period (hours)
+                        </label>
+                        <input
+                          type="number"
+                          min="0"
+                          value={fineSettings.grace_period_hours}
+                          onChange={(e) => handleFineSettingChange('grace_period_hours', e.target.value)}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        />
+                      </div>
+                    </div>
+                    
+                    <div className="bg-blue-50 border border-blue-200 p-4 rounded-lg mb-6">
+                      <h4 className="font-medium text-gray-900 mb-2">
+                        <i className="fas fa-info-circle text-blue-600 mr-2"></i>
+                        Current Fine Structure:
+                      </h4>
+                      <div className="text-sm text-gray-700 space-y-1">
+                        <p>
+                          <strong>Books:</strong> ₱{fineSettings.book_fine_per_day}/day after {fineSettings.grace_period_days} day(s) grace period (Max: ₱{fineSettings.max_book_fine})
+                        </p>
+                        <p>
+                          <strong>Lockers:</strong> ₱{fineSettings.locker_fine_per_hour}/hour after {fineSettings.grace_period_hours} hour(s) grace period (Max: ₱{fineSettings.max_locker_fine})
+                        </p>
+                      </div>
+                    </div>
+                    
+                    <div className="flex justify-end">
+                      <button
+                        onClick={handleSaveFineSettings}
+                        disabled={savingSettings}
+                        className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-md text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                      >
+                        {savingSettings ? (
+                          <>
+                            <i className="fas fa-spinner fa-spin"></i>
+                            Saving...
+                          </>
+                        ) : (
+                          <>
+                            <i className="fas fa-save"></i>
+                            Save Settings
+                          </>
+                        )}
+                      </button>
+                    </div>
                   </div>
                 )}
               </div>

@@ -103,14 +103,15 @@ export default function LockersPage() {
               </p>
               </div>
               
-                  <button 
-              onClick={handleRefresh}
-              disabled={loading}
-              className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium transition-colors shadow-sm disabled:opacity-50"
-            >
-              <i className={`fas fa-sync-alt mr-2 ${loading ? 'fa-spin' : ''}`}></i>
-              Refresh
-                  </button>
+              {(userRole === UserRole.ADMIN || userRole === UserRole.SUPER_ADMIN) && (
+                <a 
+                  href="/lockers/archive"
+                  className="bg-gray-600 hover:bg-gray-700 text-white px-4 py-2 rounded-lg font-medium transition-colors shadow-sm flex items-center"
+                >
+                  <i className="fas fa-archive mr-2"></i>
+                  View Archive
+                </a>
+              )}
           </div>
         </div>
                   </div>

@@ -121,10 +121,6 @@ function SuperAdminView({ className }: SuperAdminViewProps) {
             <i className="fas fa-plus text-xs" />
             Create Admin
           </button>
-          <button className="bg-purple-600 hover:bg-purple-700 text-white px-3 py-2 rounded text-xs font-medium transition-colors flex items-center gap-1">
-            <i className="fas fa-cog text-xs" />
-            System Settings
-          </button>
           <button className="bg-orange-600 hover:bg-orange-700 text-white px-3 py-2 rounded text-xs font-medium transition-colors flex items-center gap-1">
             <i className="fas fa-file-alt text-xs" />
             Full Logs

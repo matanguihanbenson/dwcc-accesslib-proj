@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useMemo } from 'react'
 import { useSession } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -13,9 +13,8 @@ import { Pagination, PaginationControls } from '@/components/ui/pagination'
 import { UserRole, LibraryUser, UserType, UserStatus } from '@/types'
 import { formatDate } from '@/lib/utils'
 import { notify } from '@/lib/notification'
-import { useApiSWR, useApi, apiCache, API_ENDPOINTS } from '@/lib/hooks/useApi'
+import { useApiSWR, useApi, API_ENDPOINTS } from '@/lib/hooks/useApi'
 import { useCacheManager } from '@/lib/hooks/useCacheManager'
-import { RealTimeStatus } from '@/components/ui/real-time-status'
 
 export default function LibraryUsersPage() {
   const { data: session, status } = useSession()
@@ -55,7 +54,7 @@ export default function LibraryUsersPage() {
   )
 
   // Mutation hook for status changes
-  const { execute: toggleUserStatus, loading: toggleLoading } = useApi({
+  const { execute: toggleUserStatus } = useApi({
     onSuccess: (data) => {
       notify.success('Success', data.message || 'User status updated successfully')
       // Immediately refresh the data after successful mutation
@@ -65,6 +64,18 @@ export default function LibraryUsersPage() {
     },
     onError: (error) => {
       notify.error('Error', error || 'Failed to update user status')
+    }
+  })
+
+  // Mutation hook for archive
+  const { execute: archiveUser, loading: archiveLoading } = useApi({
+    onSuccess: () => {
+      notify.success('Success', 'User archived successfully')
+      refreshUsers()
+      invalidateUserData()
+    },
+    onError: (error) => {
+      notify.error('Error', error || 'Failed to archive user')
     }
   })
 
@@ -84,9 +95,27 @@ export default function LibraryUsersPage() {
     }
   }
 
+  // Handle archive user
+  const handleArchiveUser = async (userId: number, fullName: string) => {
+    const confirmed = await notify.confirm(
+      'Archive User',
+      `Are you sure you want to archive ${fullName}? Archived users can be restored from the archive.`
+    )
+
+    if (confirmed) {
+      await archiveUser(`/api/library-users/${userId}/archive`, {
+        method: 'PATCH',
+        body: JSON.stringify({ archive: true })
+      })
+    }
+  }
+
   // Client-side filtering and pagination (for better performance with real-time updates)
   const filteredUsers = useMemo(() => {
     return users.filter(user => {
+      // Exclude archived users from main view
+      if (user.status === 'ARCHIVED') return false
+      
       const matchesSearch = searchQuery === '' || (
         (user.full_name?.toLowerCase().includes(searchQuery.toLowerCase()) || false) ||
         user.account_id.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -114,11 +143,6 @@ export default function LibraryUsersPage() {
   const handleItemsPerPageChange = (newItemsPerPage: number) => {
     setItemsPerPage(newItemsPerPage)
     setCurrentPage(1)
-  }
-
-  const handleViewUser = (user: LibraryUser) => {
-    setSelectedUser(user)
-    setShowUserModal(true)
   }
 
   const handleCloseUserModal = () => {
@@ -185,46 +209,27 @@ export default function LibraryUsersPage() {
             Manage students, employees, alumni, and guests
           </p>
         </div>
-        {userRole === UserRole.SUPER_ADMIN ? (
+        {userRole === UserRole.SUPER_ADMIN && (
           <div className="flex items-center space-x-2">
             <Button 
               variant="outline" 
-              onClick={handleRefresh}
-              disabled={isLoading || toggleLoading}
-              title="Refresh users list"
+              onClick={() => router.push('/library-users/archive')}
             >
-              <i className={`fas fa-sync-alt mr-2 ${isLoading ? 'fa-spin' : ''}`} />
-              Refresh
+              <i className="fas fa-archive mr-2" />
+              View Archive
             </Button>
             <Button onClick={() => router.push('/library-users/add')}>
               <i className="fas fa-plus mr-2" />
               Add User
             </Button>
           </div>
-        ) : (
-          <Button 
-            variant="outline" 
-            onClick={handleRefresh}
-            disabled={isLoading || toggleLoading}
-            title="Refresh users list"
-          >
-            <i className={`fas fa-sync-alt mr-2 ${isLoading ? 'fa-spin' : ''}`} />
-            Refresh
-          </Button>
         )}
       </div>
 
       <Card>
         <CardHeader className="pb-3">
           <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-3">
-              <CardTitle className="text-lg">Users</CardTitle>
-              <RealTimeStatus
-                isLoading={isLoading}
-                error={error}
-                onRefresh={handleRefresh}
-              />
-            </div>
+            <CardTitle className="text-lg">Users</CardTitle>
             <div className="flex items-center space-x-3">
               <Input
                 placeholder="Search users..."
@@ -340,10 +345,20 @@ export default function LibraryUsersPage() {
                                       : 'text-green-600 hover:text-green-900 border-green-600 hover:bg-green-50'
                                   }`}
                                   title={user.status === 'ACTIVE' ? 'Deactivate User' : 'Activate User'}
+                                  disabled={archiveLoading}
                                 >
                                   <i className={`fas ${user.status === 'ACTIVE' ? 'fa-user-slash' : 'fa-user-check'} text-xs`}></i>
                                 </Button>
-                                
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={() => handleArchiveUser(user.user_id, user.full_name)}
+                                  className="h-7 w-7 p-0 text-gray-600 hover:text-gray-900 border-gray-600 hover:bg-gray-50"
+                                  title="Archive User"
+                                  disabled={archiveLoading}
+                                >
+                                  <i className="fas fa-archive text-xs"></i>
+                                </Button>
                               </>
                             )}
                           </div>

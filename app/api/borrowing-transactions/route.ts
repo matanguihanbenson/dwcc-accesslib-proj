@@ -130,7 +130,18 @@ export const GET = withAuth(
         }
       })
 
-      return createSuccessResponse(transactions)
+      // Transform authors array to book_author string
+      const transformedTransactions = transactions.map(tx => ({
+        ...tx,
+        book: {
+          ...tx.book,
+          book_author: tx.book.authors && tx.book.authors.length > 0
+            ? tx.book.authors[0].name
+            : 'Unknown Author'
+        }
+      }))
+
+      return createSuccessResponse(transformedTransactions)
     }
     
     // Map optional status query used by UI (PENDING) to underlying filter if needed
@@ -150,10 +161,15 @@ export const POST = withAuth(
     async (req: NextRequest, session: any) => {
       try {
         const body = await req.json()
-        const { isbn, book_id, user_id, due_date, condition_on_borrow, notes } = body || {}
+        const { isbn, book_id, user_id, department_id, office_id, borrower_representative, due_date, condition_on_borrow, notes } = body || {}
 
-        if (!user_id || (!isbn && !book_id)) {
-          return createErrorResponse('isbn or book_id and user_id are required', 400, 'VALIDATION_ERROR')
+        // Validate that at least one borrower type is specified
+        if (!user_id && !department_id && !office_id) {
+          return createErrorResponse('At least one of user_id, department_id, or office_id is required', 400, 'VALIDATION_ERROR')
+        }
+
+        if (!isbn && !book_id) {
+          return createErrorResponse('Either isbn or book_id is required', 400, 'VALIDATION_ERROR')
         }
 
         // Find the book first
@@ -165,32 +181,68 @@ export const POST = withAuth(
           return createErrorResponse(`Book not found`, 404, 'BOOK_NOT_FOUND')
         }
 
-        // Check for existing pending or active transaction for this user and book
-        const existingTransaction = await prisma.bookTransaction.findFirst({
-          where: {
-            book_id: book.book_id,
-            user_id: Number(user_id),
-            status: {
-              in: ['PENDING_APPROVAL', 'ACTIVE']
-            }
+        // Check for existing pending or active transaction for this borrower and book
+        const existingWhere: any = {
+          book_id: book.book_id,
+          status: {
+            in: ['PENDING_APPROVAL', 'ACTIVE']
           }
+        }
+
+        if (user_id) {
+          existingWhere.user_id = Number(user_id)
+        } else if (department_id) {
+          existingWhere.department_id = Number(department_id)
+        } else if (office_id) {
+          existingWhere.office_id = Number(office_id)
+        }
+
+        const existingTransaction = await prisma.bookTransaction.findFirst({
+          where: existingWhere
         })
 
         if (existingTransaction) {
-          return createErrorResponse('User already has a pending or active transaction for this book', 400, 'DUPLICATE_TRANSACTION')
+          const borrowerType = user_id ? 'User' : department_id ? 'Department' : 'Office'
+          return createErrorResponse(`${borrowerType} already has a pending or active transaction for this book`, 400, 'DUPLICATE_TRANSACTION')
         }
 
-        // Validate that the user exists
-        const userExists = await prisma.user.findUnique({
-          where: { user_id: Number(user_id) }
-        })
+        // Validate borrower exists
+        if (user_id) {
+          const userExists = await prisma.user.findUnique({
+            where: { user_id: Number(user_id) }
+          })
 
-        if (!userExists) {
-          return createErrorResponse(`User with ID ${user_id} not found`, 404, 'USER_NOT_FOUND')
-        }
+          if (!userExists) {
+            return createErrorResponse(`User with ID ${user_id} not found`, 404, 'USER_NOT_FOUND')
+          }
 
-        if (userExists.status !== 'ACTIVE') {
-          return createErrorResponse(`User account is not active (status: ${userExists.status})`, 400, 'USER_INACTIVE')
+          if (userExists.status !== 'ACTIVE') {
+            return createErrorResponse(`User account is not active (status: ${userExists.status})`, 400, 'USER_INACTIVE')
+          }
+        } else if (department_id) {
+          const departmentExists = await prisma.department.findUnique({
+            where: { department_id: Number(department_id) }
+          })
+
+          if (!departmentExists) {
+            return createErrorResponse(`Department with ID ${department_id} not found`, 404, 'DEPARTMENT_NOT_FOUND')
+          }
+
+          if (!departmentExists.is_active) {
+            return createErrorResponse(`Department is not active`, 400, 'DEPARTMENT_INACTIVE')
+          }
+        } else if (office_id) {
+          const officeExists = await prisma.office.findUnique({
+            where: { office_id: Number(office_id) }
+          })
+
+          if (!officeExists) {
+            return createErrorResponse(`Office with ID ${office_id} not found`, 404, 'OFFICE_NOT_FOUND')
+          }
+
+          if (!officeExists.is_active) {
+            return createErrorResponse(`Office is not active`, 400, 'OFFICE_INACTIVE')
+          }
         }
 
         if (!book) {
@@ -212,16 +264,30 @@ export const POST = withAuth(
         }
 
         // Create pending approval transaction
+        const transactionData: any = {
+          book_id: book.book_id,
+          due_date: due_date ? new Date(due_date) : null,
+          status: 'PENDING_APPROVAL',
+          requested_by: requestedByUserId,
+          condition_on_borrow: condition_on_borrow || null,
+          notes: notes || null,
+        }
+
+        if (user_id) {
+          transactionData.user_id = Number(user_id)
+        }
+        if (department_id) {
+          transactionData.department_id = Number(department_id)
+        }
+        if (office_id) {
+          transactionData.office_id = Number(office_id)
+        }
+        if (borrower_representative) {
+          transactionData.borrower_representative = borrower_representative
+        }
+
         const transaction = await prisma.bookTransaction.create({
-          data: {
-            book_id: book.book_id,
-            user_id: Number(user_id),
-            due_date: due_date ? new Date(due_date) : null,
-            status: 'PENDING_APPROVAL',
-            requested_by: requestedByUserId,
-            condition_on_borrow: condition_on_borrow || null,
-            notes: notes || null,
-          },
+          data: transactionData,
           include: {
             book: {
               select: {
@@ -233,12 +299,24 @@ export const POST = withAuth(
                 }
               }
             },
-            user: {
+            user: user_id ? {
               select: {
                 full_name: true,
                 account_id: true
               }
-            }
+            } : undefined,
+            department: department_id ? {
+              select: {
+                name: true,
+                code: true
+              }
+            } : undefined,
+            office: office_id ? {
+              select: {
+                name: true,
+                code: true
+              }
+            } : undefined
           }
         })
 
@@ -259,16 +337,37 @@ export const POST = withAuth(
           })
 
           if (adminUsers.length > 0) {
+            // Determine borrower info for notification
+            let borrowerName = ''
+            let borrowerIdentifier = ''
+            
+            if (transaction.user) {
+              borrowerName = transaction.user.full_name
+              borrowerIdentifier = transaction.user.account_id
+            } else if (transaction.department) {
+              borrowerName = transaction.department.name
+              borrowerIdentifier = transaction.department.code
+              if (transaction.borrower_representative) {
+                borrowerName += ` (Rep: ${transaction.borrower_representative})`
+              }
+            } else if (transaction.office) {
+              borrowerName = transaction.office.name
+              borrowerIdentifier = transaction.office.code
+              if (transaction.borrower_representative) {
+                borrowerName += ` (Rep: ${transaction.borrower_representative})`
+              }
+            }
+
             const notifications = adminUsers.map(admin => ({
               user_id: admin.user.user_id,
               type: NotificationType.PENDING_APPROVAL,
               title: 'New Borrow Request',
-              message: `${transaction.user.full_name} (${transaction.user.account_id}) has requested to borrow "${transaction.book.title}"${transaction.book.authors && transaction.book.authors.length > 0 ? ` by ${transaction.book.authors[0].name}` : ''}. Click to review and approve.`,
+              message: `${borrowerName} (${borrowerIdentifier}) has requested to borrow "${transaction.book.title}"${transaction.book.authors && transaction.book.authors.length > 0 ? ` by ${transaction.book.authors[0].name}` : ''}. Click to review and approve.`,
               metadata: {
                 transactionId: transaction.transaction_id,
                 bookTitle: transaction.book.title,
-                borrowerName: transaction.user.full_name,
-                borrowerAccountId: transaction.user.account_id,
+                borrowerName: borrowerName,
+                borrowerIdentifier: borrowerIdentifier,
                 redirectUrl: '/books?tab=pending'
               }
             }))
@@ -290,7 +389,7 @@ export const POST = withAuth(
     },
     {
       ttl: 15000, // 15 seconds prevention window for borrowing
-      keyFields: ['book_id', 'isbn', 'user_id'] // Key fields for duplicate detection
+      keyFields: ['book_id', 'isbn', 'user_id', 'department_id', 'office_id'] // Key fields for duplicate detection
     }
   ),
   [UserRole.STAFF]

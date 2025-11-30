@@ -16,7 +16,7 @@ function getTransporter(): Transporter {
         port: 587,
         secure: false, // Use TLS
         auth: {
-          user: process.env.SMTP_USER || 'matanguihanmarkbenson@gmail.com',
+          user: process.env.SMTP_USER || 'bangat2707@gmail.com',
           pass: appPassword,
         },
         tls: {
@@ -58,7 +58,7 @@ export async function sendEmail(options: SendEmailOptions) {
     console.log('   ✓ Transporter obtained')
     
     const mailOptions = {
-      from: options.from || process.env.SMTP_FROM || 'DWCC Library <matanguihanmarkbenson@gmail.com>',
+      from: options.from || process.env.SMTP_FROM || 'DWCC Library <dwccaccesslib@noreply.com>',
       to: options.to,
       subject: options.subject,
       html: options.html,

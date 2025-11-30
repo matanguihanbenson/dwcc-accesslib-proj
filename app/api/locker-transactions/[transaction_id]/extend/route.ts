@@ -43,20 +43,36 @@ export const PATCH = withAuth(
         : new Date(borrowTime.getTime() + 2 * 60 * 60 * 1000) // 2 hours free use
       const newDueTime = new Date(currentDueTime.getTime() + hours * 60 * 60 * 1000)
 
-      const updated = await prisma.lockerTransaction.update({
-        where: { transaction_id: transactionId },
-        data: {
-          due_time: newDueTime
-        },
-        include: {
-          locker: true,
-          user: {
-            select: {
-              full_name: true,
-              account_id: true
+      // Use transaction to update both locker_transaction and delete any pending overdue settlements
+      const updated = await prisma.$transaction(async (tx) => {
+        // Update the locker transaction with new due time and reset penalty
+        const updatedTransaction = await tx.lockerTransaction.update({
+          where: { transaction_id: transactionId },
+          data: {
+            due_time: newDueTime,
+            penalty: 0 // Reset penalty since time is extended
+          },
+          include: {
+            locker: true,
+            user: {
+              select: {
+                full_name: true,
+                account_id: true
+              }
             }
           }
-        }
+        })
+
+        // Delete any pending overdue settlements for this locker transaction
+        await tx.overdueSettlement.deleteMany({
+          where: {
+            transaction_type: 'LOCKER',
+            transaction_id: transactionId,
+            status: { in: ['PENDING', 'PARTIAL'] }
+          }
+        })
+
+        return updatedTransaction
       })
 
       // Log the action

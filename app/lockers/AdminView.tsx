@@ -144,10 +144,56 @@ function AdminView({ lockers, transactions, onRefresh }: AdminViewProps) {
         onRefresh()
       } else {
         const error = await response.json()
-        notify.error('Error', error.error || 'Failed to add locker')
+        
+        // Check if there's an archived locker with the same name
+        if (error.error === 'ARCHIVED_LOCKER_EXISTS') {
+          setIsSubmitting(false)
+          
+          const confirmed = await notify.confirm(
+            'Archived Locker Found',
+            `Locker ${lockerForm.lockerNumber} exists in the archive. Would you like to restore it instead?`
+          )
+          
+          if (confirmed) {
+            // Restore the archived locker
+            await handleRestoreArchivedLocker(error.data.locker_id)
+          }
+          return
+        }
+        
+        notify.error('Error', error.message || error.error || 'Failed to add locker')
       }
     } catch (error) {
       notify.error('Error', 'Failed to add locker. Please try again.')
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
+  const handleRestoreArchivedLocker = async (lockerId: number) => {
+    setIsSubmitting(true)
+    try {
+      const response = await fetch(`/api/lockers/${lockerId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({
+          status: 'AVAILABLE',
+          unarchive: true
+        })
+      })
+
+      if (response.ok) {
+        notify.success('Success', 'Locker restored from archive successfully!')
+        setShowAddLockerModal(false)
+        setLockerForm({ lockerNumber: '', location: '', status: 'AVAILABLE' })
+        onRefresh()
+      } else {
+        const error = await response.json()
+        notify.error('Error', error.error || 'Failed to restore locker')
+      }
+    } catch (error) {
+      notify.error('Error', 'Failed to restore locker. Please try again.')
     } finally {
       setIsSubmitting(false)
     }
@@ -520,10 +566,10 @@ function AdminView({ lockers, transactions, onRefresh }: AdminViewProps) {
                       {locker.status !== 'OCCUPIED' && (
                         <button
                           onClick={() => handleArchiveLocker(locker)}
-                          className="text-red-600 hover:text-red-900"
+                          className="text-gray-600 hover:text-gray-900"
                           title="Archive Locker"
                         >
-                          <i className="fas fa-trash"></i>
+                          <i className="fas fa-archive"></i>
                         </button>
                       )}
                   </td>
@@ -582,18 +628,37 @@ function AdminView({ lockers, transactions, onRefresh }: AdminViewProps) {
                       <div className="text-xs text-gray-500">{tx.user.account_id}</div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm">
-                      {new Date(tx.borrow_time).toLocaleString()}
+                      {new Date(tx.borrow_time).toLocaleString('en-US', { 
+                        year: 'numeric',
+                        month: '2-digit',
+                        day: '2-digit',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                        second: '2-digit',
+                        hour12: true,
+                        timeZone: 'Asia/Manila'
+                      })}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm">
-                      {tx.return_time ? new Date(tx.return_time).toLocaleString() : '-'}
+                      {tx.return_time ? new Date(tx.return_time).toLocaleString('en-US', { 
+                        year: 'numeric',
+                        month: '2-digit',
+                        day: '2-digit',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                        second: '2-digit',
+                        hour12: true,
+                        timeZone: 'Asia/Manila'
+                      }) : '-'}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm">
                       {(() => {
                         if (tx.return_time) {
-                          // For completed transactions, calculate based on borrow and return time
+                          // For completed transactions, calculate duration correctly
+                          // Use absolute to guard against timezone drift/mismatch
                           const borrowTime = new Date(tx.borrow_time)
                           const returnTime = new Date(tx.return_time)
-                          const timeUsedMs = returnTime.getTime() - borrowTime.getTime()
+                          const timeUsedMs = Math.abs(returnTime.getTime() - borrowTime.getTime())
                           return <span className="font-mono">{formatTimeHMS(timeUsedMs)}</span>
                         } else {
                           // For active transactions, use current time for real-time tracking

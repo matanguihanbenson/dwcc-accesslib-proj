@@ -46,7 +46,18 @@ export async function PATCH(
 
     const returnTime = new Date()
     
-    // Calculate penalty based on 2 hours free use + 20 pesos per hour exceeded
+    // Get fine settings from system config
+    const fineSettings = await prisma.systemConfig.findMany({
+      where: {
+        key: { in: ['locker_fine_per_hour', 'max_locker_fine', 'grace_period_hours'] }
+      }
+    })
+    
+    const lockerFinePerHour = parseFloat(fineSettings.find(s => s.key === 'locker_fine_per_hour')?.value || '20')
+    const maxLockerFine = parseFloat(fineSettings.find(s => s.key === 'max_locker_fine')?.value || '500')
+    const gracePeriodHours = parseInt(fineSettings.find(s => s.key === 'grace_period_hours')?.value || '2')
+    
+    // Calculate penalty based on grace period + fine per hour exceeded
     let penalty = transaction.penalty
     const borrowTime = new Date(transaction.borrow_time)
     const dueTime = transaction.due_time ? new Date(transaction.due_time) : null
@@ -59,16 +70,22 @@ export async function PATCH(
       if (returnTime > dueTime) {
         const exceededMs = returnTime.getTime() - dueTime.getTime()
         const exceededHours = exceededMs / (1000 * 60 * 60)
-        calculatedPenalty = Math.ceil(exceededHours) * 20 // 20 pesos per hour, rounded up
+        calculatedPenalty = Math.min(
+          Math.ceil(exceededHours) * lockerFinePerHour,
+          maxLockerFine
+        )
       }
     } else {
-      // No due_time, check if exceeded 2 hours free use
+      // No due_time, check if exceeded grace period free use
       const timeUsedMs = returnTime.getTime() - borrowTime.getTime()
       const hoursUsed = timeUsedMs / (1000 * 60 * 60)
       
-      if (hoursUsed > 2) {
-        const exceededHours = hoursUsed - 2
-        calculatedPenalty = Math.ceil(exceededHours) * 20
+      if (hoursUsed > gracePeriodHours) {
+        const exceededHours = hoursUsed - gracePeriodHours
+        calculatedPenalty = Math.min(
+          Math.ceil(exceededHours) * lockerFinePerHour,
+          maxLockerFine
+        )
       }
     }
     

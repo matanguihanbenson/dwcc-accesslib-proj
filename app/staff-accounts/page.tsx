@@ -87,27 +87,7 @@ function StaffAccounts() {
     }
   })
 
-  const { execute: resetPassword, loading: resetLoading } = useApi({
-    onSuccess: (data) => {
-      notify.success('Password Reset', data.message || 'Password reset successfully')
-      refreshStaffUsers()
-      invalidateUserData()
-    },
-    onError: (error) => {
-      notify.error('Error', error || 'Failed to reset password')
-    }
-  })
-
-  const { execute: demoteStaff, loading: demoteLoading } = useApi({
-    onSuccess: (data) => {
-      notify.success('Success', data.message || 'Staff demoted successfully')
-      refreshStaffUsers()
-      invalidateUserData()
-    },
-    onError: (error) => {
-      notify.error('Error', error || 'Failed to demote staff')
-    }
-  })
+  const [resetPasswordLoading, setResetPasswordLoading] = useState(false)
 
   useEffect(() => {
     // Middleware guards this route; once mounted, enable data fetching
@@ -135,22 +115,41 @@ function StaffAccounts() {
   }
 
     const handleResetPassword = async (userId: number, fullName: string, newPassword: string) => {
-    await resetPassword(`/api/users/${userId}/reset-password`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ newPassword }),
-    })
-  }
+    try {
+      setResetPasswordLoading(true)
+      
+      const response = await fetch(`/api/users/${userId}/reset-password`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include',
+        body: JSON.stringify({ newPassword })
+      })
 
-  const handleDemote = async (userAccountId: number) => {
-    const ok = await notify.confirm('Demote Staff to User?', 'This will revoke staff privileges and set role to USER.')
-    if (!ok) return
-    
-    await demoteStaff(`/api/users/${userAccountId}/demote`, {
-      method: 'PATCH',
-    })
+      if (response.ok) {
+        const data = await response.json()
+        
+        await notify.success(
+          'Password Reset', 
+          `Password reset successfully for ${fullName}. New password: "${newPassword}"`
+        )
+        
+        // Refresh the data
+        setTimeout(() => {
+          refreshStaffUsers()
+          invalidateUserData()
+        }, 500)
+      } else {
+        const errorData = await response.json()
+        await notify.error('Error', errorData.error || 'Failed to reset password')
+      }
+    } catch (error) {
+      console.error('Error resetting password:', error)
+      await notify.error('Error', 'Network error occurred')
+    } finally {
+      setResetPasswordLoading(false)
+    }
   }
 
   const handleOpenPasswordResetModal = (userId: number, fullName: string) => {
@@ -401,16 +400,6 @@ function StaffAccounts() {
                             >
                               <i className="fas fa-key"></i>
                             </button>
-
-                            {(userRole === 'ADMIN' || userRole === 'SUPER_ADMIN') && (
-                              <button
-                                onClick={() => handleDemote(user.id)}
-                                className="text-red-600 hover:text-red-900 px-2 py-1 text-sm border border-red-600 hover:bg-red-50 rounded transition-colors"
-                                title="Demote to User"
-                              >
-                                <i className="fas fa-user-minus"></i>
-                              </button>
-                            )}
                           </div>
                         </td>
                       </tr>

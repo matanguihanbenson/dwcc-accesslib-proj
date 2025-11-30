@@ -9,15 +9,22 @@ export const GET = withAuth(
   async (req: NextRequest, session: any) => {
     try {
       const { searchParams } = new URL(req.url)
-      const status = searchParams.get('status') // 'AVAILABLE', 'OCCUPIED', 'DAMAGED', 'MAINTENANCE'
+      const status = searchParams.get('status') // 'AVAILABLE', 'OCCUPIED', 'DAMAGED', 'MAINTENANCE', 'ARCHIVED'
       const includeTransactions = searchParams.get('include_transactions') === 'true'
 
-      const whereClause: any = {
-        archived_at: null // Don't show archived lockers
-      }
+      const whereClause: any = {}
 
-      if (status) {
-        whereClause.status = status
+      // If status is ARCHIVED, show only archived lockers
+      if (status === 'ARCHIVED') {
+        whereClause.archived_at = { not: null }
+        whereClause.status = 'ARCHIVED'
+      } else {
+        // Otherwise, exclude archived lockers
+        whereClause.archived_at = null
+        
+        if (status) {
+          whereClause.status = status
+        }
       }
 
       const lockers = await prisma.locker.findMany({
@@ -98,7 +105,7 @@ export const POST = withAuth(
         return createErrorResponse('Locker number and location are required', 400)
       }
 
-      // Check if locker number already exists
+      // Check if locker number already exists (non-archived)
       const existing = await prisma.locker.findFirst({
         where: {
           locker_number,
@@ -108,6 +115,27 @@ export const POST = withAuth(
 
       if (existing) {
         return createErrorResponse('Locker number already exists', 409)
+      }
+
+      // Check if there's an archived locker with this number
+      const archivedLocker = await prisma.locker.findFirst({
+        where: {
+          locker_number,
+          archived_at: { not: null }
+        }
+      })
+
+      if (archivedLocker) {
+        return NextResponse.json({
+          success: false,
+          error: 'ARCHIVED_LOCKER_EXISTS',
+          message: `Locker ${locker_number} exists in archive`,
+          data: {
+            locker_id: archivedLocker.locker_id,
+            locker_number: archivedLocker.locker_number,
+            location: archivedLocker.location
+          }
+        }, { status: 409 })
       }
 
       const locker = await prisma.locker.create({

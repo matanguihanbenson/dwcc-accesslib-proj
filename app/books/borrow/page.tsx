@@ -22,6 +22,20 @@ interface User {
   program?: { name: string }
 }
 
+interface Department {
+  department_id: number
+  name: string
+  code: string
+  description?: string
+}
+
+interface Office {
+  office_id: number
+  name: string
+  code: string
+  description?: string
+}
+
 interface Book {
   book_id: number
   title: string
@@ -36,24 +50,39 @@ interface Book {
   location?: string
 }
 
+type BorrowerTab = 'user' | 'department' | 'office'
+
 export default function BorrowBooksPage() {
   const { data: session, status } = useSession()
   const router = useRouter()
   const [authReady, setAuthReady] = useState(false)
   const [loading, setLoading] = useState(false)
   
+  // Tab state
+  const [activeTab, setActiveTab] = useState<BorrowerTab>('user')
+  
   // Form data
   const [isbn, setIsbn] = useState('')
   const [accountId, setAccountId] = useState('')
+  const [departmentId, setDepartmentId] = useState('')
+  const [officeId, setOfficeId] = useState('')
+  const [representative, setRepresentative] = useState('')
   const [dueDate, setDueDate] = useState('')
   const [condition, setCondition] = useState('GOOD')
   const [notes, setNotes] = useState('')
   
-  // Book and user data
+  // Book and borrower data
   const [selectedBook, setSelectedBook] = useState<Book | null>(null)
   const [selectedUser, setSelectedUser] = useState<User | null>(null)
   const [bookLoading, setBookLoading] = useState(false)
   const [userLoading, setUserLoading] = useState(false)
+
+  // Fetch departments and offices
+  const { data: departmentsResponse } = useApiSWR<any>(activeTab === 'department' ? '/api/departments?status=true' : null)
+  const { data: officesResponse } = useApiSWR<any>(activeTab === 'office' ? '/api/offices?status=true' : null)
+
+  const departments = Array.isArray(departmentsResponse) ? departmentsResponse : (departmentsResponse?.data || [])
+  const offices = Array.isArray(officesResponse) ? officesResponse : (officesResponse?.data || [])
 
   // Fetch grace period and set default due date
   useEffect(() => {
@@ -63,23 +92,18 @@ export default function BorrowBooksPage() {
         const result = await response.json()
         
         if (response.ok && result.data) {
-          // Use grace period from database, default to 3 if not found
           const gracePeriodDays = result.data.grace_period_days || 3
           const defaultDueDate = new Date()
           defaultDueDate.setDate(defaultDueDate.getDate() + gracePeriodDays)
-          
-          // Format as YYYY-MM-DD for input[type="date"]
           const formattedDate = defaultDueDate.toISOString().split('T')[0]
           setDueDate(formattedDate)
         } else {
-          // Fallback to 3 days if API fails
           const defaultDueDate = new Date()
           defaultDueDate.setDate(defaultDueDate.getDate() + 3)
           const formattedDate = defaultDueDate.toISOString().split('T')[0]
           setDueDate(formattedDate)
         }
       } catch (error) {
-        // Fallback to 3 days if API fails
         const defaultDueDate = new Date()
         defaultDueDate.setDate(defaultDueDate.getDate() + 3)
         const formattedDate = defaultDueDate.toISOString().split('T')[0]
@@ -92,7 +116,7 @@ export default function BorrowBooksPage() {
     }
   }, [authReady])
 
-  // Authentication check (matching other pages)
+  // Authentication check
   useEffect(() => {
     const checkAuth = async () => {
       if (status === 'loading') {
@@ -170,9 +194,7 @@ export default function BorrowBooksPage() {
       if (response?.ok && result?.data) {
         setSelectedBook(result.data)
         
-        // Only show alerts if explicitly requested (on blur or manual lookup)
         if (showAlerts) {
-          // Check book availability
           if (result.data.status !== 'AVAILABLE') {
             await Swal.fire({
               icon: 'warning',
@@ -191,7 +213,6 @@ export default function BorrowBooksPage() {
         }
       } else {
         setSelectedBook(null)
-        // Only show error alerts if explicitly requested
         if (showAlerts) {
           await Swal.fire({
             icon: 'error',
@@ -203,7 +224,6 @@ export default function BorrowBooksPage() {
       }
     } catch (error) {
       setSelectedBook(null)
-      // Only show error alerts if explicitly requested
       if (showAlerts) {
         await Swal.fire({
           icon: 'error',
@@ -232,9 +252,7 @@ export default function BorrowBooksPage() {
       if (response.ok && result.data) {
         setSelectedUser(result.data)
         
-        // Only show alerts if explicitly requested (on blur or manual lookup)
         if (showAlerts) {
-          // Check user status
           if (result.data.status === 'INACTIVE') {
             await Swal.fire({
               icon: 'warning',
@@ -260,7 +278,6 @@ export default function BorrowBooksPage() {
         }
       } else {
         setSelectedUser(null)
-        // Only show error alerts if explicitly requested
         if (showAlerts) {
           await Swal.fire({
             icon: 'error',
@@ -272,7 +289,6 @@ export default function BorrowBooksPage() {
       }
     } catch (error) {
       setSelectedUser(null)
-      // Only show error alerts if explicitly requested
       if (showAlerts) {
         await Swal.fire({
           icon: 'error',
@@ -291,7 +307,6 @@ export default function BorrowBooksPage() {
     const value = e.target.value
     setIsbn(value)
     
-    // Clear selected book when input changes
     if (value.length < 3) {
       setSelectedBook(null)
     }
@@ -313,7 +328,6 @@ export default function BorrowBooksPage() {
     const value = e.target.value
     setAccountId(value)
     
-    // Auto-lookup when account ID has reasonable length
     if (value.length >= 3) {
       lookupUser(value)
     } else {
@@ -335,7 +349,8 @@ export default function BorrowBooksPage() {
       return
     }
 
-    if (!selectedUser) {
+    // Validate borrower selection based on active tab
+    if (activeTab === 'user' && !selectedUser) {
       await Swal.fire({
         icon: 'warning',
         title: 'No User Selected',
@@ -345,7 +360,27 @@ export default function BorrowBooksPage() {
       return
     }
 
-    if (selectedUser.status !== 'ACTIVE') {
+    if (activeTab === 'department' && !departmentId) {
+      await Swal.fire({
+        icon: 'warning',
+        title: 'No Department Selected',
+        text: 'Please select a department',
+        confirmButtonColor: '#f59e0b'
+      })
+      return
+    }
+
+    if (activeTab === 'office' && !officeId) {
+      await Swal.fire({
+        icon: 'warning',
+        title: 'No Office Selected',
+        text: 'Please select an office',
+        confirmButtonColor: '#f59e0b'
+      })
+      return
+    }
+
+    if (activeTab === 'user' && selectedUser.status !== 'ACTIVE') {
       await Swal.fire({
         icon: 'error',
         title: 'Cannot Process Request',
@@ -381,16 +416,31 @@ export default function BorrowBooksPage() {
 
     setLoading(true)
     try {
+      const requestBody: any = { 
+        isbn: selectedBook.isbn,
+        due_date: dueDate || null,
+        condition_on_borrow: condition,
+        notes: notes.trim() || null
+      }
+
+      if (activeTab === 'user') {
+        requestBody.user_id = selectedUser!.user_id
+      } else if (activeTab === 'department') {
+        requestBody.department_id = Number(departmentId)
+        if (representative.trim()) {
+          requestBody.borrower_representative = representative.trim()
+        }
+      } else if (activeTab === 'office') {
+        requestBody.office_id = Number(officeId)
+        if (representative.trim()) {
+          requestBody.borrower_representative = representative.trim()
+        }
+      }
+
       const response = await fetch('/api/borrowing-transactions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ 
-          isbn: selectedBook.isbn,
-          user_id: selectedUser.user_id,
-          due_date: dueDate || null,
-          condition_on_borrow: condition,
-          notes: notes.trim() || null
-        })
+        body: JSON.stringify(requestBody)
       })
 
       const result = await response.json()
@@ -403,9 +453,12 @@ export default function BorrowBooksPage() {
           confirmButtonColor: '#10b981'
         })
         
-        // Reset form and re-populate due date with grace period
+        // Reset form
         setIsbn('')
         setAccountId('')
+        setDepartmentId('')
+        setOfficeId('')
+        setRepresentative('')
         setCondition('GOOD')
         setNotes('')
         setSelectedBook(null)
@@ -451,6 +504,42 @@ export default function BorrowBooksPage() {
       })
     } finally {
       setLoading(false)
+    }
+  }
+
+  const clearForm = async () => {
+    setIsbn('')
+    setAccountId('')
+    setDepartmentId('')
+    setOfficeId('')
+    setRepresentative('')
+    setCondition('GOOD')
+    setNotes('')
+    setSelectedBook(null)
+    setSelectedUser(null)
+    
+    // Re-fetch grace period and set due date
+    try {
+      const response = await fetch('/api/system-settings/grace-period')
+      const result = await response.json()
+      
+      if (response.ok && result.data) {
+        const gracePeriodDays = result.data.grace_period_days || 3
+        const defaultDueDate = new Date()
+        defaultDueDate.setDate(defaultDueDate.getDate() + gracePeriodDays)
+        const formattedDate = defaultDueDate.toISOString().split('T')[0]
+        setDueDate(formattedDate)
+      } else {
+        const defaultDueDate = new Date()
+        defaultDueDate.setDate(defaultDueDate.getDate() + 3)
+        const formattedDate = defaultDueDate.toISOString().split('T')[0]
+        setDueDate(formattedDate)
+      }
+    } catch (error) {
+      const defaultDueDate = new Date()
+      defaultDueDate.setDate(defaultDueDate.getDate() + 3)
+      const formattedDate = defaultDueDate.toISOString().split('T')[0]
+      setDueDate(formattedDate)
     }
   }
 
@@ -542,68 +631,222 @@ export default function BorrowBooksPage() {
               </CardContent>
             </Card>
 
-            {/* User Information Card */}
+            {/* Borrower Information Card */}
             <Card>
               <CardHeader className="pb-3">
                 <CardTitle className="flex items-center gap-2 text-lg">
-                  User Information
+                  Borrower Information
                   {userLoading && <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600"></div>}
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-3">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Account ID *
-                  </label>
-                  <div className="flex gap-2">
-                    <Input
-                      value={accountId}
-                      onChange={handleAccountIdChange}
-                      onBlur={() => accountId.trim() && lookupUser(accountId, true)}
-                      placeholder="Enter user account ID"
-                      disabled={loading}
-                      required
-                      className="flex-1"
-                    />
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => lookupUser(accountId, true)}
-                      disabled={loading || userLoading || !accountId.trim()}
-                      className="px-3"
-                    >
-                      {userLoading ? '...' : 'Search'}
-                    </Button>
-                  </div>
+                {/* Tabs */}
+                <div className="flex border-b border-gray-200">
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('user')}
+                    className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${
+                      activeTab === 'user'
+                        ? 'border-blue-600 text-blue-600'
+                        : 'border-transparent text-gray-600 hover:text-gray-800'
+                    }`}
+                  >
+                    Individual User
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('department')}
+                    className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${
+                      activeTab === 'department'
+                        ? 'border-blue-600 text-blue-600'
+                        : 'border-transparent text-gray-600 hover:text-gray-800'
+                    }`}
+                  >
+                    Department
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('office')}
+                    className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${
+                      activeTab === 'office'
+                        ? 'border-blue-600 text-blue-600'
+                        : 'border-transparent text-gray-600 hover:text-gray-800'
+                    }`}
+                  >
+                    Office
+                  </button>
                 </div>
 
-                {selectedUser && (
-                  <div className={`border rounded-lg p-3 ${
-                    selectedUser.status === 'ACTIVE' ? 'bg-green-50 border-green-200' : 'bg-red-50 border-red-200'
-                  }`}>
-                    <h4 className={`font-semibold mb-2 ${
-                      selectedUser.status === 'ACTIVE' ? 'text-green-800' : 'text-red-800'
-                    }`}>
-                      Selected User:
-                    </h4>
-                    <div className="space-y-1 text-sm">
-                      <p><strong>Name:</strong> {selectedUser.full_name}</p>
-                      <p><strong>Account ID:</strong> {selectedUser.account_id}</p>
-                      <p><strong>Type:</strong> {selectedUser.user_type}</p>
-                      <p><strong>Status:</strong> 
-                        <span className={`ml-1 px-2 py-1 rounded text-xs ${
-                          selectedUser.status === 'ACTIVE' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
-                        }`}>
-                          {selectedUser.status}
-                        </span>
-                      </p>
-                      {selectedUser.department_ref && (
-                        <p><strong>Department:</strong> {selectedUser.department_ref.name}</p>
-                      )}
-                      {selectedUser.program && (
-                        <p><strong>Program:</strong> {selectedUser.program.name}</p>
-                      )}
+                {/* Tab Content */}
+                {activeTab === 'user' && (
+                  <div className="space-y-3">
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                        Account ID *
+                      </label>
+                      <div className="flex gap-2">
+                        <Input
+                          value={accountId}
+                          onChange={handleAccountIdChange}
+                          onBlur={() => accountId.trim() && lookupUser(accountId, true)}
+                          placeholder="Enter user account ID"
+                          disabled={loading}
+                          required
+                          className="flex-1"
+                        />
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => lookupUser(accountId, true)}
+                          disabled={loading || userLoading || !accountId.trim()}
+                          className="px-3"
+                        >
+                          {userLoading ? '...' : 'Search'}
+                        </Button>
+                      </div>
                     </div>
+
+                    {selectedUser && (
+                      <div className={`border rounded-lg p-3 ${
+                        selectedUser.status === 'ACTIVE' ? 'bg-green-50 border-green-200' : 'bg-red-50 border-red-200'
+                      }`}>
+                        <h4 className={`font-semibold mb-2 ${
+                          selectedUser.status === 'ACTIVE' ? 'text-green-800' : 'text-red-800'
+                        }`}>
+                          Selected User:
+                        </h4>
+                        <div className="space-y-1 text-sm">
+                          <p><strong>Name:</strong> {selectedUser.full_name}</p>
+                          <p><strong>Account ID:</strong> {selectedUser.account_id}</p>
+                          <p><strong>Type:</strong> {selectedUser.user_type}</p>
+                          <p><strong>Status:</strong> 
+                            <span className={`ml-1 px-2 py-1 rounded text-xs ${
+                              selectedUser.status === 'ACTIVE' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+                            }`}>
+                              {selectedUser.status}
+                            </span>
+                          </p>
+                          {selectedUser.department_ref && (
+                            <p><strong>Department:</strong> {selectedUser.department_ref.name}</p>
+                          )}
+                          {selectedUser.program && (
+                            <p><strong>Program:</strong> {selectedUser.program.name}</p>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {activeTab === 'department' && (
+                  <div className="space-y-3">
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                        Department *
+                      </label>
+                      <select
+                        value={departmentId}
+                        onChange={(e) => setDepartmentId(e.target.value)}
+                        className="w-full border border-gray-300 rounded-md px-3 py-2 bg-white"
+                        disabled={loading}
+                        required
+                      >
+                        <option value="">Select a department</option>
+                        {departments.map((dept) => (
+                          <option key={dept.department_id} value={dept.department_id}>
+                            {dept.name} ({dept.code})
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                        Representative Name (Optional)
+                      </label>
+                      <Input
+                        value={representative}
+                        onChange={(e) => setRepresentative(e.target.value)}
+                        placeholder="Enter representative's name"
+                        disabled={loading}
+                      />
+                      <p className="text-xs text-gray-500 mt-1">
+                        Person borrowing on behalf of the department
+                      </p>
+                    </div>
+
+                    {departmentId && (
+                      <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
+                        <h4 className="font-semibold text-blue-800 mb-2">Selected Department:</h4>
+                        <div className="space-y-1 text-sm">
+                          {departments.find(d => d.department_id === Number(departmentId)) && (
+                            <>
+                              <p><strong>Name:</strong> {departments.find(d => d.department_id === Number(departmentId))!.name}</p>
+                              <p><strong>Code:</strong> {departments.find(d => d.department_id === Number(departmentId))!.code}</p>
+                              {representative && (
+                                <p><strong>Representative:</strong> {representative}</p>
+                              )}
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {activeTab === 'office' && (
+                  <div className="space-y-3">
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                        Office *
+                      </label>
+                      <select
+                        value={officeId}
+                        onChange={(e) => setOfficeId(e.target.value)}
+                        className="w-full border border-gray-300 rounded-md px-3 py-2 bg-white"
+                        disabled={loading}
+                        required
+                      >
+                        <option value="">Select an office</option>
+                        {offices.map((office) => (
+                          <option key={office.office_id} value={office.office_id}>
+                            {office.name} ({office.code})
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                        Representative Name (Optional)
+                      </label>
+                      <Input
+                        value={representative}
+                        onChange={(e) => setRepresentative(e.target.value)}
+                        placeholder="Enter representative's name"
+                        disabled={loading}
+                      />
+                      <p className="text-xs text-gray-500 mt-1">
+                        Person borrowing on behalf of the office
+                      </p>
+                    </div>
+
+                    {officeId && (
+                      <div className="bg-purple-50 border border-purple-200 rounded-lg p-3">
+                        <h4 className="font-semibold text-purple-800 mb-2">Selected Office:</h4>
+                        <div className="space-y-1 text-sm">
+                          {offices.find(o => o.office_id === Number(officeId)) && (
+                            <>
+                              <p><strong>Name:</strong> {offices.find(o => o.office_id === Number(officeId))!.name}</p>
+                              <p><strong>Code:</strong> {offices.find(o => o.office_id === Number(officeId))!.code}</p>
+                              {representative && (
+                                <p><strong>Representative:</strong> {representative}</p>
+                              )}
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    )}
                   </div>
                 )}
               </CardContent>
@@ -625,7 +868,7 @@ export default function BorrowBooksPage() {
                     type="date"
                     value={dueDate}
                     onChange={(e) => setDueDate(e.target.value)}
-                    min={new Date().toISOString().split('T')[0]} // Prevent dates before today
+                    min={new Date().toISOString().split('T')[0]}
                     disabled={loading}
                   />
                   <p className="text-xs text-gray-500 mt-1">
@@ -671,45 +914,18 @@ export default function BorrowBooksPage() {
             <Button
               type="button"
               variant="outline"
-              onClick={async () => {
-                setIsbn('')
-                setAccountId('')
-                setCondition('GOOD')
-                setNotes('')
-                setSelectedBook(null)
-                setSelectedUser(null)
-                
-                // Re-fetch grace period and set due date
-                try {
-                  const response = await fetch('/api/system-settings/grace-period')
-                  const result = await response.json()
-                  
-                  if (response.ok && result.data) {
-                    const gracePeriodDays = result.data.grace_period_days || 3
-                    const defaultDueDate = new Date()
-                    defaultDueDate.setDate(defaultDueDate.getDate() + gracePeriodDays)
-                    const formattedDate = defaultDueDate.toISOString().split('T')[0]
-                    setDueDate(formattedDate)
-                  } else {
-                    const defaultDueDate = new Date()
-                    defaultDueDate.setDate(defaultDueDate.getDate() + 3)
-                    const formattedDate = defaultDueDate.toISOString().split('T')[0]
-                    setDueDate(formattedDate)
-                  }
-                } catch (error) {
-                  const defaultDueDate = new Date()
-                  defaultDueDate.setDate(defaultDueDate.getDate() + 3)
-                  const formattedDate = defaultDueDate.toISOString().split('T')[0]
-                  setDueDate(formattedDate)
-                }
-              }}
+              onClick={clearForm}
               disabled={loading}
             >
               Clear Form
             </Button>
             <Button
               type="submit"
-              disabled={loading || !selectedBook || !selectedUser}
+              disabled={loading || !selectedBook || 
+                (activeTab === 'user' && !selectedUser) ||
+                (activeTab === 'department' && !departmentId) ||
+                (activeTab === 'office' && !officeId)
+              }
               className="min-w-[120px]"
             >
               {loading ? (

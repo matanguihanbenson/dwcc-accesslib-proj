@@ -37,7 +37,7 @@ export default function SendIndividualNotificationModal({
   const [isSending, setIsSending] = useState(false)
   
   // Use SMTP_USER as sender (not editable)
-  const systemSenderEmail = process.env.NEXT_PUBLIC_SMTP_FROM || 'DWCC Library <matanguihanmarkbenson@gmail.com>'
+  const systemSenderEmail = process.env.NEXT_PUBLIC_SMTP_FROM || 'DWCC Library <dwccaccesslib@noreply.com>'
 
   useEffect(() => {
     const timeLabel = itemDetails.isHours ? 'hours' : 'days'

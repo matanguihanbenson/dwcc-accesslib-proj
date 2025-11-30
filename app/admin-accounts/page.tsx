@@ -77,17 +77,6 @@ function AdminAccounts() {
     }
   })
 
-  const { execute: demoteAdmin, loading: demoteLoading } = useApi({
-    onSuccess: (data) => {
-      notify.success('Success', data.message || 'Admin demoted successfully')
-      refreshAdminUsers()
-      invalidateUserData()
-    },
-    onError: (error) => {
-      notify.error('Error', error || 'Failed to demote admin')
-    }
-  })
-
   useEffect(() => {
     const checkAuth = async () => {
       if (status === 'loading') {
@@ -200,15 +189,10 @@ function AdminAccounts() {
         const data = await response.json()
         console.log('Password reset response:', data)
         
-        await notify.success('Password Reset', `Password reset successfully for ${fullName}. New password: "${newPassword}"`)
-        
-        // Also show a confirmation alert with the new password
-        setTimeout(async () => {
-          await notify.info(
-            'Password Reset Complete', 
-            `The new password for ${fullName} is: "${newPassword}"\n\nPlease save this password and share it securely with the user.`
-          )
-        }, 1000)
+        await notify.success(
+          'Password Reset', 
+          `Password reset successfully for ${fullName}. New password: "${newPassword}"`
+        )
         
         // Wait a moment for the database to be updated, then refresh
         setTimeout(async () => {
@@ -231,15 +215,6 @@ function AdminAccounts() {
       console.error('Error resetting password:', error)
       await notify.error('Error', 'Network error occurred')
     }
-  }
-
-  const handleDemote = async (userAccountId: number) => {
-    const ok = await notify.confirm('Revoke Admin Access?', 'This will demote the user to a normal library user.')
-    if (!ok) return
-    
-    await demoteAdmin(`/api/users/${userAccountId}/demote`, {
-      method: 'PATCH',
-    })
   }
 
   const handleOpenPasswordResetModal = (userId: number, fullName: string) => {
@@ -458,15 +433,6 @@ function AdminAccounts() {
                             >
                               <i className="fas fa-key"></i>
                             </button>
-                            {session?.user?.role === 'SUPER_ADMIN' && (
-                              <button
-                                onClick={() => handleDemote(user.id)}
-                                className="text-red-600 hover:text-red-900 px-2 py-1 text-sm border border-red-600 hover:bg-red-50 rounded transition-colors"
-                                title="Revoke Admin Access"
-                              >
-                                <i className="fas fa-user-minus"></i>
-                              </button>
-                            )}
                           </div>
                         </td>
                       </tr>

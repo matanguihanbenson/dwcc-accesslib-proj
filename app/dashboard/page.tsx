@@ -205,8 +205,7 @@ export default function DashboardPage() {
         return [
           { icon: 'fa-user-shield', text: 'Add Admin', color: 'blue', href: '/users/register-admin' },
           { icon: 'fa-user-plus', text: 'Register User', color: 'green', href: '/library-users/add' },
-          { icon: 'fa-history', text: 'System Logs', color: 'purple', href: '/activity-logs' },
-          { icon: 'fa-cogs', text: 'System Settings', color: 'orange', href: '/system-settings' }
+          { icon: 'fa-history', text: 'System Logs', color: 'purple', href: '/activity-logs' }
         ]
       case UserRole.ADMIN:
         return [

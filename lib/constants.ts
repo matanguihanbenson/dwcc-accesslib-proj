@@ -215,12 +215,6 @@ export const NAVIGATION_ITEMS: NavigationItem[] = [
     roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.STAFF]
   },
   {
-    name: 'System Settings',
-    href: '/system-settings',
-    icon: 'fa-cog',
-    roles: [UserRole.SUPER_ADMIN]
-  },
-  {
     name: 'Profile',
     href: '/profile',
     icon: 'fa-user',
