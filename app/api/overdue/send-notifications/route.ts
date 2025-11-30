@@ -5,7 +5,6 @@ import { prisma } from '@/lib/prisma'
 import { UserRole } from '@/types'
 import { sendEmail, formatEmailContent } from '@/lib/email'
 
-// POST /api/overdue/send-notifications - Send overdue notification emails
 export async function POST(request: NextRequest) {
   try {
     const session = await getServerSession(authOptions)
@@ -14,7 +13,6 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    // Only ADMIN and STAFF can send notifications
     if (!['ADMIN', 'STAFF', 'SUPER_ADMIN'].includes(session.user.role)) {
       return NextResponse.json({ error: 'Access denied' }, { status: 403 })
     }
@@ -23,12 +21,11 @@ export async function POST(request: NextRequest) {
     const { 
       email_subject,
       email_content,
-      user_ids, // Array of user IDs to send to
-      notification_type // 'BOOK' or 'LOCKER' or 'ALL'
+      user_ids,
+      notification_type 
     } = body
 
-    // Use SMTP_USER instead of sender_email from request
-    const senderEmail = process.env.SMTP_USER || 'matanguihanmarkbenson@gmail.com'
+    const senderEmail = process.env.SMTP_USER
 
     if (!email_subject || !email_content || !user_ids || !Array.isArray(user_ids)) {
       return NextResponse.json({ 
@@ -42,7 +39,6 @@ export async function POST(request: NextRequest) {
       }, { status: 400 })
     }
 
-    // Fetch users with their penalty details
     const users = await prisma.user.findMany({
       where: {
         user_id: { in: user_ids.map(id => parseInt(id)) }
@@ -63,22 +59,14 @@ export async function POST(request: NextRequest) {
       errors: [] as string[]
     }
 
-    // Send email notifications directly (no in-app notifications)
     for (const user of users) {
       try {
         if (!user.email) {
           results.failed++
           results.errors.push(`User ${user.full_name} (${user.account_id}) has no email`)
-          console.log(`⚠️ Skipping ${user.full_name} - No email address`)
           continue
         }
 
-        console.log(`\n📧 Attempting to send email to: ${user.email}`)
-        console.log(`   User: ${user.full_name} (${user.account_id})`)
-        console.log(`   Subject: ${email_subject}`)
-
-        // Send email using nodemailer (no in-app notification)
-        console.log(`   → Calling email service...`)
         const emailResult = await sendEmail({
           from: senderEmail,
           to: user.email,
@@ -87,28 +75,22 @@ export async function POST(request: NextRequest) {
           attachments: [{
             filename: 'logo-dwcc.png',
             path: './public/logo-dwcc.png',
-            cid: 'dwcc-logo' // Content ID for embedding in HTML
+            cid: 'dwcc-logo'
           }]
         })
 
-        console.log(`   ← Email service response:`, emailResult)
-
         if (emailResult.success) {
-          console.log(`✅ Email sent successfully to ${user.email}`)
           results.sent++
         } else {
           results.failed++
           results.errors.push(`Failed for ${user.full_name}: ${emailResult.error}`)
-          console.error(`❌ Failed to send email to ${user.email}:`, emailResult.error)
         }
       } catch (error) {
-        console.error(`❌ Exception for user ${user.user_id}:`, error)
         results.failed++
         results.errors.push(`Exception for ${user.full_name}: ${error instanceof Error ? error.message : 'Unknown error'}`)
       }
     }
 
-    // Log the action
     try {
       const currentUser = await prisma.userAccount.findUnique({
         where: { username: session.user.username },
@@ -135,15 +117,6 @@ export async function POST(request: NextRequest) {
         })
       }
     } catch (logError) {
-      console.error('Failed to log notification action:', logError)
-    }
-
-    console.log('\n📊 FINAL RESULTS:')
-    console.log('   Total users:', results.total)
-    console.log('   Sent successfully:', results.sent)
-    console.log('   Failed:', results.failed)
-    if (results.errors.length > 0) {
-      console.log('   Errors:', results.errors)
     }
 
     return NextResponse.json({
@@ -156,7 +129,6 @@ export async function POST(request: NextRequest) {
       }
     })
   } catch (error) {
-    console.error('Error sending overdue notifications:', error)
     return NextResponse.json(
       { error: error instanceof Error ? error.message : 'Internal server error' },
       { status: 500 }
