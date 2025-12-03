@@ -11,6 +11,9 @@ import { notify } from '@/lib/notification'
 interface LibraryUser {
   user_id: number
   account_id: string
+  first_name: string
+  last_name: string
+  middle_name?: string
   full_name: string
   user_type: UserType
   department_id?: number
@@ -56,7 +59,9 @@ export default function EditLibraryUserPage() {
   const [authReady, setAuthReady] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [formData, setFormData] = useState({
-    full_name: '',
+    first_name: '',
+    last_name: '',
+    middle_name: '',
     account_id: '',
     user_type: 'STUDENT' as UserType,
     department_id: '',
@@ -114,7 +119,9 @@ export default function EditLibraryUserPage() {
         const userData = data.data
         setUser(userData)
         setFormData({
-          full_name: userData.full_name,
+          first_name: userData.first_name || '',
+          last_name: userData.last_name || '',
+          middle_name: userData.middle_name || '',
           account_id: userData.account_id,
           user_type: userData.user_type,
           department_id: userData.department_id?.toString() || '',
@@ -179,8 +186,8 @@ export default function EditLibraryUserPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     
-    if (!formData.full_name.trim() || !formData.account_id.trim()) {
-      showErrorAlert('Error', 'Full name and account ID are required')
+    if (!formData.first_name.trim() || !formData.last_name.trim() || !formData.account_id.trim()) {
+      showErrorAlert('Error', 'First name, last name, and account ID are required')
       return
     }
 
@@ -320,21 +327,50 @@ export default function EditLibraryUserPage() {
           </CardHeader>
           <CardContent>
             <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Full Name *
+                    First Name *
                   </label>
                   <input
                     type="text"
-                    value={formData.full_name}
-                    onChange={(e) => handleInputChange('full_name', e.target.value)}
-                    placeholder="Enter full name"
+                    value={formData.first_name}
+                    onChange={(e) => handleInputChange('first_name', e.target.value)}
+                    placeholder="Enter first name"
                     className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                     required
                   />
                 </div>
 
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Last Name *
+                  </label>
+                  <input
+                    type="text"
+                    value={formData.last_name}
+                    onChange={(e) => handleInputChange('last_name', e.target.value)}
+                    placeholder="Enter last name"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Middle Name <span className="text-gray-500 text-xs">(Optional)</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={formData.middle_name}
+                    onChange={(e) => handleInputChange('middle_name', e.target.value)}
+                    placeholder="Enter middle name"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">
                     Account ID *

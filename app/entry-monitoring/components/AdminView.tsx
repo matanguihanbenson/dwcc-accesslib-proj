@@ -59,6 +59,7 @@ export default function AdminView({ className }: AdminViewProps) {
   const [filters, setFilters] = useState({
     search: '',
     department: '',
+    office: '',
     yearLevel: '',
     dateFrom: '',
     dateTo: '',
@@ -69,9 +70,24 @@ export default function AdminView({ className }: AdminViewProps) {
   const [currentPage, setCurrentPage] = useState(1);
   const logsPerPage = 20;
 
-  // Real-time updates
-  const [autoRefresh, setAutoRefresh] = useState(true);
+  // Tabs
   const [activeTab, setActiveTab] = useState<'monitoring' | 'analytics'>('monitoring');
+
+  // Fetch departments
+  const { data: departmentsResponse } = useApiSWR<any>('/api/departments');
+  const departments = React.useMemo(() => {
+    if (!departmentsResponse) return [];
+    const depts = departmentsResponse.data || departmentsResponse || [];
+    return Array.isArray(depts) ? depts : [];
+  }, [departmentsResponse]);
+
+  // Fetch offices
+  const { data: officesResponse } = useApiSWR<any>('/api/offices');
+  const offices = React.useMemo(() => {
+    if (!officesResponse) return [];
+    const offs = officesResponse.data || officesResponse || [];
+    return Array.isArray(offs) ? offs : [];
+  }, [officesResponse]);
 
   // Build API endpoint with filters
   const buildApiEndpoint = useCallback(() => {
@@ -79,6 +95,7 @@ export default function AdminView({ className }: AdminViewProps) {
     
     if (filters.search) queryParams.append('search', filters.search);
     if (filters.department) queryParams.append('department', filters.department);
+    if (filters.office) queryParams.append('office', filters.office);
     if (filters.yearLevel) queryParams.append('year_level', filters.yearLevel);
     if (filters.dateFrom) queryParams.append('date_from', filters.dateFrom);
     if (filters.dateTo) queryParams.append('date_to', filters.dateTo);
@@ -90,45 +107,17 @@ export default function AdminView({ className }: AdminViewProps) {
     return `/api/entry-logs?${queryParams.toString()}`;
   }, [filters]);
 
-  // SWR for entry logs with real-time updates
+  // SWR for entry logs
   const { 
     data: entryLogsResponse, 
     error: logsError, 
     isLoading: logsLoading,
     mutate: refreshLogs 
   } = useApiSWR<any>(buildApiEndpoint(), {
-    refreshInterval: autoRefresh ? 5000 : 0, // 5 second refresh when enabled
-    revalidateOnFocus: true,
-    revalidateOnReconnect: true
+    revalidateOnFocus: false,
+    revalidateOnReconnect: false
   });
 
-  // Server-Sent Events subscription for instant entry log push
-  useEffect(() => {
-    const source = new EventSource('/api/entry-logs/stream');
-    source.onmessage = (event) => {
-      if (!event.data) return;
-      try {
-        const data = JSON.parse(event.data);
-        if (data.type === 'entry-log' && data.payload) {
-          // Optimistically update SWR cache
-            refreshLogs((prev: any) => {
-              let logs: any[] = []
-              if (prev) {
-                logs = prev.logs || prev.data?.logs || prev.data || []
-              }
-              const nextLogs = [data.payload, ...logs]
-              return { ...(prev || {}), logs: nextLogs.slice(0, 100) }
-            }, false)
-        }
-      } catch (_) {
-        // ignore
-      }
-    };
-    source.onerror = () => {
-      source.close();
-    };
-    return () => source.close();
-  }, [refreshLogs]);
 
   // Process entry logs data
   const entryLogs = React.useMemo(() => {
@@ -148,16 +137,15 @@ export default function AdminView({ className }: AdminViewProps) {
     return Array.isArray(logs) ? logs : [];
   }, [entryLogsResponse]);
 
-  // SWR for statistics with real-time updates
+  // SWR for statistics
   const { 
     data: statisticsResponse, 
     error: statsError, 
     isLoading: statisticsLoading,
     mutate: refreshStats 
   } = useApiSWR<any>('/api/entry-logs/statistics', {
-    refreshInterval: autoRefresh ? 10000 : 0, // 10 second refresh for stats
-    revalidateOnFocus: true,
-    revalidateOnReconnect: true
+    revalidateOnFocus: false,
+    revalidateOnReconnect: false
   });
 
   // Process statistics data
@@ -198,6 +186,7 @@ export default function AdminView({ className }: AdminViewProps) {
     setFilters({
       search: '',
       department: '',
+      office: '',
       yearLevel: '',
       dateFrom: '',
       dateTo: '',
@@ -206,12 +195,6 @@ export default function AdminView({ className }: AdminViewProps) {
     setCurrentPage(1);
   };
 
-  // Manual refresh function
-  const handleManualRefresh = () => {
-    refreshLogs();
-    refreshStats();
-    notify.info('Refreshing', 'Updating entry logs and statistics...');
-  };
 
   // Pagination
   const totalPages = Math.ceil(entryLogs.length / logsPerPage);
@@ -280,29 +263,12 @@ export default function AdminView({ className }: AdminViewProps) {
                 >
                   Clear All
                 </Button>
-                <Button
-                  onClick={handleManualRefresh}
-                  variant="outline"
-                  size="sm"
-                  disabled={logsLoading}
-                >
-                  <i className="fas fa-sync-alt mr-2"></i>
-                  Refresh
-                </Button>
-                <Button
-                  onClick={() => setAutoRefresh(!autoRefresh)}
-                  variant={autoRefresh ? "primary" : "outline"}
-                  size="sm"
-                  className="min-w-32"
-                >
-                  {autoRefresh ? "Auto-refresh ON" : "Auto-refresh OFF"}
-                </Button>
               </div>
             </div>
             
             {/* Primary Filters Row */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-4 mb-4">
-              <div className="sm:col-span-2 lg:col-span-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 mb-4">
+              <div className="sm:col-span-2 lg:col-span-2 xl:col-span-2">
                 <label className="block text-sm font-medium text-gray-700 mb-1">
                   Search
                 </label>
@@ -328,17 +294,33 @@ export default function AdminView({ className }: AdminViewProps) {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="">All Departments</SelectItem>
-                    <SelectItem value="Computer Science">Computer Science</SelectItem>
-                    <SelectItem value="Information Technology">Information Technology</SelectItem>
-                    <SelectItem value="Information and Technology">Information and Technology</SelectItem>
-                    <SelectItem value="Business Administration">Business Administration</SelectItem>
-                    <SelectItem value="Business">Business</SelectItem>
-                    <SelectItem value="Education">Education</SelectItem>
-                    <SelectItem value="Teacher Education">Teacher Education</SelectItem>
-                    <SelectItem value="Engineering">Engineering</SelectItem>
-                    <SelectItem value="Human Resources">Human Resources</SelectItem>
-                    <SelectItem value="Accounting">Accounting</SelectItem>
-                    <SelectItem value="Liberal Arts">Liberal Arts</SelectItem>
+                    {departments.map((dept: any) => (
+                      <SelectItem key={dept.department_id} value={dept.name}>
+                        {dept.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Office
+                </label>
+                <Select
+                  value={filters.office}
+                  onValueChange={(value) => handleFilterChange('office', value)}
+                >
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="All Offices" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="">All Offices</SelectItem>
+                    {offices.map((office: any) => (
+                      <SelectItem key={office.office_id} value={office.name}>
+                        {office.name}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
@@ -360,6 +342,7 @@ export default function AdminView({ className }: AdminViewProps) {
                     <SelectItem value="2nd Year">2nd Year</SelectItem>
                     <SelectItem value="3rd Year">3rd Year</SelectItem>
                     <SelectItem value="4th Year">4th Year</SelectItem>
+                    <SelectItem value="5th Year">5th Year</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -416,7 +399,7 @@ export default function AdminView({ className }: AdminViewProps) {
                     <span>
                       <strong>{entryLogs.length}</strong> entries found
                     </span>
-                    {(filters.search || filters.department || filters.yearLevel || filters.dateFrom || filters.dateTo || filters.status !== 'all') && (
+                    {(filters.search || filters.department || filters.office || filters.yearLevel || filters.dateFrom || filters.dateTo || filters.status !== 'all') && (
                       <Badge variant="outline" className="text-xs">
                         Filtered
                       </Badge>
@@ -439,20 +422,12 @@ export default function AdminView({ className }: AdminViewProps) {
                     {entryLogs.length} entries • Page {currentPage} of {totalPages || 1}
                   </p>
                 </div>
-                <div className="flex items-center gap-3">
-                  {logsLoading && (
-                    <div className="flex items-center gap-2 text-sm text-gray-600">
-                      <LoadingSpinner size="sm" />
-                      <span>Updating...</span>
-                    </div>
-                  )}
-                  <Badge 
-                    variant={autoRefresh ? "primary" : "outline"}
-                    className="px-3 py-1"
-                  >
-                    {autoRefresh ? "Auto-refreshing" : "Manual refresh"}
-                  </Badge>
-                </div>
+                {logsLoading && (
+                  <div className="flex items-center gap-2 text-sm text-gray-600">
+                    <LoadingSpinner size="sm" />
+                    <span>Loading...</span>
+                  </div>
+                )}
               </div>
             </div>
 
@@ -490,7 +465,7 @@ export default function AdminView({ className }: AdminViewProps) {
                           </svg>
                           <p className="text-sm text-gray-500 mb-2">No entry logs found</p>
                           <p className="text-xs text-gray-400">
-                            {filters.search || filters.department || filters.yearLevel || filters.dateFrom || filters.dateTo || filters.status !== 'all'
+                            {filters.search || filters.department || filters.office || filters.yearLevel || filters.dateFrom || filters.dateTo || filters.status !== 'all'
                               ? "Try adjusting your filters to see more results"
                               : "Entry logs will appear here once users start entering the library"
                             }
