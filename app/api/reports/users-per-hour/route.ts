@@ -117,16 +117,18 @@ export const GET = withAuth(
       // Expand each holiday across its date range (or single date)
       holidays.forEach(h => {
         // Parse dates in local timezone to avoid UTC shift
-        // Handle both Date objects and strings
+        // Extract date from ISO string to avoid timezone conversion
         const dateValue = h.date instanceof Date ? h.date : new Date(h.date)
-        // Extract date parts directly to avoid UTC conversion
-        const start = new Date(dateValue.getFullYear(), dateValue.getMonth(), dateValue.getDate())
+        const dateStr = dateValue.toISOString().split('T')[0]
+        const dateParts = dateStr.split('-').map(Number)
+        const start = new Date(dateParts[0], dateParts[1] - 1, dateParts[2])
         
         let end: Date
         if (h.end_date) {
           const endValue = h.end_date instanceof Date ? h.end_date : new Date(h.end_date)
-          // Extract date parts directly to avoid UTC conversion
-          end = new Date(endValue.getFullYear(), endValue.getMonth(), endValue.getDate())
+          const endStr = endValue.toISOString().split('T')[0]
+          const endParts = endStr.split('-').map(Number)
+          end = new Date(endParts[0], endParts[1] - 1, endParts[2])
         } else {
           end = new Date(start)
         }
@@ -242,19 +244,21 @@ export const GET = withAuth(
         dayData.uniqueCount = dayUsers ? dayUsers.size : 0
       }
 
-      // Calculate hourly averages across all days
+      // Calculate hourly totals and averages across all days
+      const hourlyTotals: Record<number, number> = {}
       const hourlyAverages: Record<number, number> = {}
       for (const hour of hourRange) {
         const total = Array.from(dailyDataMap.values())
           .reduce((sum, day) => sum + (day.hours[hour] || 0), 0)
+        hourlyTotals[hour] = total
         hourlyAverages[hour] = totalDays > 0 ? Math.round(total / totalDays) : 0
       }
 
-      // Find overall peak hours
+      // Find overall peak hours (use totals, not averages)
       const peakHours = hourRange
-        .map(hour => ({ hour, count: hourlyAverages[hour] }))
+        .map(hour => ({ hour, count: hourlyTotals[hour] }))
         .sort((a, b) => b.count - a.count)
-        .slice(0, 3)
+        .slice(0, 5)
 
       // User type breakdown (unique users who visited during the period)
       const uniqueUsers = new Map<number, string>()

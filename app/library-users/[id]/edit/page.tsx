@@ -190,7 +190,7 @@ export default function EditLibraryUserPage() {
     e.preventDefault()
     
     if (!formData.first_name.trim() || !formData.last_name.trim() || !formData.account_id.trim()) {
-      showErrorAlert('Error', 'First name, last name, and account ID are required')
+      showErrorAlert('Error', 'First name, last name, and ID number are required')
       return
     }
 
@@ -229,9 +229,24 @@ export default function EditLibraryUserPage() {
     }
   }
 
+  // Helper function to capitalize first letter of each word
+  const capitalizeWords = (str: string): string => {
+    if (!str) return ''
+    return str
+      .split(' ')
+      .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+      .join(' ')
+  }
+
   const handleInputChange = (field: string, value: string) => {
     setFormData(prev => {
-      const next = { ...prev, [field]: value }
+      // Capitalize name fields
+      let processedValue = value
+      if (field === 'first_name' || field === 'middle_name' || field === 'last_name' || field === 'suffix') {
+        processedValue = capitalizeWords(value)
+      }
+
+      const next = { ...prev, [field]: processedValue }
       // Reset dependent fields based on user type
       if (field === 'user_type') {
         next.department_id = ''
@@ -390,13 +405,13 @@ export default function EditLibraryUserPage() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Account ID *
+                    ID Number *
                   </label>
                   <input
                     type="text"
                     value={formData.account_id}
                     onChange={(e) => handleInputChange('account_id', e.target.value)}
-                    placeholder="Enter account ID"
+                    placeholder="Enter ID number"
                     className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                     required
                   />
@@ -527,7 +542,13 @@ export default function EditLibraryUserPage() {
                   <input
                     type="tel"
                     value={formData.contact_number}
-                    onChange={(e) => handleInputChange('contact_number', e.target.value)}
+                    onChange={(e) => {
+                      const value = e.target.value
+                      // Allow only numbers
+                      if (value === '' || /^[0-9]+$/.test(value)) {
+                        handleInputChange('contact_number', value)
+                      }
+                    }}
                     placeholder="Enter contact number"
                     className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                   />

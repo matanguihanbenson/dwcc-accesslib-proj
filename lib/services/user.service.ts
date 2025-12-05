@@ -166,11 +166,15 @@ export class UserService extends BaseService {
           }
         },
         {
-          ...this.buildUserSearchQuery(filters),
-          OR: [
-            { user_account: null },
-            { user_account: { role: UserRole.USER } }
-          ],
+          AND: [
+            this.buildUserSearchQuery(filters),
+            {
+              OR: [
+                { user_account: null },
+                { user_account: { role: UserRole.USER } }
+              ]
+            }
+          ]
         }
       )
 
@@ -238,6 +242,23 @@ export class UserService extends BaseService {
     
     if (filters.status) {
       where.status = filters.status
+    }
+    
+    // Additional category filters
+    if ((filters as any).section_id) {
+      where.section_id = parseInt((filters as any).section_id)
+    }
+    
+    if ((filters as any).grade_level_id) {
+      where.grade_level_id = parseInt((filters as any).grade_level_id)
+    }
+    
+    if ((filters as any).strand_id) {
+      where.strand_id = parseInt((filters as any).strand_id)
+    }
+    
+    if ((filters as any).office_id) {
+      where.office_id = parseInt((filters as any).office_id)
     }
     
     if (filters.dateFrom || filters.dateTo) {

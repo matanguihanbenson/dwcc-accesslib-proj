@@ -5,21 +5,32 @@ export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url)
   const search = searchParams.get("search") || ""
   const category = searchParams.get("category") || ""
-  const limit = parseInt(searchParams.get("limit") || "50", 10)
+  const section = searchParams.get("section") || ""
+  const materialType = searchParams.get("materialType") || ""
+  const language = searchParams.get("language") || ""
+  const yearFrom = searchParams.get("yearFrom") || ""
+  const yearTo = searchParams.get("yearTo") || ""
+  const availableOnly = searchParams.get("availableOnly") === "true"
+  const sortBy = searchParams.get("sortBy") || "title" // title, year_desc, year_asc, recent
+  const limit = parseInt(searchParams.get("limit") || "10", 10)
   const page = parseInt(searchParams.get("page") || "1", 10)
 
   try {
     // Build where conditions - show books that are available or have copies available
     const whereConditions: any = {
       AND: [
-        {
-          OR: [
-            { status: 'AVAILABLE' },
-            { copies_available: { gt: 0 } }
-          ]
-        },
         { archived_at: null } // Exclude archived books
       ]
+    }
+
+    // Availability filter
+    if (availableOnly) {
+      whereConditions.AND.push({
+        AND: [
+          { copies_available: { gt: 0 } },
+          { status: 'AVAILABLE' }
+        ]
+      })
     }
 
     // Category filter (by category name)
@@ -33,12 +44,54 @@ export async function GET(request: NextRequest) {
       })
     }
 
-    // Search functionality (search in title, authors, category)
+    // Section filter
+    if (section) {
+      whereConditions.AND.push({
+        section: {
+          name: {
+            contains: section
+          }
+        }
+      })
+    }
+
+    // Material Type filter
+    if (materialType) {
+      whereConditions.AND.push({
+        material_type: materialType
+      })
+    }
+
+    // Language filter
+    if (language) {
+      whereConditions.AND.push({
+        language: {
+          contains: language
+        }
+      })
+    }
+
+    // Year range filter
+    if (yearFrom || yearTo) {
+      const yearFilter: any = {}
+      if (yearFrom) yearFilter.gte = parseInt(yearFrom)
+      if (yearTo) yearFilter.lte = parseInt(yearTo)
+      whereConditions.AND.push({
+        year_published: yearFilter
+      })
+    }
+
+    // Search functionality (search in title, authors, category, publisher, isbn)
     if (search) {
       whereConditions.AND.push({
         OR: [
           {
             title: {
+              contains: search
+            }
+          },
+          {
+            subtitle: {
               contains: search
             }
           },
@@ -57,6 +110,16 @@ export async function GET(request: NextRequest) {
                 contains: search
               }
             }
+          },
+          {
+            publisher: {
+              contains: search
+            }
+          },
+          {
+            isbn: {
+              contains: search
+            }
           }
         ]
       })
@@ -64,6 +127,22 @@ export async function GET(request: NextRequest) {
 
     // Calculate skip for pagination
     const skip = (page - 1) * limit
+
+    // Determine sort order
+    let orderBy: any = { title: 'asc' }
+    switch (sortBy) {
+      case 'year_desc':
+        orderBy = { year_published: 'desc' }
+        break
+      case 'year_asc':
+        orderBy = { year_published: 'asc' }
+        break
+      case 'recent':
+        orderBy = { created_at: 'desc' }
+        break
+      default:
+        orderBy = { title: 'asc' }
+    }
 
     
 
@@ -84,6 +163,7 @@ export async function GET(request: NextRequest) {
         summary: true,
         material_type: true,
         location: true,
+        language: true,
         authors: {
           select: {
             name: true
@@ -103,11 +183,7 @@ export async function GET(request: NextRequest) {
           }
         }
       },
-      orderBy: [
-        {
-          title: 'asc'
-        }
-      ],
+      orderBy: orderBy,
       skip: skip,
       take: limit
     })
@@ -121,7 +197,7 @@ export async function GET(request: NextRequest) {
       authors: book.authors.map(a => a.name),
       category: book.category?.name || 'Uncategorized',
       section: book.section?.name,
-      status: book.status,
+      status: book.copies_available === 0 ? 'UNAVAILABLE' : book.status,
       isbn: book.isbn,
       publisher: book.publisher,
       year_published: book.year_published,
@@ -130,7 +206,8 @@ export async function GET(request: NextRequest) {
       description: book.description,
       summary: book.summary,
       material_type: book.material_type,
-      location: book.location
+      location: book.location,
+      language: book.language
     }))
 
     // Get total count for pagination
@@ -143,15 +220,7 @@ export async function GET(request: NextRequest) {
       where: {
         books: {
           some: {
-            AND: [
-              {
-                OR: [
-                  { status: 'AVAILABLE' },
-                  { copies_available: { gt: 0 } }
-                ]
-              },
-              { archived_at: null }
-            ]
+            archived_at: null
           }
         }
       },
@@ -160,6 +229,65 @@ export async function GET(request: NextRequest) {
       },
       orderBy: {
         name: 'asc'
+      }
+    })
+
+    // Get available sections for filtering
+    const sectionsData = await prisma.bookSection.findMany({
+      where: {
+        is_active: true,
+        books: {
+          some: {
+            archived_at: null
+          }
+        }
+      },
+      select: {
+        name: true
+      },
+      orderBy: {
+        name: 'asc'
+      }
+    })
+
+    // Get available material types
+    const materialTypesData = await prisma.book.findMany({
+      where: {
+        archived_at: null
+      },
+      select: {
+        material_type: true
+      },
+      distinct: ['material_type']
+    })
+
+    // Get available languages
+    const languagesData = await prisma.book.findMany({
+      where: {
+        archived_at: null,
+        language: {
+          not: null
+        }
+      },
+      select: {
+        language: true
+      },
+      distinct: ['language']
+    })
+
+    // Get year range
+    const yearRange = await prisma.book.aggregate({
+      where: {
+        archived_at: null,
+        year_published: {
+          not: null
+        }
+      },
+      _min: {
+        year_published: true
+      },
+      _max: {
+        year_published: true
       }
     })
 
@@ -173,6 +301,13 @@ export async function GET(request: NextRequest) {
       success: true,
       books: books,
       categories: categoriesData.map(c => c.name),
+      sections: sectionsData.map(s => s.name),
+      materialTypes: materialTypesData.map(m => m.material_type),
+      languages: languagesData.map(l => l.language).filter(Boolean),
+      yearRange: {
+        min: yearRange._min.year_published || new Date().getFullYear() - 100,
+        max: yearRange._max.year_published || new Date().getFullYear()
+      },
       pagination: {
         page,
         limit,

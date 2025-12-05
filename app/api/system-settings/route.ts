@@ -26,7 +26,9 @@ export async function GET() {
         max_book_fine: parseFloat(settings.find(s => s.key === 'max_book_fine')?.value || '100.00'),
         max_locker_fine: parseFloat(settings.find(s => s.key === 'max_locker_fine')?.value || '500.00'),
         grace_period_days: parseInt(settings.find(s => s.key === 'grace_period_days')?.value || '3'),
-        grace_period_hours: parseInt(settings.find(s => s.key === 'grace_period_hours')?.value || '2')
+        grace_period_hours: parseInt(settings.find(s => s.key === 'grace_period_hours')?.value || '2'),
+        grace_period_minutes: parseInt(settings.find(s => s.key === 'grace_period_minutes')?.value || '15'),
+        max_locker_extensions: parseInt(settings.find(s => s.key === 'max_locker_extensions')?.value || '1')
       }
     }
 
@@ -61,7 +63,9 @@ export async function PUT(req: NextRequest) {
       fines.max_book_fine < 0 ||
       fines.max_locker_fine < 0 ||
       fines.grace_period_days < 0 ||
-      fines.grace_period_hours < 0
+      fines.grace_period_hours < 0 ||
+      (fines.grace_period_minutes !== undefined && fines.grace_period_minutes < 0) ||
+      (fines.max_locker_extensions !== undefined && fines.max_locker_extensions < 0)
     ) {
       return createErrorResponse('Fine amounts and grace periods cannot be negative', 400)
     }
@@ -73,7 +77,9 @@ export async function PUT(req: NextRequest) {
       { key: 'max_book_fine', value: fines.max_book_fine.toString(), description: 'Maximum fine amount for overdue books' },
       { key: 'max_locker_fine', value: fines.max_locker_fine.toString(), description: 'Maximum fine amount for overdue lockers' },
       { key: 'grace_period_days', value: fines.grace_period_days.toString(), description: 'Grace period in days before book fines apply' },
-      { key: 'grace_period_hours', value: fines.grace_period_hours.toString(), description: 'Grace period in hours before locker fines apply' }
+      { key: 'grace_period_hours', value: fines.grace_period_hours.toString(), description: 'Grace period in hours before locker fines apply' },
+      { key: 'grace_period_minutes', value: (fines.grace_period_minutes !== undefined ? fines.grace_period_minutes : 15).toString(), description: 'Additional grace period in minutes before locker fines apply' },
+      { key: 'max_locker_extensions', value: (fines.max_locker_extensions !== undefined ? fines.max_locker_extensions : 1).toString(), description: 'Maximum number of allowed extensions per locker transaction' }
     ]
 
     await Promise.all(

@@ -669,7 +669,7 @@ function AdminAccounts() {
               </div>
               
               <div>
-                <label className="block text-sm font-medium text-gray-700">Account ID</label>
+                <label className="block text-sm font-medium text-gray-700">Username / ID Number</label>
                 <p className="text-sm text-gray-900">{selectedUser.account_id}</p>
               </div>
               

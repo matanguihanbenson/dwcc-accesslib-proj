@@ -75,7 +75,7 @@ function AdminView({ lockers, transactions, onRefresh }: AdminViewProps) {
       if (isOvertime) {
         const exceededMs = now.getTime() - dueTime.getTime()
         const exceededHours = exceededMs / (1000 * 60 * 60)
-        fine = Math.ceil(exceededHours) * 20 // 20 pesos per hour
+        fine = Math.floor(exceededHours) * 20 // 20 pesos per completed hour
       }
     } else {
       // If no due_time, assume 2 hours free use from borrow time
@@ -86,7 +86,7 @@ function AdminView({ lockers, transactions, onRefresh }: AdminViewProps) {
       if (isOvertime) {
         const exceededMs = now.getTime() - freeUseEndTime
         const exceededHours = exceededMs / (1000 * 60 * 60)
-        fine = Math.ceil(exceededHours) * 20
+        fine = Math.floor(exceededHours) * 20
       }
     }
     
@@ -439,28 +439,106 @@ function AdminView({ lockers, transactions, onRefresh }: AdminViewProps) {
     })
   }, [transactions, searchTerm, dateFilterType, customStartDate, customEndDate, specificDate])
 
+  // Calculate statistics for summary cards
+  const stats = useMemo(() => {
+    const total = lockers.length
+    const occupied = lockers.filter(l => l.status === 'OCCUPIED').length
+    const available = lockers.filter(l => l.status === 'AVAILABLE').length
+    const maintenance = lockers.filter(l => l.status === 'MAINTENANCE' || l.status === 'DAMAGED').length
+    
+    return { total, occupied, available, maintenance }
+  }, [lockers])
+
+  const renderStatsCards = () => (
+    <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+      {/* Total Lockers */}
+      <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4">
+        <div className="flex items-center justify-between">
+          <div>
+            <p className="text-sm font-medium text-gray-600">Total Lockers</p>
+            <p className="text-2xl font-bold text-gray-900 mt-1">{stats.total}</p>
+          </div>
+          <div className="w-12 h-12 bg-blue-50 rounded-lg flex items-center justify-center">
+            <i className="fas fa-inbox text-blue-600 text-xl"></i>
+          </div>
+        </div>
+      </div>
+
+      {/* Occupied */}
+      <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4">
+        <div className="flex items-center justify-between">
+          <div>
+            <p className="text-sm font-medium text-gray-600">Occupied</p>
+            <p className="text-2xl font-bold text-blue-600 mt-1">{stats.occupied}</p>
+          </div>
+          <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
+            <i className="fas fa-lock text-blue-600 text-xl"></i>
+          </div>
+        </div>
+      </div>
+
+      {/* Available */}
+      <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4">
+        <div className="flex items-center justify-between">
+          <div>
+            <p className="text-sm font-medium text-gray-600">Available</p>
+            <p className="text-2xl font-bold text-green-600 mt-1">{stats.available}</p>
+          </div>
+          <div className="w-12 h-12 bg-green-50 rounded-lg flex items-center justify-center">
+            <i className="fas fa-unlock text-green-600 text-xl"></i>
+          </div>
+        </div>
+      </div>
+
+      {/* Maintenance */}
+      <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4">
+        <div className="flex items-center justify-between">
+          <div>
+            <p className="text-sm font-medium text-gray-600">Maintenance</p>
+            <p className="text-2xl font-bold text-yellow-600 mt-1">{stats.maintenance}</p>
+          </div>
+          <div className="w-12 h-12 bg-yellow-50 rounded-lg flex items-center justify-center">
+            <i className="fas fa-wrench text-yellow-600 text-xl"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+
   const renderTabs = () => (
-    <div className="border-b border-gray-200 mb-4">
-      <nav className="-mb-px flex space-x-8">
+    <div className="bg-white rounded-lg shadow-sm border border-gray-200 mb-6">
+      <nav className="flex space-x-1 p-1">
         <button
           onClick={() => setActiveTab('lockers')}
-          className={`py-2 px-1 border-b-2 font-medium text-sm ${
+          className={`flex-1 py-3 px-4 rounded-md font-medium text-sm transition-all duration-200 ${
             activeTab === 'lockers'
-              ? 'border-blue-500 text-blue-600'
-              : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+              ? 'bg-blue-600 text-white shadow-sm'
+              : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
           }`}
         >
-          All Lockers ({filteredLockers.length})
+          <i className="fas fa-inbox mr-2"></i>
+          All Lockers
+          <span className={`ml-2 px-2 py-0.5 rounded-full text-xs font-semibold ${
+            activeTab === 'lockers' ? 'bg-blue-500 text-white' : 'bg-gray-200 text-gray-700'
+          }`}>
+            {filteredLockers.length}
+          </span>
         </button>
         <button
           onClick={() => setActiveTab('usage')}
-          className={`py-2 px-1 border-b-2 font-medium text-sm ${
+          className={`flex-1 py-3 px-4 rounded-md font-medium text-sm transition-all duration-200 ${
             activeTab === 'usage'
-              ? 'border-blue-500 text-blue-600'
-              : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+              ? 'bg-blue-600 text-white shadow-sm'
+              : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
           }`}
         >
-          Usage Records ({filteredTransactions.length})
+          <i className="fas fa-clock mr-2"></i>
+          Usage Records
+          <span className={`ml-2 px-2 py-0.5 rounded-full text-xs font-semibold ${
+            activeTab === 'usage' ? 'bg-blue-500 text-white' : 'bg-gray-200 text-gray-700'
+          }`}>
+            {filteredTransactions.length}
+          </span>
         </button>
       </nav>
     </div>
@@ -479,147 +557,183 @@ function AdminView({ lockers, transactions, onRefresh }: AdminViewProps) {
 
   const renderLockersTab = () => (
     <div className="space-y-4">
-      {/* Header with Add Locker Button */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <input
-            type="text"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Search by locker number or location..."
-            className="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-          />
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+      {/* Enhanced Filter Bar */}
+      <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 flex-1">
+            <div className="relative flex-1 min-w-[300px]">
+              <i className="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+              <input
+                type="text"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                placeholder="Search by locker number or location..."
+                className="w-full pl-10 pr-3 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
+              />
+            </div>
+            <div className="relative min-w-[180px]">
+              <i className="fas fa-filter absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+              <select
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+                className="w-full pl-10 pr-3 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all appearance-none bg-white"
+              >
+                <option value="">All Status</option>
+                <option value="AVAILABLE">Available</option>
+                <option value="OCCUPIED">Occupied</option>
+                <option value="DAMAGED">Damaged</option>
+                <option value="MAINTENANCE">Maintenance</option>
+              </select>
+              <i className="fas fa-chevron-down absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 pointer-events-none"></i>
+            </div>
+          </div>
+          <button
+            onClick={handleAddLocker}
+            className="bg-green-600 hover:bg-green-700 text-white px-5 py-2.5 rounded-lg font-medium transition-all hover:shadow-md flex items-center gap-2 whitespace-nowrap"
           >
-            <option value="">All Status</option>
-            <option value="AVAILABLE">Available</option>
-            <option value="OCCUPIED">Occupied</option>
-            <option value="DAMAGED">Damaged</option>
-            <option value="MAINTENANCE">Maintenance</option>
-          </select>
+            <i className="fas fa-plus"></i>
+            Add Locker
+          </button>
         </div>
-        <button
-          onClick={handleAddLocker}
-          className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded font-medium transition-colors flex items-center gap-2"
-        >
-          <i className="fas fa-plus"></i>
-          Add Locker
-        </button>
       </div>
 
-      {/* Lockers Table */}
-      <div className="bg-white shadow-md rounded-lg overflow-hidden">
+      {/* Enhanced Lockers Table */}
+      <div className="bg-white shadow-sm rounded-lg overflow-hidden border border-gray-200">
         <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-gray-200">
-            <thead className="bg-gray-50">
+            <thead className="bg-gradient-to-r from-gray-50 to-gray-100">
               <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Locker Number
+                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                  <i className="fas fa-hashtag mr-2 text-gray-400"></i>Locker Number
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Location
+                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                  <i className="fas fa-map-marker-alt mr-2 text-gray-400"></i>Location
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Status
+                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                  <i className="fas fa-info-circle mr-2 text-gray-400"></i>Status
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  RFID Code
+                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                  <i className="fas fa-wifi mr-2 text-gray-400"></i>RFID Code
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Assigned To
+                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                  <i className="fas fa-user mr-2 text-gray-400"></i>Assigned To
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Time Info
+                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                  <i className="fas fa-clock mr-2 text-gray-400"></i>Time Info
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Actions
+                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                  <i className="fas fa-cog mr-2 text-gray-400"></i>Actions
                 </th>
               </tr>
             </thead>
-            <tbody className="bg-white divide-y divide-gray-200">
+            <tbody className="bg-white divide-y divide-gray-100">
               {filteredLockers.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-6 py-8 text-center text-gray-500">
-                    No lockers found
+                  <td colSpan={7} className="px-6 py-12 text-center">
+                    <div className="flex flex-col items-center justify-center text-gray-400">
+                      <i className="fas fa-inbox text-4xl mb-3"></i>
+                      <p className="text-sm font-medium">No lockers found</p>
+                      <p className="text-xs mt-1">Try adjusting your filters</p>
+                    </div>
                   </td>
                 </tr>
               ) : (
                 filteredLockers.map((locker) => (
-                  <tr key={locker.locker_id} className="hover:bg-gray-50">
-                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-                      {locker.locker_number}
+                  <tr key={locker.locker_id} className="hover:bg-blue-50 transition-colors">
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <span className="text-sm font-bold text-gray-900 bg-gray-100 px-3 py-1.5 rounded-md">
+                        {locker.locker_number}
+                      </span>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                      {locker.location}
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <span className="text-sm text-gray-700">{locker.location}</span>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm">
-                      <span className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${getStatusBadge(locker.status)}`}>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <span className={`px-3 py-1.5 inline-flex text-xs leading-5 font-semibold rounded-lg ${getStatusBadge(locker.status)}`}>
                       {locker.status}
                     </span>
                   </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    <td className="px-6 py-4 whitespace-nowrap">
                       {locker.rfid_code ? (
                         <div className="flex items-center gap-2">
-                          <span className="font-mono text-xs bg-blue-50 px-2 py-1 rounded border border-blue-200">
+                          <span className="font-mono text-xs bg-blue-50 px-2.5 py-1.5 rounded-md border border-blue-200 text-blue-700">
                             {locker.rfid_code}
                           </span>
-                          <i className="fas fa-check-circle text-green-500 text-xs" title="RFID Bound"></i>
+                          <i className="fas fa-check-circle text-green-500" title="RFID Bound"></i>
                         </div>
                       ) : (
-                        <span className="text-gray-400 text-xs">Not bound</span>
+                        <span className="text-gray-400 text-xs flex items-center gap-1">
+                          <i className="fas fa-unlink"></i> Not bound
+                        </span>
                       )}
                   </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    <td className="px-6 py-4 whitespace-nowrap">
                       {locker.activeTransaction ? (
-                        <div>
-                          <div className="font-medium">{locker.activeTransaction.user.full_name}</div>
-                          <div className="text-xs text-gray-500">{locker.activeTransaction.user.account_id}</div>
+                        <div className="flex items-center gap-2">
+                          <div className="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center">
+                            <i className="fas fa-user text-blue-600 text-xs"></i>
+                          </div>
+                          <div>
+                            <div className="text-sm font-medium text-gray-900">{locker.activeTransaction.user.full_name}</div>
+                            <div className="text-xs text-gray-500">{locker.activeTransaction.user.account_id}</div>
+                          </div>
                         </div>
-                      ) : '-'}
+                      ) : (
+                        <span className="text-gray-400 text-sm">-</span>
+                      )}
                   </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    <td className="px-6 py-4 whitespace-nowrap">
                       {(() => {
                         const timeInfo = calculateLockerTimeInfo(locker)
                         return timeInfo ? (
-                          <div>
-                            <div className="font-mono">{timeInfo.timeUsedFormatted}</div>
+                          <div className="space-y-1">
+                            <div className="text-sm font-medium text-gray-900 flex items-center gap-1">
+                              <i className="fas fa-hourglass-half text-gray-400 text-xs"></i>
+                              {timeInfo.timeUsedFormatted}
+                            </div>
                             {timeInfo.isOvertime && (
-                              <div className="text-xs text-red-600 font-medium">
+                              <div className="text-xs text-red-600 font-semibold bg-red-50 px-2 py-0.5 rounded inline-flex items-center gap-1">
+                                <i className="fas fa-exclamation-triangle"></i>
                                 Overdue! ₱{timeInfo.fine}
                               </div>
                             )}
                           </div>
-                        ) : '-'
+                        ) : (
+                          <span className="text-gray-400 text-sm">-</span>
+                        )
                       })()}
                   </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
-                      <button
-                        onClick={() => handleBindRfid(locker)}
-                        className={`${locker.rfid_code ? 'text-purple-600 hover:text-purple-900' : 'text-green-600 hover:text-green-900'}`}
-                        title={locker.rfid_code ? 'Manage RFID' : 'Bind RFID'}
-                      >
-                        <i className={`fas ${locker.rfid_code ? 'fa-id-card' : 'fa-plus-circle'}`}></i>
-                      </button>
-                    <button
-                      onClick={() => handleUpdateLocker(locker)}
-                        className="text-blue-600 hover:text-blue-900"
-                      title="Update Locker"
-                    >
-                      <i className="fas fa-edit"></i>
-                    </button>
-                      {locker.status !== 'OCCUPIED' && (
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="flex items-center gap-2">
                         <button
-                          onClick={() => handleArchiveLocker(locker)}
-                          className="text-gray-600 hover:text-gray-900"
-                          title="Archive Locker"
+                          onClick={() => handleBindRfid(locker)}
+                          className={`p-2 rounded-lg transition-all hover:shadow-md ${
+                            locker.rfid_code 
+                              ? 'bg-purple-50 text-purple-600 hover:bg-purple-100' 
+                              : 'bg-green-50 text-green-600 hover:bg-green-100'
+                          }`}
+                          title={locker.rfid_code ? 'Manage RFID' : 'Bind RFID'}
                         >
-                          <i className="fas fa-archive"></i>
+                          <i className={`fas ${locker.rfid_code ? 'fa-id-card' : 'fa-plus-circle'}`}></i>
                         </button>
-                      )}
-                  </td>
+			      <button
+                          onClick={() => handleUpdateLocker(locker)}
+                          className="p-2 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-100 transition-all hover:shadow-md"
+                          title="Update Locker"
+                        >
+                          <i className="fas fa-edit"></i>
+                        </button>
+                        {locker.status !== 'OCCUPIED' && (
+                          <button
+                            onClick={() => handleArchiveLocker(locker)}
+                            className="p-2 rounded-lg bg-gray-100 text-gray-600 hover:bg-gray-200 transition-all hover:shadow-md"
+                            title="Archive Locker"
+                          >
+                            <i className="fas fa-archive"></i>
+                          </button>
+                        )}
+			    </div>
+			  </td>
                 </tr>
                 ))
               )}
@@ -632,93 +746,100 @@ function AdminView({ lockers, transactions, onRefresh }: AdminViewProps) {
 
   const renderUsageTab = () => (
     <div className="space-y-4">
-      {/* Filters */}
-      <div className="bg-white p-4 rounded-lg shadow-sm border space-y-4">
+      {/* Enhanced Filters */}
+      <div className="bg-white p-5 rounded-lg shadow-sm border border-gray-200 space-y-5">
         {/* Search */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">Search</label>
-          <input
-            type="text"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Search by locker, name, or ID..."
-            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-          />
+          <label className="block text-sm font-semibold text-gray-700 mb-2">
+            <i className="fas fa-search mr-2 text-gray-400"></i>Search Records
+          </label>
+          <div className="relative">
+            <i className="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+            <input
+              type="text"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Search by locker, name, or ID..."
+              className="w-full pl-10 pr-3 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
+            />
+          </div>
         </div>
 
         {/* Date Filter Type */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">Filter by Date</label>
+          <label className="block text-sm font-semibold text-gray-700 mb-3">
+            <i className="fas fa-calendar-alt mr-2 text-gray-400"></i>Filter by Date
+          </label>
           <div className="flex flex-wrap gap-2">
             <button
               onClick={() => setDateFilterType('all')}
-              className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+              className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${
                 dateFilterType === 'all'
-                  ? 'bg-blue-600 text-white'
-                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                  ? 'bg-blue-600 text-white shadow-md'
+                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200 hover:shadow-sm'
               }`}
             >
-              All Records
+              <i className="fas fa-globe mr-1"></i>All Records
             </button>
             <button
               onClick={() => setDateFilterType('today')}
-              className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+              className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${
                 dateFilterType === 'today'
-                  ? 'bg-blue-600 text-white'
-                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                  ? 'bg-blue-600 text-white shadow-md'
+                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200 hover:shadow-sm'
               }`}
             >
-              Today
+              <i className="fas fa-calendar-day mr-1"></i>Today
             </button>
             <button
               onClick={() => setDateFilterType('week')}
-              className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+              className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${
                 dateFilterType === 'week'
-                  ? 'bg-blue-600 text-white'
-                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                  ? 'bg-blue-600 text-white shadow-md'
+                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200 hover:shadow-sm'
               }`}
             >
-              This Week
+              <i className="fas fa-calendar-week mr-1"></i>This Week
             </button>
             <button
               onClick={() => setDateFilterType('month')}
-              className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+              className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${
                 dateFilterType === 'month'
-                  ? 'bg-blue-600 text-white'
-                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                  ? 'bg-blue-600 text-white shadow-md'
+                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200 hover:shadow-sm'
               }`}
             >
-              This Month
+              <i className="fas fa-calendar-alt mr-1"></i>This Month
             </button>
             <button
               onClick={() => setDateFilterType('year')}
-              className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+              className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${
                 dateFilterType === 'year'
-                  ? 'bg-blue-600 text-white'
-                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                  ? 'bg-blue-600 text-white shadow-md'
+                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200 hover:shadow-sm'
               }`}
             >
-              This Year
+              <i className="fas fa-calendar mr-1"></i>This Year
             </button>
             <button
               onClick={() => setDateFilterType('date')}
-              className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+              className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${
                 dateFilterType === 'date'
-                  ? 'bg-blue-600 text-white'
-                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                  ? 'bg-blue-600 text-white shadow-md'
+                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200 hover:shadow-sm'
               }`}
             >
-              Specific Date
+              <i className="fas fa-calendar-check mr-1"></i>Specific Date
             </button>
             <button
               onClick={() => setDateFilterType('custom')}
-              className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+              className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${
                 dateFilterType === 'custom'
-                  ? 'bg-blue-600 text-white'
-                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                  ? 'bg-blue-600 text-white shadow-md'
+                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200 hover:shadow-sm'
               }`}
             >
-              Custom Range
+              <i className="fas fa-calendar-plus mr-1"></i>Custom Range
             </button>
           </div>
         </div>
@@ -762,9 +883,11 @@ function AdminView({ lockers, transactions, onRefresh }: AdminViewProps) {
 
         {/* Active Filter Summary */}
         {dateFilterType !== 'all' && (
-          <div className="flex items-center gap-2 text-sm text-gray-600 bg-blue-50 border border-blue-200 rounded-md p-2">
-            <i className="fas fa-filter text-blue-600"></i>
-            <span>
+          <div className="flex items-center gap-3 text-sm text-gray-700 bg-blue-50 border border-blue-200 rounded-lg p-3">
+            <div className="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center">
+              <i className="fas fa-filter text-blue-600"></i>
+            </div>
+            <span className="flex-1 font-medium">
               {dateFilterType === 'today' && 'Showing records from today'}
               {dateFilterType === 'week' && 'Showing records from the last 7 days'}
               {dateFilterType === 'month' && 'Showing records from the last 30 days'}
@@ -780,44 +903,71 @@ function AdminView({ lockers, transactions, onRefresh }: AdminViewProps) {
                 setCustomEndDate('')
                 setSpecificDate('')
               }}
-              className="ml-auto text-blue-600 hover:text-blue-800 font-medium"
+              className="px-3 py-1.5 bg-white text-blue-600 hover:bg-blue-100 rounded-md font-medium transition-colors border border-blue-200"
             >
-              Clear Filter
+              <i className="fas fa-times mr-1"></i>Clear
             </button>
           </div>
         )}
       </div>
 
-      {/* Usage Records Table */}
-      <div className="bg-white shadow-md rounded-lg overflow-hidden">
+      {/* Enhanced Usage Records Table */}
+      <div className="bg-white shadow-sm rounded-lg overflow-hidden border border-gray-200">
         <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-gray-200">
-            <thead className="bg-gray-50">
+            <thead className="bg-gradient-to-r from-gray-50 to-gray-100">
               <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Locker</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">User</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Borrow Time</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Return Time</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Duration</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
+                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                  <i className="fas fa-inbox mr-2 text-gray-400"></i>Locker
+                </th>
+                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                  <i className="fas fa-user mr-2 text-gray-400"></i>User
+                </th>
+                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                  <i className="fas fa-sign-in-alt mr-2 text-gray-400"></i>Borrow Time
+                </th>
+                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                  <i className="fas fa-sign-out-alt mr-2 text-gray-400"></i>Return Time
+                </th>
+                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                  <i className="fas fa-hourglass-half mr-2 text-gray-400"></i>Duration
+                </th>
+                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                  <i className="fas fa-info-circle mr-2 text-gray-400"></i>Status
+                </th>
               </tr>
             </thead>
-            <tbody className="bg-white divide-y divide-gray-200">
+            <tbody className="bg-white divide-y divide-gray-100">
               {filteredTransactions.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-6 py-8 text-center text-gray-500">
-                    {dateFilterType !== 'all' ? 'No usage records found for the selected date range' : 'No usage records found'}
+                  <td colSpan={6} className="px-6 py-12 text-center">
+                    <div className="flex flex-col items-center justify-center text-gray-400">
+                      <i className="fas fa-folder-open text-4xl mb-3"></i>
+                      <p className="text-sm font-medium">
+                        {dateFilterType !== 'all' ? 'No usage records found for the selected date range' : 'No usage records found'}
+                      </p>
+                      <p className="text-xs mt-1">Try adjusting your filters or date range</p>
+                    </div>
                   </td>
                 </tr>
               ) : (
                 filteredTransactions.map((tx) => (
-                  <tr key={tx.transaction_id} className="hover:bg-gray-50">
-                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                      {tx.locker.locker_number}
+                  <tr key={tx.transaction_id} className="hover:bg-blue-50 transition-colors">
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <span className="text-sm font-bold text-gray-900 bg-gray-100 px-3 py-1.5 rounded-md">
+                        {tx.locker.locker_number}
+                      </span>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm">
-                      <div className="font-medium">{tx.user.full_name}</div>
-                      <div className="text-xs text-gray-500">{tx.user.account_id}</div>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="flex items-center gap-2">
+                        <div className="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center">
+                          <i className="fas fa-user text-blue-600 text-xs"></i>
+                        </div>
+                        <div>
+                          <div className="text-sm font-medium text-gray-900">{tx.user.full_name}</div>
+                          <div className="text-xs text-gray-500">{tx.user.account_id}</div>
+                        </div>
+                      </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm">
                       {new Date(tx.borrow_time).toLocaleString('en-US', { 
@@ -880,18 +1030,21 @@ function AdminView({ lockers, transactions, onRefresh }: AdminViewProps) {
 
   return (
     <div className="p-6">
+      {renderStatsCards()}
       {renderTabs()}
       
       {activeTab === 'lockers' && renderLockersTab()}
       {activeTab === 'usage' && renderUsageTab()}
 
-      {/* Add Locker Modal */}
+      {/* Enhanced Add Locker Modal */}
       {showAddLockerModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg shadow-2xl p-6 max-w-md w-full mx-4">
-            <div className="flex items-center gap-3 mb-4">
-              <i className="fas fa-plus text-green-600"></i>
-              <h3 className="text-lg font-semibold">Add New Locker</h3>
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 backdrop-blur-sm">
+          <div className="bg-white rounded-xl shadow-2xl p-6 max-w-md w-full mx-4 border border-gray-200">
+            <div className="flex items-center gap-3 mb-5 pb-4 border-b border-gray-200">
+              <div className="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center">
+                <i className="fas fa-plus text-green-600 text-lg"></i>
+              </div>
+              <h3 className="text-xl font-bold text-gray-900">Add New Locker</h3>
             </div>
 
             <form onSubmit={handleSubmitAddLocker} className="space-y-4">
@@ -945,13 +1098,15 @@ function AdminView({ lockers, transactions, onRefresh }: AdminViewProps) {
         </div>
       )}
 
-      {/* Update Locker Modal */}
+      {/* Enhanced Update Locker Modal */}
       {showUpdateLockerModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg shadow-2xl p-6 max-w-md w-full mx-4">
-            <div className="flex items-center gap-3 mb-4">
-              <i className="fas fa-edit text-blue-600"></i>
-              <h3 className="text-lg font-semibold">Update Locker</h3>
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 backdrop-blur-sm">
+          <div className="bg-white rounded-xl shadow-2xl p-6 max-w-md w-full mx-4 border border-gray-200">
+            <div className="flex items-center gap-3 mb-5 pb-4 border-b border-gray-200">
+              <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
+                <i className="fas fa-edit text-blue-600 text-lg"></i>
+              </div>
+              <h3 className="text-xl font-bold text-gray-900">Update Locker</h3>
             </div>
 
             <form onSubmit={handleSubmitUpdateLocker} className="space-y-4">
@@ -1024,13 +1179,17 @@ function AdminView({ lockers, transactions, onRefresh }: AdminViewProps) {
 
       {/* RFID Binding Modal */}
       {showRfidModal && selectedLocker && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg shadow-2xl p-6 max-w-md w-full mx-4">
-            <div className="flex items-center gap-3 mb-4">
-              <i className="fas fa-id-card text-purple-600 text-xl"></i>
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 backdrop-blur-sm">
+          <div className="bg-white rounded-xl shadow-2xl p-6 max-w-md w-full mx-4 border border-gray-200">
+            <div className="flex items-center gap-3 mb-5 pb-4 border-b border-gray-200">
+              <div className="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center">
+                <i className="fas fa-id-card text-purple-600 text-lg"></i>
+              </div>
               <div>
-                <h3 className="text-lg font-semibold">Bind RFID to Locker</h3>
-                <p className="text-sm text-gray-600">Locker: {selectedLocker.locker_number}</p>
+                <h3 className="text-xl font-bold text-gray-900">Bind RFID to Locker</h3>
+                <p className="text-sm text-gray-500 flex items-center gap-1 mt-1">
+                  <i className="fas fa-inbox text-xs"></i> Locker: <span className="font-semibold">{selectedLocker.locker_number}</span>
+                </p>
               </div>
             </div>
 

@@ -290,22 +290,30 @@ function Profile() {
       const data = await response.json()
       
       if (response.ok && data.success) {
-        setShowUpdateModal(false)
         await notify.success('Success', 'Profile updated successfully!')
         
-        // Update the local user state with new data
-        if (data.data && data.data.user) {
-          setUser(prev => prev ? {
-            ...prev,
-            name: data.data.user.name,
-            email: data.data.user.email,
-            contact_number: data.data.user.contact_number,
-            id: data.data.user.id, // Update username
-            account_id: data.data.user.account_id
-          } : null)
-        } else {
-          console.error('Unexpected response structure:', data)
+        // Fetch fresh profile data from the server to ensure consistency
+        try {
+          const profileResponse = await fetch('/api/users/profile', {
+            credentials: 'include',
+            cache: 'no-store',
+            headers: {
+              'Cache-Control': 'no-cache, no-store, must-revalidate',
+              'Pragma': 'no-cache'
+            }
+          })
+          
+          if (profileResponse.ok) {
+            const profileData = await profileResponse.json()
+            if (profileData.success) {
+              setUser(profileData.data)
+            }
+          }
+        } catch (refreshError) {
+          console.error('Error refreshing profile:', refreshError)
         }
+        
+        setShowUpdateModal(false)
       } else {
         await notify.error('Error', data.error || 'Failed to update profile. Please try again.')
       }
@@ -377,167 +385,287 @@ function Profile() {
   }
 
   return (
-    <div className="">
-      <div className="bg-white shadow-sm border-b">
-        <div className="px-6 py-3">
-          <h1 className="text-xl font-semibold text-gray-800">
-            User Profile
-          </h1>
-        </div>
-      </div>
-
-      <div className="px-6 py-4">
-        <div className="bg-white shadow-md rounded-lg p-4">
-          <div className="flex items-center mb-4">
-            <div className="w-16 h-16 bg-gray-300 rounded-full flex items-center justify-center">
-              <span className="text-xl font-bold text-gray-600">
-                {user.name ? user.name.charAt(0).toUpperCase() : user.id.charAt(0).toUpperCase()}
-              </span>
-            </div>
-            <div className="ml-4">
-              <h2 className="text-xl font-bold text-gray-800">{user.name || user.id}</h2>
-              <p className="text-sm text-gray-600">{user.role}</p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <h3 className="text-md font-semibold text-gray-800 mb-3">Personal Information</h3>
-              <div className="space-y-2">
-                <div>
-                  <label className="block text-xs font-medium text-gray-600">Full Name</label>
-                  <p className="text-sm text-gray-900">{user.name || 'N/A'}</p>
+    <div className="min-h-screen bg-gray-50">
+      {/* Header */}
+      <div className="bg-gradient-to-r from-blue-600 to-blue-700 shadow-lg">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-5">
+              <div className="relative">
+                <div className="w-24 h-24 bg-white rounded-full flex items-center justify-center shadow-xl ring-4 ring-blue-400 ring-opacity-50">
+                  <span className="text-3xl font-bold text-blue-600">
+                    {user.name ? user.name.charAt(0).toUpperCase() : user.id.charAt(0).toUpperCase()}
+                  </span>
                 </div>
-                <div>
-                  <label className="block text-xs font-medium text-gray-600">Account ID</label>
-                  <p className="text-sm text-gray-900">{user.account_id}</p>
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-gray-600">Email</label>
-                  <p className="text-sm text-gray-900">{user.email || 'N/A'}</p>
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-gray-600">Contact Number</label>
-                  <p className="text-sm text-gray-900">{user.contact_number || 'N/A'}</p>
+                <div className="absolute bottom-0 right-0 w-7 h-7 bg-green-400 rounded-full border-4 border-white"></div>
+              </div>
+              <div>
+                <h1 className="text-3xl font-bold text-white">{user.name || user.id}</h1>
+                <p className="text-blue-100 text-sm mt-1">@{user.id}</p>
+                <div className="flex items-center mt-2 space-x-2">
+                  <span className="px-3 py-1 bg-blue-500 bg-opacity-50 text-white text-xs font-semibold rounded-full">
+                    {user.role}
+                  </span>
+                  <span className="px-3 py-1 bg-green-500 bg-opacity-80 text-white text-xs font-semibold rounded-full flex items-center">
+                    <i className="fas fa-circle text-xs mr-1"></i> Active
+                  </span>
                 </div>
               </div>
             </div>
+            <div className="flex gap-3">
+              <button 
+                onClick={openUpdateModal}
+                className="bg-white text-blue-600 px-5 py-2.5 rounded-lg font-medium hover:bg-blue-50 transition-all shadow-md hover:shadow-lg flex items-center gap-2"
+              >
+                <i className="fas fa-edit"></i>
+                <span>Edit Profile</span>
+              </button>
+              <button 
+                onClick={openPasswordModal}
+                className="bg-blue-800 text-white px-5 py-2.5 rounded-lg font-medium hover:bg-blue-900 transition-all shadow-md hover:shadow-lg flex items-center gap-2"
+              >
+                <i className="fas fa-key"></i>
+                <span>Change Password</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
 
-            <div>
-              <h3 className="text-md font-semibold text-gray-800 mb-3">Account Information</h3>
-              <div className="space-y-2">
-                <div>
-                  <label className="block text-xs font-medium text-gray-600">Role</label>
-                  <p className="text-sm text-gray-900">{user.role}</p>
+      {/* Content */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          
+          {/* Personal Information Card */}
+          <div className="lg:col-span-2">
+            <div className="bg-white rounded-xl shadow-md overflow-hidden">
+              <div className="bg-gradient-to-r from-blue-50 to-indigo-50 px-6 py-4 border-b border-blue-100">
+                <h3 className="text-lg font-semibold text-gray-800 flex items-center">
+                  <i className="fas fa-user-circle text-blue-600 mr-2"></i>
+                  Personal Information
+                </h3>
+              </div>
+              <div className="p-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="space-y-1">
+                    <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide">Full Name</label>
+                    <p className="text-base text-gray-900 font-medium">{user.name || 'N/A'}</p>
+                  </div>
+                  <div className="space-y-1">
+                    <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide">ID Number</label>
+                    <p className="text-base text-gray-900 font-medium font-mono">{user.account_id}</p>
+                  </div>
+                  <div className="space-y-1">
+                    <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide">Email Address</label>
+                    <p className="text-base text-gray-900 font-medium flex items-center">
+                      <i className="fas fa-envelope text-gray-400 mr-2 text-sm"></i>
+                      {user.email || 'Not provided'}
+                    </p>
+                  </div>
+                  <div className="space-y-1">
+                    <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide">Contact Number</label>
+                    <p className="text-base text-gray-900 font-medium flex items-center">
+                      <i className="fas fa-phone text-gray-400 mr-2 text-sm"></i>
+                      {user.contact_number || 'Not provided'}
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <label className="block text-xs font-medium text-gray-600">Username</label>
-                  <p className="text-sm text-gray-900">{user.id}</p>
+              </div>
+            </div>
+          </div>
+
+          {/* Account Information Card */}
+          <div className="lg:col-span-1">
+            <div className="bg-white rounded-xl shadow-md overflow-hidden">
+              <div className="bg-gradient-to-r from-purple-50 to-pink-50 px-6 py-4 border-b border-purple-100">
+                <h3 className="text-lg font-semibold text-gray-800 flex items-center">
+                  <i className="fas fa-shield-alt text-purple-600 mr-2"></i>
+                  Account Details
+                </h3>
+              </div>
+              <div className="p-6 space-y-5">
+                <div className="space-y-1">
+                  <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide">Username</label>
+                  <p className="text-base text-gray-900 font-medium font-mono bg-gray-50 px-3 py-2 rounded-md border border-gray-200">
+                    {user.id}
+                  </p>
                 </div>
-                <div>
-                  <label className="block text-xs font-medium text-gray-600">Account ID</label>
-                  <p className="text-sm text-gray-900">{user.account_id}</p>
+                <div className="space-y-1">
+                  <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide">Role</label>
+                  <span className="inline-flex px-3 py-2 bg-purple-100 text-purple-800 text-sm font-semibold rounded-md">
+                    {user.role}
+                  </span>
                 </div>
-                <div>
-                  <label className="block text-xs font-medium text-gray-600">Account Status</label>
-                  <span className="px-2 py-1 inline-flex text-xs leading-4 font-semibold rounded-full bg-green-100 text-green-800">
+                <div className="space-y-1">
+                  <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide">Account Status</label>
+                  <span className="inline-flex items-center px-3 py-2 bg-green-100 text-green-800 text-sm font-semibold rounded-md">
+                    <i className="fas fa-check-circle mr-2"></i>
                     Active
                   </span>
                 </div>
               </div>
             </div>
-          </div>
 
-          <div className="mt-6 flex gap-3">
-            <button 
-              onClick={openUpdateModal}
-              className="bg-blue-600 text-white px-4 py-2 text-sm rounded-md hover:bg-blue-700 transition-colors"
-            >
-              Update Profile
-            </button>
-            <button 
-              onClick={openPasswordModal}
-              className="bg-gray-600 text-white px-4 py-2 text-sm rounded-md hover:bg-gray-700 transition-colors"
-            >
-              Change Password
-            </button>
+            {/* Quick Actions Card */}
+            <div className="bg-white rounded-xl shadow-md overflow-hidden mt-6">
+              <div className="bg-gradient-to-r from-orange-50 to-yellow-50 px-6 py-4 border-b border-orange-100">
+                <h3 className="text-lg font-semibold text-gray-800 flex items-center">
+                  <i className="fas fa-bolt text-orange-600 mr-2"></i>
+                  Quick Actions
+                </h3>
+              </div>
+              <div className="p-6 space-y-3">
+                <button
+                  onClick={openUpdateModal}
+                  className="w-full flex items-center justify-between px-4 py-3 bg-blue-50 hover:bg-blue-100 text-blue-700 rounded-lg transition-colors font-medium"
+                >
+                  <span className="flex items-center">
+                    <i className="fas fa-user-edit mr-3"></i>
+                    Update Profile
+                  </span>
+                  <i className="fas fa-arrow-right text-sm"></i>
+                </button>
+                <button
+                  onClick={openPasswordModal}
+                  className="w-full flex items-center justify-between px-4 py-3 bg-purple-50 hover:bg-purple-100 text-purple-700 rounded-lg transition-colors font-medium"
+                >
+                  <span className="flex items-center">
+                    <i className="fas fa-lock mr-3"></i>
+                    Change Password
+                  </span>
+                  <i className="fas fa-arrow-right text-sm"></i>
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       </div>
 
       {/* Update Profile Modal */}
       {showUpdateModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg p-6 w-96 max-w-md">
-            <h3 className="text-lg font-semibold mb-4">Update Profile</h3>
-            <form onSubmit={handleUpdateProfile}>
-              <div className="space-y-4">
+        <div className="fixed inset-0 bg-black bg-opacity-50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg transform transition-all">
+            <div className="bg-gradient-to-r from-blue-600 to-blue-700 px-6 py-4 rounded-t-2xl">
+              <div className="flex items-center justify-between">
+                <h3 className="text-xl font-bold text-white flex items-center">
+                  <i className="fas fa-user-edit mr-3"></i>
+                  Update Profile
+                </h3>
+                <button
+                  onClick={() => setShowUpdateModal(false)}
+                  className="text-white hover:bg-blue-500 rounded-full p-2 transition-colors"
+                >
+                  <i className="fas fa-times"></i>
+                </button>
+              </div>
+            </div>
+            <form onSubmit={handleUpdateProfile} className="p-6">
+              <div className="space-y-5">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700">Full Name</label>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">
+                    <i className="fas fa-user text-blue-600 mr-2"></i>Full Name
+                  </label>
                   <input
                     type="text"
                     value={updateForm.full_name}
                     onChange={(e) => setUpdateForm(prev => ({ ...prev, full_name: e.target.value }))}
-                    className="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+                    className="w-full border-2 border-gray-300 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
+                    placeholder="Enter your full name"
                     required
                   />
                   {validationErrors.full_name && (
-                    <p className="text-red-500 text-xs mt-1">{validationErrors.full_name}</p>
+                    <p className="text-red-500 text-xs mt-2 flex items-center">
+                      <i className="fas fa-exclamation-circle mr-1"></i>
+                      {validationErrors.full_name}
+                    </p>
                   )}
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700">Username</label>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">
+                    <i className="fas fa-at text-blue-600 mr-2"></i>Username
+                  </label>
                   <input
                     type="text"
                     value={updateForm.username}
                     onChange={(e) => setUpdateForm(prev => ({ ...prev, username: e.target.value }))}
-                    className="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+                    className="w-full border-2 border-gray-300 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all font-mono"
+                    placeholder="Enter username"
                     required
                   />
                   {validationErrors.username && (
-                    <p className="text-red-500 text-xs mt-1">{validationErrors.username}</p>
+                    <p className="text-red-500 text-xs mt-2 flex items-center">
+                      <i className="fas fa-exclamation-circle mr-1"></i>
+                      {validationErrors.username}
+                    </p>
                   )}
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700">Email</label>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">
+                    <i className="fas fa-envelope text-blue-600 mr-2"></i>Email Address
+                  </label>
                   <input
                     type="email"
                     value={updateForm.email}
                     onChange={(e) => setUpdateForm(prev => ({ ...prev, email: e.target.value }))}
-                    className="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+                    className="w-full border-2 border-gray-300 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
+                    placeholder="your.email@example.com"
                   />
                   {validationErrors.email && (
-                    <p className="text-red-500 text-xs mt-1">{validationErrors.email}</p>
+                    <p className="text-red-500 text-xs mt-2 flex items-center">
+                      <i className="fas fa-exclamation-circle mr-1"></i>
+                      {validationErrors.email}
+                    </p>
                   )}
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700">Contact Number</label>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">
+                    <i className="fas fa-phone text-blue-600 mr-2"></i>Contact Number
+                  </label>
                   <input
                     type="tel"
                     value={updateForm.contact_number}
-                    onChange={(e) => setUpdateForm(prev => ({ ...prev, contact_number: e.target.value }))}
-                    className="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-blue-500 focus:border-blue-500"
-                    placeholder="Optional"
+                    onChange={(e) => {
+                      const value = e.target.value
+                      // Allow only numbers
+                      if (value === '' || /^[0-9]+$/.test(value)) {
+                        setUpdateForm(prev => ({ ...prev, contact_number: value }))
+                      }
+                    }}
+                    className="w-full border-2 border-gray-300 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
+                    placeholder="Optional - Enter contact number"
                   />
                   {validationErrors.contact_number && (
-                    <p className="text-red-500 text-xs mt-1">{validationErrors.contact_number}</p>
+                    <p className="text-red-500 text-xs mt-2 flex items-center">
+                      <i className="fas fa-exclamation-circle mr-1"></i>
+                      {validationErrors.contact_number}
+                    </p>
                   )}
                 </div>
               </div>
-              <div className="flex justify-end gap-3 mt-6">
+              <div className="flex gap-3 mt-8">
                 <button
                   type="button"
                   onClick={() => setShowUpdateModal(false)}
-                  className="px-4 py-2 text-sm border border-gray-300 rounded-md hover:bg-gray-50"
+                  className="flex-1 px-4 py-3 text-sm font-semibold border-2 border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmitting || Object.values(validationErrors).some(error => error !== '')}
-                  className="px-4 py-2 text-sm bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:opacity-50"
+                  className="flex-1 px-4 py-3 text-sm font-semibold bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-lg hover:from-blue-700 hover:to-blue-800 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-md"
                 >
-                  {isSubmitting ? 'Updating...' : 'Update'}
+                  {isSubmitting ? (
+                    <span className="flex items-center justify-center">
+                      <i className="fas fa-spinner fa-spin mr-2"></i>
+                      Updating...
+                    </span>
+                  ) : (
+                    <span className="flex items-center justify-center">
+                      <i className="fas fa-check mr-2"></i>
+                      Update Profile
+                    </span>
+                  )}
                 </button>
               </div>
             </form>
@@ -547,13 +675,28 @@ function Profile() {
 
       {/* Change Password Modal */}
       {showPasswordModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg p-6 w-96 max-w-md">
-            <h3 className="text-lg font-semibold mb-4">Change Password</h3>
-            <form onSubmit={handleChangePassword}>
-              <div className="space-y-4">
+        <div className="fixed inset-0 bg-black bg-opacity-50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg transform transition-all">
+            <div className="bg-gradient-to-r from-purple-600 to-purple-700 px-6 py-4 rounded-t-2xl">
+              <div className="flex items-center justify-between">
+                <h3 className="text-xl font-bold text-white flex items-center">
+                  <i className="fas fa-lock mr-3"></i>
+                  Change Password
+                </h3>
+                <button
+                  onClick={() => setShowPasswordModal(false)}
+                  className="text-white hover:bg-purple-500 rounded-full p-2 transition-colors"
+                >
+                  <i className="fas fa-times"></i>
+                </button>
+              </div>
+            </div>
+            <form onSubmit={handleChangePassword} className="p-6">
+              <div className="space-y-5">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700">Current Password</label>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">
+                    <i className="fas fa-key text-purple-600 mr-2"></i>Current Password
+                  </label>
                   <input
                     type="password"
                     value={passwordForm.old_password}
@@ -566,14 +709,20 @@ function Profile() {
                       }
                     }}
                     required
-                    className="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+                    className="w-full border-2 border-gray-300 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all"
+                    placeholder="Enter your current password"
                   />
                   {validationErrors.old_password && (
-                    <p className="text-red-500 text-xs mt-1">{validationErrors.old_password}</p>
+                    <p className="text-red-500 text-xs mt-2 flex items-center">
+                      <i className="fas fa-exclamation-circle mr-1"></i>
+                      {validationErrors.old_password}
+                    </p>
                   )}
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700">New Password</label>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">
+                    <i className="fas fa-lock text-purple-600 mr-2"></i>New Password
+                  </label>
                   <input
                     type="password"
                     value={passwordForm.new_password}
@@ -582,14 +731,20 @@ function Profile() {
                       validateNewPassword(e.target.value)
                     }}
                     required
-                    className="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+                    className="w-full border-2 border-gray-300 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all"
+                    placeholder="Enter new password (min. 6 characters)"
                   />
                   {validationErrors.new_password && (
-                    <p className="text-red-500 text-xs mt-1">{validationErrors.new_password}</p>
+                    <p className="text-red-500 text-xs mt-2 flex items-center">
+                      <i className="fas fa-exclamation-circle mr-1"></i>
+                      {validationErrors.new_password}
+                    </p>
                   )}
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700">Confirm New Password</label>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">
+                    <i className="fas fa-check-double text-purple-600 mr-2"></i>Confirm New Password
+                  </label>
                   <input
                     type="password"
                     value={passwordForm.confirm_password}
@@ -598,18 +753,28 @@ function Profile() {
                       validateConfirmPassword(e.target.value)
                     }}
                     required
-                    className="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+                    className="w-full border-2 border-gray-300 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all"
+                    placeholder="Re-enter new password"
                   />
                   {validationErrors.confirm_password && (
-                    <p className="text-red-500 text-xs mt-1">{validationErrors.confirm_password}</p>
+                    <p className="text-red-500 text-xs mt-2 flex items-center">
+                      <i className="fas fa-exclamation-circle mr-1"></i>
+                      {validationErrors.confirm_password}
+                    </p>
                   )}
                 </div>
+                <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3 flex items-start">
+                  <i className="fas fa-info-circle text-yellow-600 mt-0.5 mr-2"></i>
+                  <p className="text-xs text-yellow-800">
+                    Password must be at least 6 characters long. Make sure to use a strong, unique password.
+                  </p>
+                </div>
               </div>
-              <div className="flex justify-end gap-3 mt-6">
+              <div className="flex gap-3 mt-8">
                 <button
                   type="button"
                   onClick={() => setShowPasswordModal(false)}
-                  className="px-4 py-2 text-sm border border-gray-300 rounded-md hover:bg-gray-50"
+                  className="flex-1 px-4 py-3 text-sm font-semibold border-2 border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors"
                 >
                   Cancel
                 </button>
@@ -617,9 +782,19 @@ function Profile() {
                   type="submit"
                   disabled={isSubmitting || Object.values(validationErrors).some(error => error !== '') || 
                            !passwordForm.old_password || !passwordForm.new_password || !passwordForm.confirm_password}
-                  className="px-4 py-2 text-sm bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:opacity-50"
+                  className="flex-1 px-4 py-3 text-sm font-semibold bg-gradient-to-r from-purple-600 to-purple-700 text-white rounded-lg hover:from-purple-700 hover:to-purple-800 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-md"
                 >
-                  {isSubmitting ? 'Changing...' : 'Change Password'}
+                  {isSubmitting ? (
+                    <span className="flex items-center justify-center">
+                      <i className="fas fa-spinner fa-spin mr-2"></i>
+                      Changing...
+                    </span>
+                  ) : (
+                    <span className="flex items-center justify-center">
+                      <i className="fas fa-check mr-2"></i>
+                      Change Password
+                    </span>
+                  )}
                 </button>
               </div>
             </form>

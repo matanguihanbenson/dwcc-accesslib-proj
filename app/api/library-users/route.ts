@@ -49,7 +49,7 @@ export const POST = withAuth(
           if (existing) {
             if (existing.account_id === data.account_id) {
               return NextResponse.json(
-                { error: `Account ID "${data.account_id}" already exists. Please use a different Account ID.` },
+                { error: `ID Number "${data.account_id}" already exists. Please use a different ID Number.` },
                 { status: 400 }
               )
             }

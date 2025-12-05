@@ -49,13 +49,14 @@ export async function PATCH(
     // Get fine settings from system config
     const fineSettings = await prisma.systemConfig.findMany({
       where: {
-        key: { in: ['locker_fine_per_hour', 'max_locker_fine', 'grace_period_hours'] }
+        key: { in: ['locker_fine_per_hour', 'max_locker_fine', 'grace_period_hours', 'grace_period_minutes'] }
       }
     })
     
     const lockerFinePerHour = parseFloat(fineSettings.find(s => s.key === 'locker_fine_per_hour')?.value || '20')
     const maxLockerFine = parseFloat(fineSettings.find(s => s.key === 'max_locker_fine')?.value || '500')
     const gracePeriodHours = parseInt(fineSettings.find(s => s.key === 'grace_period_hours')?.value || '2')
+    const gracePeriodMinutes = parseInt(fineSettings.find(s => s.key === 'grace_period_minutes')?.value || '15')
     
     // Calculate penalty based on grace period + fine per hour exceeded
     let penalty = transaction.penalty
@@ -66,24 +67,28 @@ export async function PATCH(
     let calculatedPenalty = 0
     
     if (dueTime) {
-      // If due_time exists (with extensions), check if exceeded
-      if (returnTime > dueTime) {
-        const exceededMs = returnTime.getTime() - dueTime.getTime()
+      // If due_time exists (with extensions), add grace_period_minutes after due_time
+      const gracePeriodMs = gracePeriodMinutes * 60 * 1000
+      const fineStartTime = new Date(dueTime.getTime() + gracePeriodMs)
+      
+      if (returnTime > fineStartTime) {
+        const exceededMs = returnTime.getTime() - fineStartTime.getTime()
         const exceededHours = exceededMs / (1000 * 60 * 60)
         calculatedPenalty = Math.min(
-          Math.ceil(exceededHours) * lockerFinePerHour,
+          Math.floor(exceededHours) * lockerFinePerHour,
           maxLockerFine
         )
       }
     } else {
-      // No due_time, so due_time is implicitly borrow_time + grace_period
-      const implicitDueTime = new Date(borrowTime.getTime() + (gracePeriodHours * 60 * 60 * 1000))
+      // No due_time, so apply grace_period (hours + minutes) from borrow_time
+      const gracePeriodMs = (gracePeriodHours * 60 * 60 * 1000) + (gracePeriodMinutes * 60 * 1000)
+      const implicitDueTime = new Date(borrowTime.getTime() + gracePeriodMs)
       
       if (returnTime > implicitDueTime) {
         const exceededMs = returnTime.getTime() - implicitDueTime.getTime()
         const exceededHours = exceededMs / (1000 * 60 * 60)
         calculatedPenalty = Math.min(
-          Math.ceil(exceededHours) * lockerFinePerHour,
+          Math.floor(exceededHours) * lockerFinePerHour,
           maxLockerFine
         )
       }

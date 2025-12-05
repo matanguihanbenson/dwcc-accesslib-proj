@@ -657,9 +657,6 @@ export class PDFReportGenerator {
     this.doc.setFont('helvetica', 'bold')
     if (preparedBy) {
       this.doc.text(preparedBy, rightX, preparedByY + 8)
-      this.doc.line(rightX, preparedByY + 9, rightX + 50, preparedByY + 9)
-    } else {
-      this.doc.line(rightX, preparedByY + 7, rightX + 50, preparedByY + 7)
     }
   }
 
@@ -1076,13 +1073,13 @@ export class PDFReportGenerator {
 
     Object.entries(userTypeStats).forEach(([type, count]) => {
       this.doc.text(`${type}`, leftX, currentY)
-      this.doc.text(`${count}`, leftX + 40, currentY, { align: 'right' })
+      this.doc.text(`${count}`, leftX + 50, currentY, { align: 'right' })
       currentY += 5
     })
 
     this.doc.setFont('helvetica', 'bold')
     this.doc.text('TOTAL', leftX, currentY)
-    this.doc.text(`${totalUsers}`, leftX + 40, currentY, { align: 'right' })
+    this.doc.text(`${totalUsers}`, leftX + 50, currentY, { align: 'right' })
 
     // Right side - Prepared by only, within page bounds
     const rightX = pageWidth - 70
@@ -1095,9 +1092,6 @@ export class PDFReportGenerator {
     this.doc.setFont('helvetica', 'bold')
     if (preparedBy) {
       this.doc.text(preparedBy, rightX, preparedByY + 8)
-      this.doc.line(rightX, preparedByY + 9, rightX + 50, preparedByY + 9)
-    } else {
-      this.doc.line(rightX, preparedByY + 7, rightX + 50, preparedByY + 7)
     }
   }
 
@@ -1238,7 +1232,6 @@ export class PDFReportGenerator {
       this.doc.text('Prepared by:', pageWidth - 70, finalY)
       this.doc.setFont('helvetica', 'bold')
       this.doc.text(preparedBy, pageWidth - 70, finalY + 6)
-      this.doc.line(pageWidth - 70, finalY + 7, pageWidth - 20, finalY + 7)
     }
   }
 
@@ -1583,7 +1576,6 @@ export class PDFReportGenerator {
       this.doc.text('Prepared by:', pageWidth - 70, finalY)
       this.doc.setFont('helvetica', 'bold')
       this.doc.text(preparedBy, pageWidth - 70, finalY + 6)
-      this.doc.line(pageWidth - 70, finalY + 7, pageWidth - 20, finalY + 7)
     }
   }
 
@@ -1617,16 +1609,17 @@ export class PDFReportGenerator {
     const columnTotals: number[] = new Array(13).fill(0)
     const uniqueTotalsPerDay: number[] = []
     
-    const multiDayHolidays = new Map<string, number[]>()
+    // Track multi-day holidays
+    const multiDayHolidays = new Map<string, { indices: number[], name: string }>()
     
     dailyData.forEach((day: any, index: number) => {
       const isHoliday = day.holiday !== null && day.holiday !== undefined
       if (isHoliday) {
         const holidayName = day.holiday.name
         if (!multiDayHolidays.has(holidayName)) {
-          multiDayHolidays.set(holidayName, [])
+          multiDayHolidays.set(holidayName, { indices: [], name: holidayName })
         }
-        multiDayHolidays.get(holidayName)!.push(index)
+        multiDayHolidays.get(holidayName)!.indices.push(index)
       }
     })
 
@@ -1664,15 +1657,16 @@ export class PDFReportGenerator {
         uniqueTotalsPerDay.push(dayUnique)
       }
       
+      // Attach multi-day holiday metadata
       if (isHoliday) {
         const holidayName = day.holiday.name
-        const dayIndices = multiDayHolidays.get(holidayName)!
-        const isFirstDayOfHoliday = dayIndices[0] === index
-        const isMultiDay = dayIndices.length > 1
+        const holidayInfo = multiDayHolidays.get(holidayName)!
+        const isFirstDayOfHoliday = holidayInfo.indices[0] === index
+        const isMultiDay = holidayInfo.indices.length > 1
         ;(row as any)._holidayMeta = {
           isFirstDay: isFirstDayOfHoliday,
           isMultiDay: isMultiDay,
-          totalDays: dayIndices.length
+          totalDays: holidayInfo.indices.length
         }
       }
       
@@ -1759,6 +1753,7 @@ export class PDFReportGenerator {
           const isHoliday = rowData.holiday !== null && rowData.holiday !== undefined
           const holidayMeta = (tableData[rowIndex] as any)?._holidayMeta
           
+          // Draw border between consecutive days of multi-day holiday (on date column)
           if (isHoliday && holidayMeta && holidayMeta.isMultiDay && colIndex === 0) {
             const nextrowData = dailyData[rowIndex + 1]
             const isNotLastDay = nextrowData && nextrowData.holiday && nextrowData.holiday.name === rowData.holiday?.name
@@ -1776,23 +1771,22 @@ export class PDFReportGenerator {
             }
           }
           
-          if (isHoliday && holidayMeta && holidayMeta.isMultiDay && holidayMeta.isFirstDay && colIndex === 1) {
-            const cell = data.cell
-            const rowHeight = cell.height
-            const totalDays = holidayMeta.totalDays
-            const totalHeight = rowHeight * totalDays
+          // Remove borders between rows for multi-day holiday merged cells
+          if (isHoliday && holidayMeta && holidayMeta.isMultiDay && colIndex >= 1 && colIndex <= 15) {
+            const nextrowData = dailyData[rowIndex + 1]
+            const isNotLastDay = nextrowData && nextrowData.holiday && nextrowData.holiday.name === rowData.holiday?.name
             
-            const textY = cell.y + (totalHeight / 2) + 1.5
-            
-            this.doc.setTextColor(0, 0, 0)
-            this.doc.setFontSize(7)
-            this.doc.setFont('helvetica', 'bold')
-            this.doc.text(
-              rowData.holiday?.name || '',
-              cell.x + cell.width / 2,
-              textY,
-              { align: 'center', baseline: 'middle' }
-            )
+            if (isNotLastDay) {
+              const cell = data.cell
+              this.doc.setDrawColor(255, 255, 255)
+              this.doc.setLineWidth(0.3)
+              this.doc.line(
+                cell.x,
+                cell.y + cell.height,
+                cell.x + cell.width,
+                cell.y + cell.height
+              )
+            }
           }
         }
       },
@@ -1814,22 +1808,28 @@ export class PDFReportGenerator {
               
               if (isHoliday && isMultiDay) {
                 if (colIndex === 1 && isFirstDay) {
-                  data.cell.styles.fillColor = [255, 200, 200]
                   data.cell.colSpan = 15
+                  data.cell.styles.halign = 'center'
+                  data.cell.styles.valign = 'middle'
+                  data.cell.text = [rowData.holiday.name]
                 } else if (colIndex > 1 || !isFirstDay) {
-                  if (!isFirstDay) {
-                    data.cell.styles.fillColor = [255, 200, 200]
-                    if (colIndex === 1) {
-                      data.cell.colSpan = 15
-                    }
+                  if (!isFirstDay && colIndex === 1) {
+                    data.cell.colSpan = 15
+                    data.cell.styles.halign = 'center'
+                    data.cell.styles.valign = 'middle'
                   }
                 }
               } else if (isSunday && colIndex === 1) {
                 data.cell.styles.fillColor = [255, 255, 200]
                 data.cell.colSpan = 15
+                data.cell.styles.halign = 'center'
+                data.cell.styles.valign = 'middle'
+                data.cell.text = ['SUNDAY']
               } else if (isHoliday && !isMultiDay && colIndex === 1) {
-                data.cell.styles.fillColor = [255, 200, 200]
                 data.cell.colSpan = 15
+                data.cell.styles.halign = 'center'
+                data.cell.styles.valign = 'middle'
+                data.cell.text = [rowData.holiday.name]
               }
             }
           }
@@ -1844,63 +1844,6 @@ export class PDFReportGenerator {
             data.cell.styles.fillColor = [240, 240, 240]
           }
         }
-      },
-      willDrawCell: (data: any) => {
-        const rowIndex = data.row.index
-        const colIndex = data.column.index
-        const rowData = dailyData[rowIndex]
-        
-        if (rowData && rowIndex < dailyData.length) {
-          const isHoliday = rowData.holiday !== null && rowData.holiday !== undefined
-          const dayOfWeek = rowData.dayOfWeek || ''
-          const isSunday = dayOfWeek.toLowerCase() === 'sunday'
-          const cell = data.cell
-          
-          if (colIndex >= 1 && colIndex <= 15) {
-            const holidayMeta = (tableData[rowIndex] as any)?._holidayMeta
-            
-            if (isHoliday && holidayMeta?.isMultiDay && colIndex === 1 && holidayMeta.isFirstDay) {
-              const pdf = this.doc
-              const pageWidth = pdf.internal.pageSize.getWidth()
-              const totalDays = holidayMeta.totalDays
-              const cellHeight = cell.height
-              const totalHeight = cellHeight * totalDays
-              const cellY = cell.y + (totalHeight / 2)
-              
-              pdf.setTextColor(139, 0, 0)
-              pdf.setFont('helvetica', 'bold')
-              pdf.text(rowData.holiday?.name || '', pageWidth / 2, cellY, {
-                align: 'center',
-              })
-              
-              return false
-            } else if (isSunday && colIndex === 1) {
-              const pdf = this.doc
-              const pageWidth = pdf.internal.pageSize.getWidth()
-              const cellY = cell.y + cell.height / 2 + 1.5
-              
-              pdf.setTextColor(0, 0, 0)
-              pdf.setFont('helvetica', 'bold')
-              pdf.text('SUNDAY', pageWidth / 2, cellY, {
-                align: 'center',
-              })
-              
-              return false
-            } else if (isHoliday && !holidayMeta?.isMultiDay && colIndex === 1) {
-              const pdf = this.doc
-              const pageWidth = pdf.internal.pageSize.getWidth()
-              const cellY = cell.y + cell.height / 2 + 1.5
-              
-              pdf.setTextColor(139, 0, 0)
-              pdf.setFont('helvetica', 'bold')
-              pdf.text(rowData.holiday?.name || '', pageWidth / 2, cellY, {
-                align: 'center',
-              })
-              
-              return false
-            }
-          }
-        }
       }
     })
 
@@ -1911,7 +1854,6 @@ export class PDFReportGenerator {
       this.doc.text('Prepared by:', pageWidth - 70, finalY)
       this.doc.setFont('helvetica', 'bold')
       this.doc.text(preparedBy, pageWidth - 70, finalY + 6)
-      this.doc.line(pageWidth - 70, finalY + 7, pageWidth - 20, finalY + 7)
     }
   }
 
@@ -2064,7 +2006,318 @@ export class PDFReportGenerator {
       this.doc.text('Prepared by:', pageWidth - 70, finalY)
       this.doc.setFont('helvetica', 'bold')
       this.doc.text(preparedBy, pageWidth - 70, finalY + 6)
-      this.doc.line(pageWidth - 70, finalY + 7, pageWidth - 20, finalY + 7)
+    }
+  }
+
+  /**
+   * Generate Individual User Statistics Report
+   */
+  generateIndividualUserReport(data: any, preparedBy: string, dateRangeTitle: string): void {
+    const pageWidth = this.doc.internal.pageSize.getWidth()
+    const pageHeight = this.doc.internal.pageSize.getHeight()
+    const centerX = pageWidth / 2
+    
+    // Header
+    this.doc.setFontSize(11)
+    this.doc.setFont('helvetica', 'bold')
+    this.doc.text('Divine Word College of Calapan', centerX, 15, { align: 'center' })
+    
+    this.doc.setFontSize(9)
+    this.doc.text('College Library', centerX, 21, { align: 'center' })
+    
+    this.doc.setFontSize(8)
+    this.doc.setFont('helvetica', 'normal')
+    this.doc.text('Individual User Statistics', centerX, 27, { align: 'center' })
+    this.doc.text(`for ${dateRangeTitle}`, centerX, 32, { align: 'center' })
+    
+    let yPosition = 45
+    
+    // User Information Section
+    this.doc.setFontSize(12)
+    this.doc.setFont('helvetica', 'bold')
+    this.doc.text('User Information', 20, yPosition)
+    yPosition += 8
+    
+    this.doc.setFontSize(10)
+    this.doc.setFont('helvetica', 'normal')
+    this.doc.text(`ID Number: ${data.user.account_id}`, 20, yPosition)
+    yPosition += 6
+    this.doc.text(`Full Name: ${data.user.full_name}`, 20, yPosition)
+    yPosition += 6
+    this.doc.text(`User Type: ${data.user.user_type}`, 20, yPosition)
+    yPosition += 6
+    
+    if (data.user.department) {
+      this.doc.text(`Department: ${data.user.department}`, 20, yPosition)
+      yPosition += 6
+    }
+    
+    if (data.user.program) {
+      this.doc.text(`Program: ${data.user.program}`, 20, yPosition)
+      yPosition += 6
+    }
+    
+    yPosition += 5
+    
+    // Summary Statistics Section
+    this.doc.setFontSize(12)
+    this.doc.setFont('helvetica', 'bold')
+    this.doc.text('Summary Statistics', 20, yPosition)
+    yPosition += 8
+    
+    this.doc.setFontSize(10)
+    this.doc.setFont('helvetica', 'normal')
+    
+    const summaryData = [
+      ['Metric', 'Value'],
+      ['Total Books Borrowed', (data.borrowing?.summary?.total_borrowed || 0).toString()],
+      ['Currently Borrowed', (data.borrowing?.summary?.currently_borrowed || 0).toString()],
+      ['Total Visits', (data.visits?.summary?.total_visits || 0).toString()],
+      ['Avg Duration (minutes)', (data.visits?.summary?.avg_duration_minutes || 0).toString()],
+      ['Total Penalties', `PHP ${(data.penalties?.summary?.total_penalties || 0).toFixed(2)}`],
+      ['Total Balance', `PHP ${(data.penalties?.summary?.total_balance || 0).toFixed(2)}`],
+      ['Total Locker Rentals', (data.locker_usage?.summary?.total_rentals || 0).toString()],
+      ['Current Rental Status', data.locker_usage?.summary?.current_rental ? 'Active rental' : 'No active rental']
+    ]
+    
+    autoTable(this.doc, {
+      startY: yPosition,
+      head: [summaryData[0]],
+      body: summaryData.slice(1),
+      theme: 'striped',
+      headStyles: {
+        fillColor: [59, 130, 246],
+        textColor: [255, 255, 255],
+        fontStyle: 'bold',
+        halign: 'center',
+        fontSize: 10
+      },
+      bodyStyles: {
+        fontSize: 9
+      },
+      columnStyles: {
+        0: { cellWidth: 'auto', fontStyle: 'bold', halign: 'left' },
+        1: { cellWidth: 'auto', halign: 'right' }
+      },
+      margin: { left: 20, right: 20 }
+    })
+    
+    yPosition = (this.doc as any).lastAutoTable.finalY + 10
+    
+    // Borrowing History Section
+    if (data.borrowing?.history && data.borrowing.history.length > 0) {
+      if (yPosition > pageHeight - 80) {
+        this.doc.addPage()
+        yPosition = 20
+      }
+      
+      this.doc.setFontSize(12)
+      this.doc.setFont('helvetica', 'bold')
+      this.doc.text('Borrowing History', 20, yPosition)
+      yPosition += 8
+      
+      const borrowingTableData = data.borrowing.history.map((item: any) => [
+        item.book.title,
+        new Date(item.borrow_date).toLocaleDateString(),
+        new Date(item.due_date).toLocaleDateString(),
+        item.return_date ? new Date(item.return_date).toLocaleDateString() : 'Not returned',
+        item.status
+      ])
+      
+      autoTable(this.doc, {
+        startY: yPosition,
+        head: [['Book Title', 'Borrow Date', 'Due Date', 'Return Date', 'Status']],
+        body: borrowingTableData,
+        theme: 'grid',
+        headStyles: {
+          fillColor: [59, 130, 246],
+          textColor: [255, 255, 255],
+          fontStyle: 'bold',
+          fontSize: 9
+        },
+        bodyStyles: {
+          fontSize: 8
+        },
+        columnStyles: {
+          0: { cellWidth: 60 },
+          1: { cellWidth: 30 },
+          2: { cellWidth: 30 },
+          3: { cellWidth: 30 },
+          4: { cellWidth: 25 }
+        },
+        margin: { left: 20, right: 20 }
+      })
+      
+      yPosition = (this.doc as any).lastAutoTable.finalY + 10
+    }
+    
+    // Penalties History Section
+    if (data.penalties?.history && data.penalties.history.length > 0) {
+      if (yPosition > pageHeight - 80) {
+        this.doc.addPage()
+        yPosition = 20
+      }
+      
+      this.doc.setFontSize(12)
+      this.doc.setFont('helvetica', 'bold')
+      this.doc.text('Penalty History', 20, yPosition)
+      yPosition += 8
+      
+      const penaltyTableData = data.penalties.history.map((penalty: any) => [
+        new Date(penalty.created_at).toLocaleDateString(),
+        penalty.penalty_type,
+        `PHP ${penalty.amount.toFixed(2)}`,
+        `PHP ${penalty.amount_paid.toFixed(2)}`,
+        `PHP ${penalty.balance.toFixed(2)}`,
+        penalty.reason || 'N/A',
+        penalty.status
+      ])
+      
+      autoTable(this.doc, {
+        startY: yPosition,
+        head: [['Date', 'Type', 'Amount', 'Paid', 'Balance', 'Reason', 'Status']],
+        body: penaltyTableData,
+        theme: 'grid',
+        headStyles: {
+          fillColor: [59, 130, 246],
+          textColor: [255, 255, 255],
+          fontStyle: 'bold',
+          fontSize: 8
+        },
+        bodyStyles: {
+          fontSize: 7
+        },
+        columnStyles: {
+          0: { cellWidth: 25 },
+          1: { cellWidth: 25 },
+          2: { cellWidth: 25, halign: 'right' },
+          3: { cellWidth: 25, halign: 'right' },
+          4: { cellWidth: 25, halign: 'right' },
+          5: { cellWidth: 30 },
+          6: { cellWidth: 20 }
+        },
+        margin: { left: 20, right: 20 }
+      })
+      
+      yPosition = (this.doc as any).lastAutoTable.finalY + 10
+    }
+    
+    // Visit History Section
+    if (data.visits?.history && data.visits.history.length > 0) {
+      if (yPosition > pageHeight - 80) {
+        this.doc.addPage()
+        yPosition = 20
+      }
+      
+      this.doc.setFontSize(12)
+      this.doc.setFont('helvetica', 'bold')
+      this.doc.text('Visit History', 20, yPosition)
+      yPosition += 8
+      
+      const visitTableData = data.visits.history.map((visit: any) => [
+        new Date(visit.entry_time).toLocaleString(),
+        visit.exit_time ? new Date(visit.exit_time).toLocaleString() : 'Still Inside',
+        visit.duration || 'N/A',
+        visit.purpose || 'General'
+      ])
+      
+      autoTable(this.doc, {
+        startY: yPosition,
+        head: [['Entry Time', 'Exit Time', 'Duration', 'Purpose']],
+        body: visitTableData,
+        theme: 'grid',
+        headStyles: {
+          fillColor: [59, 130, 246],
+          textColor: [255, 255, 255],
+          fontStyle: 'bold',
+          fontSize: 9
+        },
+        bodyStyles: {
+          fontSize: 8
+        },
+        columnStyles: {
+          0: { cellWidth: 50 },
+          1: { cellWidth: 50 },
+          2: { cellWidth: 30 },
+          3: { cellWidth: 45 }
+        },
+        margin: { left: 20, right: 20 }
+      })
+      
+      yPosition = (this.doc as any).lastAutoTable.finalY + 10
+    }
+    
+    // Locker Usage History Section
+    if (data.locker_usage?.history && data.locker_usage.history.length > 0) {
+      if (yPosition > pageHeight - 80) {
+        this.doc.addPage()
+        yPosition = 20
+      }
+      
+      this.doc.setFontSize(12)
+      this.doc.setFont('helvetica', 'bold')
+      this.doc.text('Locker Usage History', 20, yPosition)
+      yPosition += 8
+      
+      const lockerTableData = data.locker_usage.history.map((rental: any) => [
+        rental.locker.locker_number,
+        new Date(rental.start_date).toLocaleDateString(),
+        rental.end_date ? new Date(rental.end_date).toLocaleDateString() : 'Active',
+        rental.status,
+        rental.locker.rental_fee ? `PHP ${rental.locker.rental_fee.toFixed(2)}` : 'N/A'
+      ])
+      
+      autoTable(this.doc, {
+        startY: yPosition,
+        head: [['Locker Number', 'Start Date', 'End Date', 'Status', 'Fee']],
+        body: lockerTableData,
+        theme: 'grid',
+        headStyles: {
+          fillColor: [59, 130, 246],
+          textColor: [255, 255, 255],
+          fontStyle: 'bold',
+          fontSize: 9
+        },
+        bodyStyles: {
+          fontSize: 8
+        },
+        columnStyles: {
+          0: { cellWidth: 35 },
+          1: { cellWidth: 35 },
+          2: { cellWidth: 35 },
+          3: { cellWidth: 35 },
+          4: { cellWidth: 35, halign: 'right' }
+        },
+        margin: { left: 20, right: 20 }
+      })
+    }
+    
+    // Add footer with prepared by
+    const finalY = (this.doc as any).lastAutoTable?.finalY || yPosition
+    const footerY = finalY + 15
+    
+    if (footerY + 15 > pageHeight - 20) {
+      this.doc.addPage()
+      const newPageY = 20
+      if (preparedBy) {
+        this.doc.setFontSize(9)
+        this.doc.setFont('helvetica', 'normal')
+        this.doc.text('Prepared by:', 20, newPageY)
+        this.doc.setFont('helvetica', 'bold')
+        this.doc.text(preparedBy, 20, newPageY + 7)
+        this.doc.setFont('helvetica', 'normal')
+        this.doc.line(20, newPageY + 9, 70, newPageY + 9)
+      }
+    } else {
+      if (preparedBy) {
+        this.doc.setFontSize(9)
+        this.doc.setFont('helvetica', 'normal')
+        this.doc.text('Prepared by:', 20, footerY)
+        this.doc.setFont('helvetica', 'bold')
+        this.doc.text(preparedBy, 20, footerY + 7)
+        this.doc.setFont('helvetica', 'normal')
+        this.doc.line(20, footerY + 9, 70, footerY + 9)
+      }
     }
   }
 

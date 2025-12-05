@@ -55,7 +55,7 @@ export async function GET(req: NextRequest) {
     // Transform the data to match the expected interface
     const transformedData = adminAccounts.map(account => ({
       id: account.id,
-      account_id: account.user?.account_id || account.username,
+      account_id: account.username, // Use username for admin accounts (e.g., "libadmin")
       role: account.role,
       status: account.is_active ? 'ACTIVE' : 'INACTIVE' as 'ACTIVE' | 'INACTIVE',
       rfid_code: account.user?.rfid_code || null,

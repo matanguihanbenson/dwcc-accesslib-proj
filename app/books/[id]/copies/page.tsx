@@ -48,10 +48,12 @@ export default function BookCopiesPage({ params }: { params: Promise<{ id: strin
   const [showAddModal, setShowAddModal] = useState(false)
   const [showInitializeModal, setShowInitializeModal] = useState(false)
   const [showStatusModal, setShowStatusModal] = useState(false)
+  const [showConditionModal, setShowConditionModal] = useState(false)
   const [showArchiveModal, setShowArchiveModal] = useState(false)
   const [selectedCopy, setSelectedCopy] = useState<BookCopy | null>(null)
   const [addingCopies, setAddingCopies] = useState(false)
   const [authReady, setAuthReady] = useState(false)
+  const [searchTerm, setSearchTerm] = useState('')
   
   // Bulk selection state
   const [selectedCopyIds, setSelectedCopyIds] = useState<number[]>([])
@@ -94,6 +96,12 @@ export default function BookCopiesPage({ params }: { params: Promise<{ id: strin
   const fetchBookAndCopies = async () => {
     try {
       setLoading(true)
+      
+      // Sync book copy counts first to ensure accuracy
+      await fetch(`/api/books/${bookId}/copies/sync`, {
+        method: 'POST',
+        credentials: 'include'
+      })
       
       // Fetch book details
       const bookRes = await fetch(`/api/books/${bookId}`, {
@@ -324,6 +332,19 @@ export default function BookCopiesPage({ params }: { params: Promise<{ id: strin
     }
   }
 
+  const filteredCopies = copies.filter((copy) => {
+    const term = searchTerm.toLowerCase().trim()
+    if (!term) return true
+    return (
+      copy.accession_number.toLowerCase().includes(term) ||
+      (copy.barcode || '').toLowerCase().includes(term) ||
+      (copy.location || '').toLowerCase().includes(term) ||
+      (copy.notes || '').toLowerCase().includes(term) ||
+      copy.status.toLowerCase().includes(term) ||
+      copy.condition.toLowerCase().includes(term)
+    )
+  })
+
   const getStatusBadgeColor = (status: string) => {
     switch (status) {
       case 'AVAILABLE':
@@ -459,7 +480,18 @@ export default function BookCopiesPage({ params }: { params: Promise<{ id: strin
         {/* Copies Table */}
         <Card>
           <CardHeader>
-            <CardTitle>Book Copies ({copies.length})</CardTitle>
+            <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+              <CardTitle>Book Copies ({filteredCopies.length}/{copies.length})</CardTitle>
+              <div className="w-full md:w-64">
+                <Input
+                  type="text"
+                  placeholder="Search copies (accession, barcode, status, location...)"
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="h-9"
+                />
+              </div>
+            </div>
           </CardHeader>
           <CardContent>
             {/* Bulk Action Toolbar */}
@@ -516,7 +548,6 @@ export default function BookCopiesPage({ params }: { params: Promise<{ id: strin
                       />
                     </th>
                     <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Accession Number</th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Barcode</th>
                     <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Condition</th>
                     <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
                     <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Location</th>
@@ -527,7 +558,7 @@ export default function BookCopiesPage({ params }: { params: Promise<{ id: strin
                 <tbody className="bg-white divide-y divide-gray-200">
                   {copies.length === 0 ? (
                     <tr>
-                      <td colSpan={8} className="px-4 py-8 text-center">
+                      <td colSpan={7} className="px-4 py-8 text-center">
                         {book.copies_total > 0 ? (
                           <div className="space-y-3">
                             <p className="text-gray-600">
@@ -551,8 +582,14 @@ export default function BookCopiesPage({ params }: { params: Promise<{ id: strin
                         )}
                       </td>
                     </tr>
+                  ) : filteredCopies.length === 0 ? (
+                    <tr>
+                      <td colSpan={7} className="px-4 py-8 text-center text-gray-500">
+                        No copies match your search.
+                      </td>
+                    </tr>
                   ) : (
-                    copies.map((copy) => (
+                    filteredCopies.map((copy) => (
                       <tr key={copy.copy_id} className="hover:bg-gray-50">
                         <td className="px-4 py-3">
                           <input
@@ -565,9 +602,6 @@ export default function BookCopiesPage({ params }: { params: Promise<{ id: strin
                         </td>
                         <td className="px-4 py-3 text-sm font-medium text-gray-900">
                           {copy.accession_number}
-                        </td>
-                        <td className="px-4 py-3 text-sm text-gray-600">
-                          {copy.barcode || '—'}
                         </td>
                         <td className="px-4 py-3 text-sm">
                           <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${getConditionBadgeColor(copy.condition)}`}>
@@ -586,28 +620,39 @@ export default function BookCopiesPage({ params }: { params: Promise<{ id: strin
                           {copy.acquisition_date ? new Date(copy.acquisition_date).toLocaleDateString() : '—'}
                         </td>
                         <td className="px-4 py-3 text-sm">
-                          <div className="flex gap-2 items-center">
+                          <div className="flex gap-1 items-center">
                             <button
                               onClick={() => {
                                 setSelectedCopy(copy)
                                 setShowStatusModal(true)
                               }}
-                              className="text-blue-600 hover:text-blue-800 p-1"
+                              className="inline-flex items-center justify-center w-8 h-8 text-blue-600 hover:bg-blue-50 rounded-md transition-colors"
                               title="Update Status"
                               disabled={copy.status === 'BORROWED'}
                             >
-                              <i className="fas fa-edit text-base"></i>
+                              <i className="fas fa-sync-alt"></i>
+                            </button>
+                            <button
+                              onClick={() => {
+                                setSelectedCopy(copy)
+                                setShowConditionModal(true)
+                              }}
+                              className="inline-flex items-center justify-center w-8 h-8 text-orange-600 hover:bg-orange-50 rounded-md transition-colors"
+                              title="Update Condition"
+                              disabled={copy.status === 'BORROWED'}
+                            >
+                              <i className="fas fa-star-half-alt"></i>
                             </button>
                             <button
                               onClick={() => {
                                 setSelectedCopy(copy)
                                 setShowArchiveModal(true)
                               }}
-                              className="text-red-600 hover:text-red-800 p-1"
+                              className="inline-flex items-center justify-center w-8 h-8 text-red-600 hover:bg-red-50 rounded-md transition-colors"
                               title="Archive Copy"
                               disabled={copy.status === 'BORROWED'}
                             >
-                              <i className="fas fa-archive text-base"></i>
+                              <i className="fas fa-archive"></i>
                             </button>
                           </div>
                         </td>
@@ -828,6 +873,184 @@ export default function BookCopiesPage({ params }: { params: Promise<{ id: strin
                 variant="outline"
                 onClick={() => {
                   setShowStatusModal(false)
+                  setSelectedCopy(null)
+                }}
+              >
+                Cancel
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Condition Update Modal */}
+      {showConditionModal && selectedCopy && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-lg p-6 w-full max-w-md">
+            <h2 className="text-xl font-bold mb-4">Update Copy Condition</h2>
+            <div className="space-y-4">
+              <div className="bg-gray-50 border border-gray-200 rounded-md p-3">
+                <p className="text-sm text-gray-700">
+                  <strong>Accession Number:</strong> {selectedCopy.accession_number}
+                </p>
+                <p className="text-sm text-gray-700 mt-1">
+                  <strong>Current Condition:</strong> <span className={`inline-flex px-2 py-0.5 text-xs font-semibold rounded-full ${getConditionBadgeColor(selectedCopy.condition)}`}>
+                    {selectedCopy.condition}
+                  </span>
+                </p>
+              </div>
+              
+              <div>
+                <p className="text-sm font-medium text-gray-700 mb-3">Select New Condition:</p>
+                <div className="space-y-2">
+                  <button
+                    onClick={async () => {
+                      try {
+                        const response = await fetch(`/api/books/${bookId}/copies/${selectedCopy.copy_id}`, {
+                          method: 'PATCH',
+                          headers: { 'Content-Type': 'application/json' },
+                          credentials: 'include',
+                          body: JSON.stringify({ condition: 'GOOD' })
+                        })
+                        
+                        if (response.ok) {
+                          await notify.success('Success', 'Condition updated to Good')
+                          setShowConditionModal(false)
+                          setSelectedCopy(null)
+                          fetchBookAndCopies()
+                        } else {
+                          const errorData = await response.json()
+                          await notify.error('Error', errorData.error || 'Failed to update condition')
+                        }
+                      } catch (error) {
+                        await notify.error('Error', 'Network error occurred')
+                      }
+                    }}
+                    disabled={selectedCopy.status === 'BORROWED'}
+                    className="w-full flex items-center justify-between p-3 border-2 border-green-300 bg-green-50 hover:bg-green-100 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    <span className="flex items-center gap-2">
+                      <i className="fas fa-check-circle text-green-600"></i>
+                      <span className="font-medium text-green-800">Good</span>
+                    </span>
+                    <span className="text-xs text-green-700">Excellent condition, fully functional</span>
+                  </button>
+                  
+                  <button
+                    onClick={async () => {
+                      try {
+                        const response = await fetch(`/api/books/${bookId}/copies/${selectedCopy.copy_id}`, {
+                          method: 'PATCH',
+                          headers: { 'Content-Type': 'application/json' },
+                          credentials: 'include',
+                          body: JSON.stringify({ condition: 'FAIR' })
+                        })
+                        
+                        if (response.ok) {
+                          await notify.success('Success', 'Condition updated to Fair')
+                          setShowConditionModal(false)
+                          setSelectedCopy(null)
+                          fetchBookAndCopies()
+                        } else {
+                          const errorData = await response.json()
+                          await notify.error('Error', errorData.error || 'Failed to update condition')
+                        }
+                      } catch (error) {
+                        await notify.error('Error', 'Network error occurred')
+                      }
+                    }}
+                    disabled={selectedCopy.status === 'BORROWED'}
+                    className="w-full flex items-center justify-between p-3 border-2 border-yellow-300 bg-yellow-50 hover:bg-yellow-100 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    <span className="flex items-center gap-2">
+                      <i className="fas fa-exclamation-circle text-yellow-600"></i>
+                      <span className="font-medium text-yellow-800">Fair</span>
+                    </span>
+                    <span className="text-xs text-yellow-700">Shows wear, still usable</span>
+                  </button>
+                  
+                  <button
+                    onClick={async () => {
+                      try {
+                        const response = await fetch(`/api/books/${bookId}/copies/${selectedCopy.copy_id}`, {
+                          method: 'PATCH',
+                          headers: { 'Content-Type': 'application/json' },
+                          credentials: 'include',
+                          body: JSON.stringify({ condition: 'POOR' })
+                        })
+                        
+                        if (response.ok) {
+                          await notify.success('Success', 'Condition updated to Poor')
+                          setShowConditionModal(false)
+                          setSelectedCopy(null)
+                          fetchBookAndCopies()
+                        } else {
+                          const errorData = await response.json()
+                          await notify.error('Error', errorData.error || 'Failed to update condition')
+                        }
+                      } catch (error) {
+                        await notify.error('Error', 'Network error occurred')
+                      }
+                    }}
+                    disabled={selectedCopy.status === 'BORROWED'}
+                    className="w-full flex items-center justify-between p-3 border-2 border-orange-300 bg-orange-50 hover:bg-orange-100 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    <span className="flex items-center gap-2">
+                      <i className="fas fa-times-circle text-orange-600"></i>
+                      <span className="font-medium text-orange-800">Poor</span>
+                    </span>
+                    <span className="text-xs text-orange-700">Heavily worn, needs attention</span>
+                  </button>
+                  
+                  <button
+                    onClick={async () => {
+                      try {
+                        const response = await fetch(`/api/books/${bookId}/copies/${selectedCopy.copy_id}`, {
+                          method: 'PATCH',
+                          headers: { 'Content-Type': 'application/json' },
+                          credentials: 'include',
+                          body: JSON.stringify({ condition: 'DAMAGED' })
+                        })
+                        
+                        if (response.ok) {
+                          await notify.success('Success', 'Condition updated to Damaged')
+                          setShowConditionModal(false)
+                          setSelectedCopy(null)
+                          fetchBookAndCopies()
+                        } else {
+                          const errorData = await response.json()
+                          await notify.error('Error', errorData.error || 'Failed to update condition')
+                        }
+                      } catch (error) {
+                        await notify.error('Error', 'Network error occurred')
+                      }
+                    }}
+                    disabled={selectedCopy.status === 'BORROWED'}
+                    className="w-full flex items-center justify-between p-3 border-2 border-red-300 bg-red-50 hover:bg-red-100 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    <span className="flex items-center gap-2">
+                      <i className="fas fa-ban text-red-600"></i>
+                      <span className="font-medium text-red-800">Damaged</span>
+                    </span>
+                    <span className="text-xs text-red-700">Not usable, requires repair</span>
+                  </button>
+                </div>
+              </div>
+              
+              {selectedCopy.status === 'BORROWED' && (
+                <div className="bg-blue-50 border border-blue-200 rounded-md p-3">
+                  <p className="text-sm text-blue-800">
+                    <i className="fas fa-info-circle mr-2"></i>
+                    Cannot change condition of borrowed copy.
+                  </p>
+                </div>
+              )}
+            </div>
+            <div className="mt-6 flex justify-end">
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setShowConditionModal(false)
                   setSelectedCopy(null)
                 }}
               >

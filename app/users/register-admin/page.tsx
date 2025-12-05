@@ -27,6 +27,16 @@ function RegisterAdminPage() {
   
   const [loading, setLoading] = useState(false)
   const [authReady, setAuthReady] = useState(false)
+  
+  // Helper function to capitalize first letter of each word
+  const capitalizeWords = (str: string): string => {
+    if (!str) return ''
+    return str
+      .split(' ')
+      .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+      .join(' ')
+  }
+
   const [firstName, setFirstName] = useState('')
   const [lastName, setLastName] = useState('')
   const [middleName, setMiddleName] = useState('')
@@ -296,7 +306,7 @@ function RegisterAdminPage() {
                   <input
                     type="text"
                     value={firstName}
-                    onChange={(e) => setFirstName(e.target.value)}
+                    onChange={(e) => setFirstName(capitalizeWords(e.target.value))}
                     placeholder="Enter first name"
                     className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                     required
@@ -310,7 +320,7 @@ function RegisterAdminPage() {
                   <input
                     type="text"
                     value={lastName}
-                    onChange={(e) => setLastName(e.target.value)}
+                    onChange={(e) => setLastName(capitalizeWords(e.target.value))}
                     placeholder="Enter last name"
                     className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                     required
@@ -324,7 +334,7 @@ function RegisterAdminPage() {
                   <input
                     type="text"
                     value={middleName}
-                    onChange={(e) => setMiddleName(e.target.value)}
+                    onChange={(e) => setMiddleName(capitalizeWords(e.target.value))}
                     placeholder="Enter middle name"
                     className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                     disabled={submitting}
@@ -337,7 +347,7 @@ function RegisterAdminPage() {
                   <input
                     type="text"
                     value={suffix}
-                    onChange={(e) => setSuffix(e.target.value)}
+                    onChange={(e) => setSuffix(capitalizeWords(e.target.value))}
                     placeholder="Jr., Sr., III, etc."
                     className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                     disabled={submitting}

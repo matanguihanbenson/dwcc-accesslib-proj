@@ -142,28 +142,31 @@ export default function BasicEducationPage() {
     setStrandModalOpen(true)
   }
 
-  const handleDeleteStrand = async (id: number) => {
+  const handleToggleStrandActive = async (id: number, currentStatus: boolean) => {
+    const action = currentStatus ? 'deactivate' : 'activate'
     const confirmed = await notify.confirm(
-      'Delete Strand',
-      'Are you sure you want to delete this strand? This will archive it.'
+      `${action.charAt(0).toUpperCase() + action.slice(1)} Strand`,
+      `Are you sure you want to ${action} this strand?`
     )
     if (!confirmed) return
 
     try {
       const response = await fetch(`/api/strands/${id}`, {
-        method: 'DELETE',
-        credentials: 'include'
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ is_active: !currentStatus })
       })
 
       if (!response.ok) {
         const result = await response.json()
-        throw new Error(result.error || 'Failed to delete strand')
+        throw new Error(result.error || `Failed to ${action} strand`)
       }
 
-      await notify.success('Success', 'Strand deleted successfully')
-  await loadStrands()
+      await notify.success('Success', `Strand ${action}d successfully`)
+      await loadStrands()
     } catch (error) {
-      await notify.error('Error', error instanceof Error ? error.message : 'Failed to delete strand')
+      await notify.error('Error', error instanceof Error ? error.message : `Failed to ${action} strand`)
     }
   }
 
@@ -177,28 +180,31 @@ export default function BasicEducationPage() {
     setGradeLevelModalOpen(true)
   }
 
-  const handleDeleteGradeLevel = async (id: number) => {
+  const handleToggleGradeLevelActive = async (id: number, currentStatus: boolean) => {
+    const action = currentStatus ? 'deactivate' : 'activate'
     const confirmed = await notify.confirm(
-      'Delete Grade Level',
-      'Are you sure you want to delete this grade level? This will fail if sections or students are assigned.'
+      `${action.charAt(0).toUpperCase() + action.slice(1)} Grade Level`,
+      `Are you sure you want to ${action} this grade level?`
     )
     if (!confirmed) return
 
     try {
       const response = await fetch(`/api/grade-levels/${id}`, {
-        method: 'DELETE',
-        credentials: 'include'
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ is_active: !currentStatus })
       })
 
       if (!response.ok) {
         const result = await response.json()
-        throw new Error(result.error || 'Failed to delete grade level')
+        throw new Error(result.error || `Failed to ${action} grade level`)
       }
 
-      await notify.success('Success', 'Grade level deleted successfully')
-  await loadGradeLevels()
+      await notify.success('Success', `Grade level ${action}d successfully`)
+      await loadGradeLevels()
     } catch (error) {
-      await notify.error('Error', error instanceof Error ? error.message : 'Failed to delete grade level')
+      await notify.error('Error', error instanceof Error ? error.message : `Failed to ${action} grade level`)
     }
   }
 
@@ -212,28 +218,31 @@ export default function BasicEducationPage() {
     setSectionModalOpen(true)
   }
 
-  const handleDeleteSection = async (id: number) => {
+  const handleToggleSectionActive = async (id: number, currentStatus: boolean) => {
+    const action = currentStatus ? 'deactivate' : 'activate'
     const confirmed = await notify.confirm(
-      'Delete Section',
-      'Are you sure you want to delete this section? This will fail if students are assigned.'
+      `${action.charAt(0).toUpperCase() + action.slice(1)} Section`,
+      `Are you sure you want to ${action} this section?`
     )
     if (!confirmed) return
 
     try {
       const response = await fetch(`/api/student-sections/${id}`, {
-        method: 'DELETE',
-        credentials: 'include'
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ is_active: !currentStatus })
       })
 
       if (!response.ok) {
         const result = await response.json()
-        throw new Error(result.error || 'Failed to delete section')
+        throw new Error(result.error || `Failed to ${action} section`)
       }
 
-      await notify.success('Success', 'Section deleted successfully')
-  await loadSections()
+      await notify.success('Success', `Section ${action}d successfully`)
+      await loadSections()
     } catch (error) {
-      await notify.error('Error', error instanceof Error ? error.message : 'Failed to delete section')
+      await notify.error('Error', error instanceof Error ? error.message : `Failed to ${action} section`)
     }
   }
 
@@ -350,26 +359,34 @@ export default function BasicEducationPage() {
                               </span>
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                              <button 
-                                onClick={() => handleEditStrand({
-                                  id: strand.strand_id,
-                                  name: strand.name,
-                                  code: strand.code,
-                                  abbreviation: strand.abbreviation,
-                                  is_active: strand.is_active
-                                })}
-                                className="text-blue-600 hover:text-blue-900 mr-3"
-                                title="Edit Strand"
-                              >
-                                <i className="fas fa-edit"></i>
-                              </button>
-                              <button 
-                                onClick={() => handleDeleteStrand(strand.strand_id)}
-                                className="text-red-600 hover:text-red-900"
-                                title="Delete Strand"
-                              >
-                                <i className="fas fa-trash"></i>
-                              </button>
+                              <div className="flex items-center justify-end gap-2">
+                                <button 
+                                  onClick={() => handleEditStrand({
+                                    id: strand.strand_id,
+                                    name: strand.name,
+                                    code: strand.code,
+                                    abbreviation: strand.abbreviation,
+                                    is_active: strand.is_active
+                                  })}
+                                  className="inline-flex items-center px-3 py-1.5 bg-blue-100 text-blue-700 hover:bg-blue-200 rounded-md transition-colors"
+                                  title="Edit Strand"
+                                >
+                                  <i className="fas fa-edit mr-1.5"></i>
+                                  Edit
+                                </button>
+                                <button 
+                                  onClick={() => handleToggleStrandActive(strand.strand_id, strand.is_active)}
+                                  className={`inline-flex items-center px-3 py-1.5 rounded-md transition-colors ${
+                                    strand.is_active
+                                      ? 'bg-orange-100 text-orange-700 hover:bg-orange-200'
+                                      : 'bg-green-100 text-green-700 hover:bg-green-200'
+                                  }`}
+                                  title={strand.is_active ? 'Deactivate' : 'Activate'}
+                                >
+                                  <i className={`fas fa-${strand.is_active ? 'ban' : 'check-circle'} mr-1.5`}></i>
+                                  {strand.is_active ? 'Deactivate' : 'Activate'}
+                                </button>
+                              </div>
                             </td>
                           </tr>
                         ))}
@@ -474,27 +491,35 @@ export default function BasicEducationPage() {
                               </span>
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                              <button 
-                                onClick={() => handleEditGradeLevel({
-                                  id: grade.grade_level_id,
-                                  name: grade.name,
-                                  code: grade.code,
-                                  level_number: grade.level_number,
-                                  education_level: grade.education_level,
-                                  is_active: grade.is_active
-                                })}
-                                className="text-blue-600 hover:text-blue-900 mr-3"
-                                title="Edit Grade Level"
-                              >
-                                <i className="fas fa-edit"></i>
-                              </button>
-                              <button 
-                                onClick={() => handleDeleteGradeLevel(grade.grade_level_id)}
-                                className="text-red-600 hover:text-red-900"
-                                title="Delete Grade Level"
-                              >
-                                <i className="fas fa-trash"></i>
-                              </button>
+                              <div className="flex items-center justify-end gap-2">
+                                <button 
+                                  onClick={() => handleEditGradeLevel({
+                                    id: grade.grade_level_id,
+                                    name: grade.name,
+                                    code: grade.code,
+                                    level_number: grade.level_number,
+                                    education_level: grade.education_level,
+                                    is_active: grade.is_active
+                                  })}
+                                  className="inline-flex items-center px-3 py-1.5 bg-blue-100 text-blue-700 hover:bg-blue-200 rounded-md transition-colors"
+                                  title="Edit Grade Level"
+                                >
+                                  <i className="fas fa-edit mr-1.5"></i>
+                                  Edit
+                                </button>
+                                <button 
+                                  onClick={() => handleToggleGradeLevelActive(grade.grade_level_id, grade.is_active)}
+                                  className={`inline-flex items-center px-3 py-1.5 rounded-md transition-colors ${
+                                    grade.is_active
+                                      ? 'bg-orange-100 text-orange-700 hover:bg-orange-200'
+                                      : 'bg-green-100 text-green-700 hover:bg-green-200'
+                                  }`}
+                                  title={grade.is_active ? 'Deactivate' : 'Activate'}
+                                >
+                                  <i className={`fas fa-${grade.is_active ? 'ban' : 'check-circle'} mr-1.5`}></i>
+                                  {grade.is_active ? 'Deactivate' : 'Activate'}
+                                </button>
+                              </div>
                             </td>
                           </tr>
                         ))}
@@ -592,26 +617,34 @@ export default function BasicEducationPage() {
                               </span>
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                              <button 
-                                onClick={() => handleEditSection({
-                                  id: section.section_id,
-                                  name: section.name,
-                                  grade_level_id: section.grade_level_id,
-                                  strand_id: section.strand_id,
-                                  is_active: section.is_active
-                                })}
-                                className="text-blue-600 hover:text-blue-900 mr-3"
-                                title="Edit Section"
-                              >
-                                <i className="fas fa-edit"></i>
-                              </button>
-                              <button 
-                                onClick={() => handleDeleteSection(section.section_id)}
-                                className="text-red-600 hover:text-red-900"
-                                title="Delete Section"
-                              >
-                                <i className="fas fa-trash"></i>
-                              </button>
+                              <div className="flex items-center justify-end gap-2">
+                                <button 
+                                  onClick={() => handleEditSection({
+                                    id: section.section_id,
+                                    name: section.name,
+                                    grade_level_id: section.grade_level_id,
+                                    strand_id: section.strand_id,
+                                    is_active: section.is_active
+                                  })}
+                                  className="inline-flex items-center px-3 py-1.5 bg-blue-100 text-blue-700 hover:bg-blue-200 rounded-md transition-colors"
+                                  title="Edit Section"
+                                >
+                                  <i className="fas fa-edit mr-1.5"></i>
+                                  Edit
+                                </button>
+                                <button 
+                                  onClick={() => handleToggleSectionActive(section.section_id, section.is_active)}
+                                  className={`inline-flex items-center px-3 py-1.5 rounded-md transition-colors ${
+                                    section.is_active
+                                      ? 'bg-orange-100 text-orange-700 hover:bg-orange-200'
+                                      : 'bg-green-100 text-green-700 hover:bg-green-200'
+                                  }`}
+                                  title={section.is_active ? 'Deactivate' : 'Activate'}
+                                >
+                                  <i className={`fas fa-${section.is_active ? 'ban' : 'check-circle'} mr-1.5`}></i>
+                                  {section.is_active ? 'Deactivate' : 'Activate'}
+                                </button>
+                              </div>
                             </td>
                           </tr>
                         ))}

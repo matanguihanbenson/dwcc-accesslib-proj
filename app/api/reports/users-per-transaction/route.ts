@@ -106,7 +106,7 @@ export const GET = withAuth(
 
       holidays.forEach(h => {
         // Parse dates in local timezone to avoid UTC shift
-        // Handle both Date objects and strings
+        // Extract date from ISO string to avoid timezone conversion
         const dateValue = h.date instanceof Date ? h.date : new Date(h.date)
         const dateStr = dateValue.toISOString().split('T')[0]
         const dateParts = dateStr.split('-').map(Number)
@@ -115,8 +115,9 @@ export const GET = withAuth(
         let end: Date
         if (h.end_date) {
           const endValue = h.end_date instanceof Date ? h.end_date : new Date(h.end_date)
-          // Extract date parts directly to avoid UTC conversion
-          end = new Date(endValue.getFullYear(), endValue.getMonth(), endValue.getDate())
+          const endStr = endValue.toISOString().split('T')[0]
+          const endParts = endStr.split('-').map(Number)
+          end = new Date(endParts[0], endParts[1] - 1, endParts[2])
         } else {
           end = new Date(start)
         }
@@ -209,10 +210,11 @@ export const GET = withAuth(
         .sort((a, b) => b.count - a.count)
         .slice(0, 5)
 
-      // User type breakdown
+      // User type breakdown - only count users from entries during library hours (7 AM - 7 PM)
       const uniqueUsers = new Map<number, string>()
       entryLogs.forEach(log => {
-        if (!uniqueUsers.has(log.user_id)) {
+        const hour = new Date(log.entry_time).getHours()
+        if (hour >= 7 && hour <= 19 && !uniqueUsers.has(log.user_id)) {
           uniqueUsers.set(log.user_id, log.user.user_type)
         }
       })

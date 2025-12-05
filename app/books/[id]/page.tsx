@@ -5,6 +5,7 @@ import { useRouter, useParams } from 'next/navigation'
 import { useSession } from 'next-auth/react'
 import Link from 'next/link'
 import { notify } from '@/lib/notification'
+import { PublicHeader, PublicFooter } from '@/components/layout'
 
 interface Book {
   book_id: number
@@ -27,6 +28,15 @@ interface BorrowTransaction {
     full_name: string
     account_id: string
   }
+  department?: {
+    department_id: number
+    name: string
+  }
+  office?: {
+    office_id: number
+    name: string
+  }
+  borrower_representative?: string
 }
 
 export default function BookDetailsPage() {
@@ -68,7 +78,7 @@ export default function BookDetailsPage() {
             const filtered = list
               .filter((t) => (t as any).book_id === parseInt(bookId))
               .sort((a, b) => new Date(b.borrow_date || b.return_date || '').getTime() - new Date(a.borrow_date || a.return_date || '').getTime())
-              .slice(0, 5)
+              .slice(0, 3)
             setRecentTransactions(filtered)
           }
         }
@@ -80,7 +90,7 @@ export default function BookDetailsPage() {
     })()
   }, [status, bookId, router, isAuthenticated])
 
-  const formatDate = (d?: string) => (d ? new Date(d).toLocaleString() : '—')
+  const formatDate = (d?: string) => (d ? new Date(d).toLocaleDateString() : '—')
   const display = (v: any) => (v === null || v === undefined || (typeof v === 'string' && v.trim() === '') ? '—' : v)
 
   const getStatusBadgeColor = (status: string) => {
@@ -144,38 +154,30 @@ export default function BookDetailsPage() {
   const sectionName = typeof (book as any).section === 'string' ? (book as any).section : ((book as any).section?.name || '—')
   const primaryAuthor = (book as any).authors && (book as any).authors.length > 0 ? (book as any).authors[0].name : (book as any).book_author || 'Unknown'
 
+  const isStaff = isAuthenticated && session?.user && ['ADMIN', 'STAFF', 'SUPER_ADMIN'].includes((session.user as any).role)
+
   return (
     <>
-      {/* Header */}
-      <div className="bg-white shadow-sm border-b">
-        <div className="px-6 py-3">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-4">
-              <button onClick={() => router.back()} className="text-gray-600 hover:text-gray-900 transition-colors">
-                <i className="fas fa-arrow-left text-lg"></i>
-              </button>
-              <div>
-                <h1 className="text-xl font-semibold text-gray-800">Book Details</h1>
-                <nav className="flex items-center space-x-2 text-sm text-gray-500 mt-1">
-                  <span>Books</span>
-                  <i className="fas fa-chevron-right text-xs"></i>
-                  <span className="text-gray-900 font-medium">{book.title}</span>
-                </nav>
-              </div>
-            </div>
-            {isAuthenticated && (
-              <Link href={`/books/${book.book_id}/edit`} className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md text-sm font-medium transition-colors">
-                <i className="fas fa-edit mr-2"></i>
-                Edit Book
-              </Link>
-            )}
-          </div>
+      {/* Public Header */}
+      <PublicHeader showSubtitle={true} subtitle="Book Details" />
+
+      {/* Breadcrumb Navigation */}
+      <div className="bg-white border-b">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+          <nav className="flex items-center space-x-2 text-sm text-gray-600">
+            <Link href="/browse" className="hover:text-green-600 transition-colors flex items-center">
+              <i className="fas fa-arrow-left mr-2"></i>
+              Browse
+            </Link>
+            <i className="fas fa-chevron-right text-xs"></i>
+            <span className="text-gray-900 font-medium">{book.title}</span>
+          </nav>
         </div>
       </div>
 
       {/* Content */}
-      <div className="px-6 py-6 bg-gray-50 min-h-screen">
-        <div className="max-w-7xl mx-auto">
+      <div className="bg-gray-50 min-h-screen">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
           {/* Hero Card */}
           <div className="bg-gradient-to-r from-blue-600 to-blue-700 rounded-xl shadow-lg overflow-hidden mb-6">
             <div className="px-8 py-6">
@@ -193,10 +195,17 @@ export default function BookDetailsPage() {
                     )}
                     <p className="text-blue-100 mb-3">by {primaryAuthor}</p>
                     <div className="flex items-center space-x-3">
-                      <span className={`inline-flex items-center px-3 py-1.5 text-sm font-semibold rounded-full ${getStatusBadgeColor(book.status)} shadow-sm`}>
-                        <i className="fas fa-circle text-xs mr-2"></i>
-                        {book.status}
-                      </span>
+                      {(book as any).copies_available > 0 ? (
+                        <span className={`inline-flex items-center px-3 py-1.5 text-sm font-semibold rounded-full ${getStatusBadgeColor(book.status)} shadow-sm`}>
+                          <i className="fas fa-circle text-xs mr-2"></i>
+                          {book.status}
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center px-3 py-1.5 text-sm font-semibold rounded-full bg-red-100 text-red-800 shadow-sm">
+                          <i className="fas fa-times-circle text-xs mr-2"></i>
+                          UNAVAILABLE
+                        </span>
+                      )}
                       <span className="inline-flex items-center px-3 py-1.5 text-sm font-medium rounded-full bg-white/20 text-white backdrop-blur-sm">
                         <i className="fas fa-folder text-xs mr-2"></i>
                         {categoryName}
@@ -236,14 +245,58 @@ export default function BookDetailsPage() {
                   </div>
                   <div className="flex items-center justify-between py-2">
                     <span className="text-sm text-gray-600">Copies</span>
-                    <span className="text-sm font-medium text-gray-900">
-                      <span className="text-green-600">{display((book as any).copies_available)}</span>
-                      <span className="text-gray-400 mx-1">/</span>
-                      {display((book as any).copies_total)}
-                    </span>
+                    {(book as any).copies_available > 0 ? (
+                      <span className="text-sm font-medium text-gray-900">
+                        <span className="text-green-600">{display((book as any).copies_available)}</span>
+                        <span className="text-gray-400 mx-1">/</span>
+                        {display((book as any).copies_total)}
+                      </span>
+                    ) : (
+                      <span className="text-sm font-medium text-red-600">
+                        Unavailable (0/{display((book as any).copies_total)})
+                      </span>
+                    )}
                   </div>
                 </div>
               </div>
+
+              {/* Authors */}
+              {Array.isArray((book as any).authors) && (book as any).authors.length > 0 && (
+                <div className="bg-white rounded-lg shadow-sm p-6">
+                  <h3 className="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-4">Authors</h3>
+                  <ul className="space-y-3">
+                    {(book as any).authors.map((a: any, idx: number) => (
+                      <li key={idx} className="flex items-start">
+                        <i className="fas fa-user text-blue-500 text-xs mt-1 mr-3"></i>
+                        <div>
+                          <p className="text-sm font-medium text-gray-900">{a.name}</p>
+                          {a.dates && <p className="text-xs text-gray-500">{a.dates}</p>}
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {/* Contributors */}
+              {Array.isArray((book as any).contributors) && (book as any).contributors.length > 0 && (
+                <div className="bg-white rounded-lg shadow-sm p-6">
+                  <h3 className="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-4">Contributors</h3>
+                  <ul className="space-y-3">
+                    {(book as any).contributors.map((c: any, idx: number) => (
+                      <li key={idx} className="flex items-start">
+                        <i className="fas fa-users text-blue-500 text-xs mt-1 mr-3"></i>
+                        <div>
+                          <p className="text-sm font-medium text-gray-900">{c.name}</p>
+                          {(c.role || c.dates) && (
+                            <p className="text-xs text-gray-500">{[c.role, c.dates].filter(Boolean).join(' • ')}</p>
+                          )}
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
 
               {/* Standard Numbers */}
               {((book as any).isbn || (book as any).issn || (book as any).lccn) && (
@@ -426,55 +479,11 @@ export default function BookDetailsPage() {
             </div>
           </div>
 
-          {/* Authors & Contributors */}
-          {(Array.isArray((book as any).authors) && (book as any).authors.length > 0) || (Array.isArray((book as any).contributors) && (book as any).contributors.length > 0) ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {Array.isArray((book as any).authors) && (book as any).authors.length > 0 && (
-                <div className="bg-white rounded-lg shadow-sm p-6">
-                  <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
-                    <i className="fas fa-user-edit text-blue-600 mr-3"></i>
-                    Authors
-                  </h3>
-                  <ul className="space-y-2">
-                    {(book as any).authors.map((a: any, idx: number) => (
-                      <li key={idx} className="flex items-start">
-                        <i className="fas fa-circle text-blue-400 text-xs mt-1.5 mr-3"></i>
-                        <div>
-                          <p className="text-sm font-medium text-gray-900">{a.name}</p>
-                          {a.dates && <p className="text-xs text-gray-500">{a.dates}</p>}
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-              {Array.isArray((book as any).contributors) && (book as any).contributors.length > 0 && (
-                <div className="bg-white rounded-lg shadow-sm p-6">
-                  <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
-                    <i className="fas fa-users text-blue-600 mr-3"></i>
-                    Contributors
-                  </h3>
-                  <ul className="space-y-2">
-                    {(book as any).contributors.map((c: any, idx: number) => (
-                      <li key={idx} className="flex items-start">
-                        <i className="fas fa-circle text-blue-400 text-xs mt-1.5 mr-3"></i>
-                        <div>
-                          <p className="text-sm font-medium text-gray-900">{c.name}</p>
-                          {(c.role || c.dates) && (
-                            <p className="text-xs text-gray-500">{[c.role, c.dates].filter(Boolean).join(' • ')}</p>
-                          )}
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-            </div>
-          ) : null}
-
-          {/* Alternate Titles & Links */}
-          {(Array.isArray((book as any).alternate_titles) && (book as any).alternate_titles.length > 0) || (Array.isArray((book as any).links) && (book as any).links.length > 0) ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {/* Full Width Sections */}
+          <div className="mt-6 space-y-6">
+            {/* Alternate Titles & Links */}
+            {(Array.isArray((book as any).alternate_titles) && (book as any).alternate_titles.length > 0) || (Array.isArray((book as any).links) && (book as any).links.length > 0) ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {Array.isArray((book as any).alternate_titles) && (book as any).alternate_titles.length > 0 && (
                 <div className="bg-white rounded-lg shadow-sm p-6">
                   <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
@@ -517,11 +526,11 @@ export default function BookDetailsPage() {
                   </ul>
                 </div>
               )}
-            </div>
-          ) : null}
+              </div>
+            ) : null}
 
-          {/* Digital Content */}
-          {Array.isArray((book as any).digital_content) && (book as any).digital_content.length > 0 && (
+            {/* Digital Content */}
+            {Array.isArray((book as any).digital_content) && (book as any).digital_content.length > 0 && (
             <div className="bg-white rounded-lg shadow-sm p-6">
               <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
                 <i className="fas fa-cloud text-blue-600 mr-3"></i>
@@ -557,61 +566,48 @@ export default function BookDetailsPage() {
             </div>
           )}
 
-          {/* Recent Transactions */}
-          <div className="bg-white rounded-lg shadow-sm p-6">
-            <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
-              <i className="fas fa-history text-blue-600 mr-3"></i>
-              Recent Transactions
-            </h3>
-            {recentTransactions.length === 0 ? (
-              <div className="text-center py-8 text-gray-500">
-                <i className="fas fa-inbox text-3xl mb-3 text-gray-300"></i>
-                <p className="text-sm">No recent transactions</p>
-              </div>
-            ) : (
+            {/* Recent Transactions - Staff Only */}
+            {isStaff && recentTransactions.length > 0 && (
+            <div className="bg-white rounded-lg shadow-sm p-6">
+              <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
+                <i className="fas fa-history text-blue-600 mr-3"></i>
+                Recent Transactions
+              </h3>
               <div className="overflow-x-auto">
                 <table className="min-w-full">
                   <thead>
                     <tr className="border-b border-gray-200">
-                      <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">User</th>
-                      <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Borrowed</th>
-                      <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Due</th>
-                      <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Returned</th>
-                      <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Penalty</th>
+                      <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Borrower</th>
+                      <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Borrowed Date</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-100">
                     {recentTransactions.map((t) => (
                       <tr key={t.transaction_id} className="hover:bg-gray-50 transition-colors">
                         <td className="px-4 py-4 text-sm">
-                          <div className="font-medium text-gray-900">{t.user?.full_name || '—'}</div>
-                          <div className="text-xs text-gray-500">{t.user?.account_id || '—'}</div>
+                          <div className="font-medium text-gray-900">
+                            {t.user?.full_name || t.department?.name || t.office?.name || '—'}
+                          </div>
+                          <div className="text-xs text-gray-500">
+                            {t.user?.account_id || 
+                             (t.department && `Department: ${t.borrower_representative || 'N/A'}`) ||
+                             (t.office && `Office: ${t.borrower_representative || 'N/A'}`) ||
+                             '—'}
+                          </div>
                         </td>
                         <td className="px-4 py-4 whitespace-nowrap text-sm text-gray-900">{formatDate(t.borrow_date)}</td>
-                        <td className="px-4 py-4 whitespace-nowrap text-sm text-gray-900">{formatDate(t.due_date)}</td>
-                        <td className="px-4 py-4 whitespace-nowrap text-sm">
-                          {t.return_date ? (
-                            <span className="text-green-600">{formatDate(t.return_date)}</span>
-                          ) : (
-                            <span className="text-orange-600">Not returned</span>
-                          )}
-                        </td>
-                        <td className="px-4 py-4 whitespace-nowrap text-sm">
-                          {t.penalty > 0 ? (
-                            <span className="text-red-600 font-medium">₱{t.penalty}</span>
-                          ) : (
-                            <span className="text-gray-500">—</span>
-                          )}
-                        </td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
-            )}
+            </div>
+          )}
           </div>
         </div>
       </div>
+
+      <PublicFooter />
     </>
   )
 }

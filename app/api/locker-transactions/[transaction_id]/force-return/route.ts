@@ -58,7 +58,7 @@ export async function PATCH(
       if (returnTime > dueTime) {
         const exceededMs = returnTime.getTime() - dueTime.getTime()
         const exceededHours = exceededMs / (1000 * 60 * 60)
-        calculatedPenalty = Math.ceil(exceededHours) * 20 // 20 pesos per hour, rounded up
+        calculatedPenalty = Math.floor(exceededHours) * 20 // 20 pesos per completed hour
       }
     } else {
       // No due_time, check if exceeded 2 hours free use
@@ -67,7 +67,7 @@ export async function PATCH(
       
       if (hoursUsed > 2) {
         const exceededHours = hoursUsed - 2
-        calculatedPenalty = Math.ceil(exceededHours) * 20
+        calculatedPenalty = Math.floor(exceededHours) * 20
       }
     }
     

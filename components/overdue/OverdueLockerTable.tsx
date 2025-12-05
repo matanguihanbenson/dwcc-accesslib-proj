@@ -5,6 +5,7 @@ import { notify } from '@/lib/notification'
 import { Pagination, PaginationControls } from '@/components/ui/pagination'
 import PaymentModal from '@/components/modals/PaymentModal'
 import SendIndividualNotificationModal from '@/components/modals/SendIndividualNotificationModal'
+import PaymentHistoryModal from '@/components/modals/PaymentHistoryModal'
 
 interface OverdueLocker {
   transaction_id: number
@@ -56,6 +57,15 @@ export default function OverdueLockerTable({ lockers, onRefresh, userEmail }: Ov
     isOpen: false,
     locker: null
   })
+  const [paymentHistoryModal, setPaymentHistoryModal] = useState<{
+    isOpen: boolean
+    transactionId: number | null
+    transactionType: 'BOOK' | 'LOCKER'
+  }>({
+    isOpen: false,
+    transactionId: null,
+    transactionType: 'LOCKER'
+  })
 
   // Pagination calculations
   const filteredLockers = lockers.filter(locker => {
@@ -88,12 +98,18 @@ export default function OverdueLockerTable({ lockers, onRefresh, userEmail }: Ov
   }
 
   const formatDuration = (hours: number) => {
+    if (hours < 1) {
+      const minutes = Math.round(hours * 60)
+      return `${minutes} min${minutes !== 1 ? 's' : ''}`
+    }
     if (hours < 24) {
-      return `${hours} hours`
+      const wholeHours = Math.floor(hours)
+      const minutes = Math.round((hours % 1) * 60)
+      return minutes > 0 ? `${wholeHours}h ${minutes}m` : `${wholeHours}h`
     }
     const days = Math.floor(hours / 24)
-    const remainingHours = Math.round((hours % 24) * 10) / 10  // Round to 1 decimal to fix floating point precision
-    return `${days}d ${remainingHours}h`
+    const remainingHours = Math.floor(hours % 24)
+    return remainingHours > 0 ? `${days}d ${remainingHours}h` : `${days}d`
   }
 
   const getSeverityColor = (daysUsed: number) => {
@@ -294,155 +310,119 @@ export default function OverdueLockerTable({ lockers, onRefresh, userEmail }: Ov
         <table className="min-w-full divide-y divide-gray-200">
           <thead className="bg-gray-50">
             <tr>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                 Locker & User
               </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Usage Time
+              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Started
               </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                 Duration
               </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Penalty & Settlement
+              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Amount Due
               </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Contact
+              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Status
               </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-48">
+              <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
                 Actions
               </th>
             </tr>
           </thead>
           <tbody className="bg-white divide-y divide-gray-200">
-            {paginatedLockers.map((locker) => (
-              <tr key={locker.transaction_id} className="hover:bg-gray-50">
-                <td className="px-6 py-4 whitespace-nowrap">
-                  <div className="space-y-2">
-                    <div>
-                      <div className="text-sm font-medium text-gray-900 flex items-center">
-                        <i className="fas fa-lock mr-2"></i>
+            {paginatedLockers.map((locker) => {
+              const amountDue = locker.remaining_balance || locker.calculated_penalty
+              return (
+                <tr key={locker.transaction_id} className="hover:bg-gray-50">
+                  <td className="px-4 py-3">
+                    <div className="text-sm">
+                      <div className="font-medium text-gray-900">
+                        <i className="fas fa-lock mr-1 text-gray-400"></i>
                         Locker {locker.locker.locker_number}
                       </div>
-                      <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${getLockerStatusBadge(locker.locker.status)}`}>
-                        {locker.locker.status}
-                      </span>
+                      <div className="mt-1">
+                        <div className="text-xs font-medium text-gray-700">{locker.user.full_name}</div>
+                        <div className="text-xs text-gray-500">{locker.user.account_id}</div>
+                      </div>
                     </div>
-                    <div className="border-t pt-2">
-                      <div className="text-sm font-medium text-gray-900">{locker.user.full_name}</div>
-                      <div className="text-sm text-gray-500">{locker.user.account_id}</div>
-                      <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${getUserTypeBadge(locker.user.user_type)}`}>
-                        {locker.user.user_type}
-                      </span>
+                  </td>
+                  <td className="px-4 py-3 text-sm">
+                    <div className="text-gray-700">{formatDateTime(locker.borrow_time)}</div>
+                    <div className="text-xs text-orange-600 mt-1">
+                      <i className="fas fa-clock mr-1"></i>Active
                     </div>
-                  </div>
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap">
-                  <div className="text-sm text-gray-900">
-                    <div><strong>Started:</strong> {formatDateTime(locker.borrow_time)}</div>
-                    <div className="text-orange-600 text-xs mt-1">
-                      <i className="fas fa-clock mr-1"></i>
-                      Still in use
-                    </div>
-                  </div>
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap">
-                  <span className={`inline-flex px-3 py-1 text-sm font-semibold rounded-full ${getSeverityColor(locker.days_used)}`}>
-                    {formatDuration(locker.hours_used)}
-                  </span>
-                  <div className="text-xs text-gray-500 mt-1">
-                    ({locker.days_used} days)
-                  </div>
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap">
-                  <div className="text-sm">
-                    <div className="font-semibold text-red-600">₱{locker.calculated_penalty.toFixed(2)}</div>
-                    {locker.penalty !== locker.calculated_penalty && (
-                      <div className="text-xs text-gray-500">
-                        (Current: ₱{Number(locker.penalty).toFixed(2)})
-                      </div>
+                  </td>
+                  <td className="px-4 py-3">
+                    <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded ${getSeverityColor(locker.days_used)}`}>
+                      {formatDuration(locker.hours_used)}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3">
+                    <div className="text-sm font-bold text-red-600">₱{amountDue.toFixed(2)}</div>
+                    {locker.settlement_status === 'PARTIAL' && locker.amount_paid && (
+                      <div className="text-xs text-gray-500">Paid: ₱{locker.amount_paid.toFixed(2)}</div>
                     )}
-                    <div className="mt-1">
-                      {getSettlementStatusBadge(locker.settlement_status)}
-                    </div>
-                    {locker.settlement_status === 'PARTIAL' && locker.amount_paid && locker.remaining_balance && (
-                      <div className="text-xs text-gray-600 mt-1">
-                        <div>Paid: ₱{locker.amount_paid.toFixed(2)}</div>
-                        <div>Remaining: ₱{locker.remaining_balance.toFixed(2)}</div>
-                      </div>
-                    )}
-                    {locker.settlement_status === 'SETTLED' && locker.amount_paid && (
-                      <div className="text-xs text-green-600 mt-1">
-                        Total Paid: ₱{locker.amount_paid.toFixed(2)}
-                      </div>
-                    )}
-                  </div>
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap">
-                  <div className="text-sm text-gray-900">
-                    {locker.user.email && (
-                      <div className="truncate max-w-xs" title={locker.user.email}>
-                        <i className="fas fa-envelope mr-1"></i>
-                        {locker.user.email}
-                      </div>
-                    )}
-                    {locker.user.contact_number && (
-                      <div>
-                        <i className="fas fa-phone mr-1"></i>
-                        {locker.user.contact_number}
-                      </div>
-                    )}
-                    {(locker.user.course || locker.user.department) && (
-                      <div className="text-xs text-gray-500 mt-1">
-                        {locker.user.course || locker.user.department}
-                      </div>
-                    )}
-                  </div>
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                  <div className="flex gap-1">
-                    {locker.settlement_status !== 'SETTLED' && (
-                      <button
-                        onClick={() => handleSettleOverdue(locker)}
-                        disabled={processingId === locker.transaction_id}
-                        className="text-green-600 hover:text-green-900 px-2 py-1 text-sm border border-green-600 hover:bg-green-50 rounded transition-colors disabled:opacity-50"
-                        title="Process Payment"
-                      >
-                        {processingId === locker.transaction_id ? (
-                          <i className="fas fa-spinner fa-spin"></i>
-                        ) : (
-                          <i className="fas fa-dollar-sign"></i>
-                        )}
-                      </button>
-                    )}
-                    
-                    {locker.user.email && (
-                      <button
-                        onClick={() => handleSendReminder(locker)}
-                        className="text-blue-600 hover:text-blue-900 px-2 py-1 text-sm border border-blue-600 hover:bg-blue-50 rounded transition-colors"
-                        title="Send Reminder Email"
-                      >
-                        <i className="fas fa-envelope"></i>
-                      </button>
-                    )}
+                  </td>
+                  <td className="px-4 py-3">
+                    {getSettlementStatusBadge(locker.settlement_status)}
+                  </td>
+                  <td className="px-4 py-3">
+                    <div className="flex justify-end gap-1">
+                      {locker.settlement_status !== 'SETTLED' && (
+                        <button
+                          onClick={() => handleSettleOverdue(locker)}
+                          disabled={processingId === locker.transaction_id}
+                          className="text-green-600 hover:text-green-900 px-2 py-1 text-xs border border-green-600 hover:bg-green-50 rounded disabled:opacity-50"
+                          title="Process Payment"
+                        >
+                          {processingId === locker.transaction_id ? (
+                            <i className="fas fa-spinner fa-spin"></i>
+                          ) : (
+                            <><i className="fas fa-dollar-sign"></i> Pay</>
+                          )}
+                        </button>
+                      )}
+                      {(locker.settlement_status === 'PARTIAL' || locker.settlement_status === 'SETTLED') && (
+                        <button
+                          onClick={() => setPaymentHistoryModal({ isOpen: true, transactionId: locker.transaction_id, transactionType: 'LOCKER' })}
+                          className="text-purple-600 hover:text-purple-900 px-2 py-1 text-xs border border-purple-600 hover:bg-purple-50 rounded"
+                          title="View Payment History"
+                        >
+                          <i className="fas fa-history"></i>
+                        </button>
+                      )}
 
-                    {locker.days_used > 7 && (
-                      <button
-                        onClick={() => handleForceReturn(
-                          locker.transaction_id,
-                          locker.locker.locker_number
-                        )}
-                        disabled={processingId === locker.transaction_id}
-                        className="text-orange-600 hover:text-orange-900 px-2 py-1 text-sm border border-orange-600 hover:bg-orange-50 rounded transition-colors disabled:opacity-50"
-                        title="Force Return Locker (7+ days overdue)"
-                      >
-                        <i className="fas fa-unlock"></i>
-                      </button>
-                    )}
-                  </div>
-                </td>
-              </tr>
-            ))}
+                      {locker.user.email && (
+                        <button
+                          onClick={() => handleSendReminder(locker)}
+                          className="text-blue-600 hover:text-blue-900 px-2 py-1 text-xs border border-blue-600 hover:bg-blue-50 rounded"
+                          title="Send Reminder"
+                        >
+                          <i className="fas fa-envelope"></i>
+                        </button>
+                      )}
+
+                      {locker.days_used > 7 && (
+                        <button
+                          onClick={() =>
+                            handleForceReturn(
+                              locker.transaction_id,
+                              locker.locker.locker_number
+                            )
+                          }
+                          disabled={processingId === locker.transaction_id}
+                          className="text-orange-600 hover:text-orange-900 px-2 py-1 text-xs border border-orange-600 hover:bg-orange-50 rounded disabled:opacity-50"
+                          title="Force Return (7+ days)"
+                        >
+                          <i className="fas fa-unlock"></i>
+                        </button>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              )
+            })}
           </tbody>
         </table>
       </div>
@@ -467,6 +447,15 @@ export default function OverdueLockerTable({ lockers, onRefresh, userEmail }: Ov
           penaltyAmount={paymentModal.item.remaining_balance || paymentModal.item.calculated_penalty}
           transactionType="LOCKER"
           remainingBalance={paymentModal.item.remaining_balance}
+        />
+      )}
+
+      {paymentHistoryModal.isOpen && paymentHistoryModal.transactionId && (
+        <PaymentHistoryModal
+          isOpen={paymentHistoryModal.isOpen}
+          onClose={() => setPaymentHistoryModal({ isOpen: false, transactionId: null, transactionType: 'LOCKER' })}
+          transactionId={paymentHistoryModal.transactionId}
+          transactionType={paymentHistoryModal.transactionType}
         />
       )}
 

@@ -261,7 +261,7 @@ export default function BooksPage() {
           title: b.title,
           book_author: b.book_author,
           category: b.category?.name || b.category || '',
-          status: b.status || 'AVAILABLE',
+          status: b.copies_available === 0 ? 'UNAVAILABLE' : (b.status || 'AVAILABLE'),
           copies_total: b.copies_total || 0,
           copies_available: b.copies_available || 0,
           copies_borrowed: b.copies_borrowed || 0,
@@ -665,6 +665,13 @@ export default function BooksPage() {
                   {effectivePendingTransactions.length} Pending Transaction{effectivePendingTransactions.length !== 1 ? 's' : ''}
                 </div>
               )}
+              <Link 
+                href="/books/archived-copies"
+                className="bg-gray-600 hover:bg-gray-700 text-white px-4 py-2 rounded-md text-sm font-medium transition-colors inline-flex items-center"
+              >
+                <i className="fas fa-archive mr-2"></i>
+                Archived Copies
+              </Link>
               {session?.user?.role === 'STAFF' && (
                 <Link 
                   href="/books/return"
@@ -878,15 +885,15 @@ export default function BooksPage() {
                               <div className="space-y-1">
                                 <div className="flex items-center text-xs">
                                   <span className="font-medium text-gray-600">Total:</span>
-                                  <span className="ml-1">{(book as any).copies_total || 'N/A'}</span>
+                                  <span className="ml-1">{(book as any).copies_total ?? 0}</span>
                                 </div>
                                 <div className="flex items-center text-xs">
                                   <span className="font-medium text-green-600">Available:</span>
-                                  <span className="ml-1">{(book as any).copies_available || 'N/A'}</span>
+                                  <span className="ml-1">{(book as any).copies_available ?? 0}</span>
                                 </div>
                                 <div className="flex items-center text-xs">
                                   <span className="font-medium text-blue-600">Borrowed:</span>
-                                  <span className="ml-1">{((book as any).copies_total || 0) - ((book as any).copies_available || 0)}</span>
+                                  <span className="ml-1">{(book as any).copies_borrowed ?? (((book as any).copies_total ?? 0) - ((book as any).copies_available ?? 0))}</span>
                                 </div>
                               </div>
                             </td>
@@ -1262,7 +1269,7 @@ export default function BooksPage() {
                           {/* Hide Process Return button for ADMIN users - only STAFF and SUPER_ADMIN can process returns */}
                           {session?.user?.role !== 'ADMIN' && (
                             <button
-                              onClick={() => handleApproveReturn(transaction.transaction_id)}
+                              onClick={() => router.push(`/books/return?transaction_id=${transaction.transaction_id}`)}
                               className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-md transition-colors"
                             >
                               <i className="fas fa-undo mr-1"></i>

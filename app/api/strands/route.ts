@@ -46,7 +46,14 @@ export async function GET(req: NextRequest) {
       include: {
         _count: {
           select: {
-            users: true
+            users: {
+              where: {
+                OR: [
+                  { user_account: null },
+                  { user_account: { role: 'USER' } }
+                ]
+              }
+            }
           }
         }
       },

@@ -272,13 +272,13 @@ export async function GET(
         const exceededMs = currentDate.getTime() - dueTime.getTime()
         if (exceededMs > 0) {
           hoursOverdue = exceededMs / (1000 * 60 * 60)
-          calculatedPenalty = Math.ceil(hoursOverdue) * 20
+          calculatedPenalty = Math.floor(hoursOverdue) * 20
         }
       } else {
         const freeHours = 2
         if (hoursUsed > freeHours) {
           hoursOverdue = hoursUsed - freeHours
-          calculatedPenalty = Math.ceil(hoursOverdue) * 20
+          calculatedPenalty = Math.floor(hoursOverdue) * 20
         }
       }
 

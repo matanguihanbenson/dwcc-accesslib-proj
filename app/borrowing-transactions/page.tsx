@@ -536,7 +536,7 @@ export default function BorrowingTransactionsPage() {
                           </div>
                           {transaction.penalty && Number(transaction.penalty) > 0 && (
                             <div className="text-xs text-red-600 mt-1">
-                              Penalty: ${Number(transaction.penalty).toFixed(2)}
+                              Penalty: ₱{Number(transaction.penalty).toFixed(2)}
                             </div>
                           )}
                         </td>

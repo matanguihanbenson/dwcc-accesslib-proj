@@ -125,7 +125,7 @@ export default function UserPenaltiesPage() {
   const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!userIdInput.trim()) {
-      notify.error('Error', 'Please enter a User ID or Account ID')
+      notify.error('Error', 'Please enter a User ID or ID Number')
       return
     }
 
@@ -289,7 +289,7 @@ export default function UserPenaltiesPage() {
               type="text"
               value={userIdInput}
               onChange={(e) => setUserIdInput(e.target.value)}
-              placeholder="Enter Account ID or User ID"
+              placeholder="Enter ID Number or User ID"
               className="flex-1 px-3 py-2 text-sm border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500"
             />
             <button
@@ -565,7 +565,7 @@ export default function UserPenaltiesPage() {
           <div className="bg-white rounded border shadow-sm p-8 text-center">
             <i className="fas fa-search text-4xl text-gray-300 mb-2"></i>
             <h3 className="text-base font-semibold mb-1">Search for a User</h3>
-            <p className="text-sm text-gray-500">Enter an Account ID or User ID above</p>
+            <p className="text-sm text-gray-500">Enter an ID Number or User ID above</p>
           </div>
         )}
       </div>

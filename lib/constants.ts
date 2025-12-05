@@ -57,6 +57,7 @@ export const SESSION = {
 export const PENALTIES = {
   BOOK_GRACE_PERIOD_DAYS: 3,
   LOCKER_GRACE_PERIOD_HOURS: 2,
+  LOCKER_GRACE_PERIOD_MINUTES: 15,
   DEFAULT_BOOK_PENALTY_PER_DAY: 5.00,
   DEFAULT_LOCKER_PENALTY_PER_HOUR: 2.00,
   MAX_BOOK_PENALTY: 100.00,
@@ -212,7 +213,7 @@ export const NAVIGATION_ITEMS: NavigationItem[] = [
     name: 'Holidays',
     href: '/holidays',
     icon: 'fa-calendar-times',
-    roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN]
+    roles: [UserRole.ADMIN]
   },
   {
     name: 'Reports',

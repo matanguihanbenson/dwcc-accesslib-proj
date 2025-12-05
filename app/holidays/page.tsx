@@ -57,7 +57,7 @@ export default function HolidaysPage() {
   const fetchHolidays = async () => {
     try {
       setLoading(true)
-      const response = await fetch(`/api/holidays?year=${filterYear}`, {
+      const response = await fetch(`/api/holidays?year=${filterYear}&active_only=true`, {
         credentials: 'include'
       })
 

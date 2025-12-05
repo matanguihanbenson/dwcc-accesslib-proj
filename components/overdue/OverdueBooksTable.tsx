@@ -5,6 +5,7 @@ import { Pagination, PaginationControls } from '@/components/ui/pagination'
 import { notify } from '@/lib/notification'
 import PaymentModal from '@/components/modals/PaymentModal'
 import SendIndividualNotificationModal from '@/components/modals/SendIndividualNotificationModal'
+import PaymentHistoryModal from '@/components/modals/PaymentHistoryModal'
 
 interface OverdueBook {
   transaction_id: number
@@ -65,6 +66,15 @@ export default function OverdueBooksTable({ books, onRefresh, userEmail }: Overd
   }>({
     isOpen: false,
     book: null
+  })
+  const [paymentHistoryModal, setPaymentHistoryModal] = useState<{
+    isOpen: boolean
+    transactionId: number | null
+    transactionType: 'BOOK' | 'LOCKER'
+  }>({
+    isOpen: false,
+    transactionId: null,
+    transactionType: 'BOOK'
   })
 
   // Pagination calculations
@@ -250,22 +260,22 @@ export default function OverdueBooksTable({ books, onRefresh, userEmail }: Overd
         <table className="min-w-full divide-y divide-gray-200">
           <thead className="bg-gray-50">
             <tr>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Book & User
+              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Book & Borrower
               </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Dates
+              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Borrowed / Due
               </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Days Overdue
+              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Overdue
               </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Penalty & Settlement
+              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Amount Due
               </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Contact
+              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Status
               </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-48">
+              <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
                 Actions
               </th>
             </tr>
@@ -278,110 +288,81 @@ export default function OverdueBooksTable({ books, onRefresh, userEmail }: Overd
                 </td>
               </tr>
             ) : (
-              paginatedBooks.map((book) => (
+              paginatedBooks.map((book) => {
+                const amountDue = book.remaining_balance || book.calculated_penalty
+                const overdueDuration = book.days_overdue < 30 
+                  ? `${book.days_overdue} day${book.days_overdue !== 1 ? 's' : ''}`
+                  : `${Math.floor(book.days_overdue / 30)} month${Math.floor(book.days_overdue / 30) !== 1 ? 's' : ''} ${book.days_overdue % 30} day${(book.days_overdue % 30) !== 1 ? 's' : ''}`
+                
+                return (
                 <tr key={book.transaction_id} className="hover:bg-gray-50">
-                  <td className="px-6 py-4 whitespace-nowrap">
+                  <td className="px-4 py-3">
                     <div className="text-sm">
-                      <div className="font-semibold text-gray-900 mb-1">{book.book.title}</div>
-                      <div className="text-gray-600">by {book.book.book_author}</div>
-                      <div className="text-xs text-gray-500 mt-1">
-                        <span className={`inline-flex px-2 py-1 rounded-full text-xs font-medium ${getUserTypeBadge(book.user?.user_type || 'STUDENT')}`}>
-                          {book.user?.user_type || 'N/A'}
-                        </span>
-                      </div>
-                    </div>
-                    <div className="mt-2 text-sm text-gray-900">
-                      <div className="font-medium">
-                        {book.user?.full_name || 
-                         (book.department ? `${book.department.name}${book.borrower_representative ? ` (${book.borrower_representative})` : ''}` : '') ||
-                         (book.office ? `${book.office.name}${book.borrower_representative ? ` (${book.borrower_representative})` : ''}` : '') ||
-                         'Unknown User'}
-                      </div>
-                      <div className="text-xs text-gray-500">
-                        {book.user ? `ID: ${book.user.account_id}` : 
-                         book.department ? `Department Borrowing` :
-                         book.office ? `Office Borrowing` : 'N/A'}
+                      <div className="font-medium text-gray-900">{book.book.title}</div>
+                      <div className="text-xs text-gray-500">by {book.book.book_author}</div>
+                      <div className="mt-1">
+                        <div className="text-xs font-medium text-gray-700">
+                          {book.user?.full_name || 
+                           (book.department ? `${book.department.name}${book.borrower_representative ? ` (${book.borrower_representative})` : ''}` : '') ||
+                           (book.office ? `${book.office.name}${book.borrower_representative ? ` (${book.borrower_representative})` : ''}` : '') ||
+                           'Unknown'}
+                        </div>
+                        <div className="text-xs text-gray-500">
+                          {book.user ? book.user.account_id : 
+                           book.department ? 'Dept' :
+                           book.office ? 'Office' : 'N/A'}
+                        </div>
                       </div>
                     </div>
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="text-sm text-gray-900">
-                      <div><strong>Borrowed:</strong> {formatDate(book.borrow_date)}</div>
-                      <div className="text-red-600"><strong>Due:</strong> {formatDate(book.due_date)}</div>
-                    </div>
+                  <td className="px-4 py-3 text-sm">
+                    <div className="text-gray-700">{formatDate(book.borrow_date)}</div>
+                    <div className="text-red-600 font-medium">{formatDate(book.due_date)}</div>
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <span className={`inline-flex px-3 py-1 text-sm font-semibold rounded-full ${getSeverityColor(book.days_overdue)}`}>
-                      {book.days_overdue} days
+                  <td className="px-4 py-3">
+                    <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded ${getSeverityColor(book.days_overdue)}`}>
+                      {overdueDuration}
                     </span>
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="text-sm">
-                      <div className="font-semibold text-red-600">₱{book.calculated_penalty.toFixed(2)}</div>
-                      {book.penalty !== book.calculated_penalty && (
-                        <div className="text-xs text-gray-500">
-                          (Current: ₱{Number(book.penalty).toFixed(2)})
-                        </div>
-                      )}
-                      <div className="mt-1">
-                        {getSettlementStatusBadge(book.settlement_status)}
-                      </div>
-                      {book.settlement_status === 'PARTIAL' && book.amount_paid && book.remaining_balance && (
-                        <div className="text-xs text-gray-600 mt-1">
-                          <div>Paid: ₱{book.amount_paid.toFixed(2)}</div>
-                          <div>Remaining: ₱{book.remaining_balance.toFixed(2)}</div>
-                        </div>
-                      )}
-                      {book.settlement_status === 'SETTLED' && book.amount_paid && (
-                        <div className="text-xs text-green-600 mt-1">
-                          Total Paid: ₱{book.amount_paid.toFixed(2)}
-                        </div>
-                      )}
-                    </div>
+                  <td className="px-4 py-3">
+                    <div className="text-sm font-bold text-red-600">₱{amountDue.toFixed(2)}</div>
+                    {book.settlement_status === 'PARTIAL' && book.amount_paid && (
+                      <div className="text-xs text-gray-500">Paid: ₱{book.amount_paid.toFixed(2)}</div>
+                    )}
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="text-sm text-gray-900">
-                      {book.user?.email && (
-                        <div className="truncate max-w-xs" title={book.user.email}>
-                          <i className="fas fa-envelope text-gray-400 mr-2"></i>
-                          {book.user.email}
-                        </div>
-                      )}
-                      {book.user?.contact_number && (
-                        <div>
-                          <i className="fas fa-phone text-gray-400 mr-2"></i>
-                          {book.user.contact_number}
-                        </div>
-                      )}
-                      {(book.user?.course || book.user?.department) && (
-                        <div className="text-xs text-gray-500 mt-1">
-                          {book.user?.course || book.user?.department}
-                        </div>
-                      )}
-                    </div>
+                  <td className="px-4 py-3">
+                    {getSettlementStatusBadge(book.settlement_status)}
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                    <div className="flex gap-1">
+                  <td className="px-4 py-3">
+                    <div className="flex justify-end gap-1">
                       {book.settlement_status !== 'SETTLED' && (
                         <button
                           onClick={() => handleSettleOverdue(book)}
                           disabled={processingId === book.transaction_id}
-                          className="text-green-600 hover:text-green-900 px-2 py-1 text-sm border border-green-600 hover:bg-green-50 rounded transition-colors disabled:opacity-50"
+                          className="text-green-600 hover:text-green-900 px-2 py-1 text-xs border border-green-600 hover:bg-green-50 rounded disabled:opacity-50"
                           title="Process Payment"
                         >
                           {processingId === book.transaction_id ? (
                             <i className="fas fa-spinner fa-spin"></i>
                           ) : (
-                            <i className="fas fa-dollar-sign"></i>
+                            <><i className="fas fa-dollar-sign"></i> Pay</>
                           )}
                         </button>
                       )}
-                      
+                      {(book.settlement_status === 'PARTIAL' || book.settlement_status === 'SETTLED') && (
+                        <button
+                          onClick={() => setPaymentHistoryModal({ isOpen: true, transactionId: book.transaction_id, transactionType: 'BOOK' })}
+                          className="text-purple-600 hover:text-purple-900 px-2 py-1 text-xs border border-purple-600 hover:bg-purple-50 rounded"
+                          title="View Payment History"
+                        >
+                          <i className="fas fa-history"></i>
+                        </button>
+                      )}
                       {book.user?.email && (
                         <button
                           onClick={() => handleSendReminder(book)}
-                          className="text-blue-600 hover:text-blue-900 px-2 py-1 text-sm border border-blue-600 hover:bg-blue-50 rounded transition-colors"
-                          title="Send Reminder Email"
+                          className="text-blue-600 hover:text-blue-900 px-2 py-1 text-xs border border-blue-600 hover:bg-blue-50 rounded"
+                          title="Send Reminder"
                         >
                           <i className="fas fa-envelope"></i>
                         </button>
@@ -389,7 +370,7 @@ export default function OverdueBooksTable({ books, onRefresh, userEmail }: Overd
                     </div>
                   </td>
                 </tr>
-              ))
+              )})
             )}
           </tbody>
         </table>
@@ -428,6 +409,15 @@ export default function OverdueBooksTable({ books, onRefresh, userEmail }: Overd
           penaltyAmount={paymentModal.item.remaining_balance || paymentModal.item.calculated_penalty}
           transactionType="BOOK"
           remainingBalance={paymentModal.item.remaining_balance}
+        />
+      )}
+
+      {paymentHistoryModal.isOpen && paymentHistoryModal.transactionId && (
+        <PaymentHistoryModal
+          isOpen={paymentHistoryModal.isOpen}
+          onClose={() => setPaymentHistoryModal({ isOpen: false, transactionId: null, transactionType: 'BOOK' })}
+          transactionId={paymentHistoryModal.transactionId}
+          transactionType={paymentHistoryModal.transactionType}
         />
       )}
 

@@ -45,7 +45,11 @@ export const GET = async (req: NextRequest) => {
             users: {
               where: {
                 status: 'ACTIVE',
-                archived_at: null
+                archived_at: null,
+                OR: [
+                  { user_account: null },
+                  { user_account: { role: 'USER' } }
+                ]
               }
             }
           }

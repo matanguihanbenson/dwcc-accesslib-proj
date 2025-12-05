@@ -214,17 +214,32 @@ export default function AddLibraryUserPage() {
     }
   }
 
+  // Helper function to capitalize first letter of each word
+  const capitalizeWords = (str: string): string => {
+    if (!str) return ''
+    return str
+      .split(' ')
+      .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+      .join(' ')
+  }
+
   const handleInputChange = (field: string, value: string) => {
     setFormData(prev => {
+      // Capitalize name fields
+      let processedValue = value
+      if (field === 'first_name' || field === 'middle_name' || field === 'last_name' || field === 'suffix') {
+        processedValue = capitalizeWords(value)
+      }
+
       const newData = {
         ...prev,
-        [field]: value
+        [field]: processedValue
       }
       
       // Auto-populate email when first name or last name changes
       if (field === 'first_name' || field === 'last_name') {
-        const firstName = field === 'first_name' ? value : prev.first_name
-        const lastName = field === 'last_name' ? value : prev.last_name
+        const firstName = field === 'first_name' ? processedValue : prev.first_name
+        const lastName = field === 'last_name' ? processedValue : prev.last_name
         
         if (firstName && lastName) {
           // Convert to lowercase, remove spaces, and format as firstname.lastname@dwcc.edu.ph
@@ -463,14 +478,14 @@ export default function AddLibraryUserPage() {
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                   <Input
-                    label="First Name"
+                    label={<>First Name <span className="text-red-500">*</span></>}
                     placeholder="Enter first name"
                     value={formData.first_name}
                     onChange={(e) => handleInputChange('first_name', e.target.value)}
                     required
                   />
                   <Input
-                    label="Last Name"
+                    label={<>Last Name <span className="text-red-500">*</span></>}
                     placeholder="Enter last name"
                     value={formData.last_name}
                     onChange={(e) => handleInputChange('last_name', e.target.value)}
@@ -494,12 +509,12 @@ export default function AddLibraryUserPage() {
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div className="relative">
                     <Input
-                      label="Account ID"
-                      placeholder="Enter account ID"
+                      label={<>ID Number <span className="text-red-500">*</span></>}
+                      placeholder="Enter ID number"
                       value={formData.account_id}
                       onChange={(e) => handleInputChange('account_id', e.target.value)}
                       required
-                      error={accountIdStatus === 'taken' ? 'This Account ID is already taken' : undefined}
+                      error={accountIdStatus === 'taken' ? 'This ID Number is already taken' : undefined}
                     />
                     {formData.account_id.length >= 2 && (
                       <div className="absolute right-3 top-9 flex items-center">
@@ -536,7 +551,7 @@ export default function AddLibraryUserPage() {
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-2">
-                      User Type
+                      User Type <span className="text-red-500">*</span>
                     </label>
                     <select 
                       className="w-full px-3 py-2 border border-gray-300 rounded-md"
@@ -873,7 +888,7 @@ export default function AddLibraryUserPage() {
                   />
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Status
+                      Status <span className="text-red-500">*</span>
                     </label>
                     <select 
                       className="w-full px-3 py-2 border border-gray-300 rounded-md"

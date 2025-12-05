@@ -463,7 +463,7 @@ export default function StaffView({ className }: StaffViewProps) {
                     onChange={(e) => handleInputChange('user_id', e.target.value)}
                     onBlur={handleUserIdBlur}
                     onKeyPress={(e) => handleKeyPress(e, 'user_id')}
-                    placeholder="Enter User ID or Account ID"
+                    placeholder="Enter User ID or ID Number"
                     disabled={!!formData.rfid_code}
                     autoComplete="off"
                   />

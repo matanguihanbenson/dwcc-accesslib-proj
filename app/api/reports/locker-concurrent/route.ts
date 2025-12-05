@@ -169,12 +169,16 @@ export const GET = withAuth(async (req: NextRequest) => {
     while (currentDate <= endDate) {
       const dayOfWeek = currentDate.toLocaleDateString('en-US', { weekday: 'long' })
       const dayOfMonth = currentDate.getDate()
-      const dateStr = currentDate.toISOString().split('T')[0]
+      // Format date in local timezone to avoid UTC shift
+      const year = currentDate.getFullYear()
+      const month = String(currentDate.getMonth() + 1).padStart(2, '0')
+      const day = String(currentDate.getDate()).padStart(2, '0')
+      const dateStr = `${year}-${month}-${day}`
       
       // Check if this day is a holiday
       const dayHoliday = holidays.find(h => {
         // Parse dates in local timezone to avoid UTC shift
-        // Handle both Date objects and strings
+        // Extract date from ISO string to avoid timezone conversion
         const dateValue = h.date instanceof Date ? h.date : new Date(h.date)
         const dateStr = dateValue.toISOString().split('T')[0]
         const dateParts = dateStr.split('-').map(Number)
@@ -183,8 +187,9 @@ export const GET = withAuth(async (req: NextRequest) => {
         let hEnd: Date
         if (h.end_date) {
           const endValue = h.end_date instanceof Date ? h.end_date : new Date(h.end_date)
-          // Extract date parts directly to avoid UTC conversion
-          hEnd = new Date(endValue.getFullYear(), endValue.getMonth(), endValue.getDate())
+          const endStr = endValue.toISOString().split('T')[0]
+          const endParts = endStr.split('-').map(Number)
+          hEnd = new Date(endParts[0], endParts[1] - 1, endParts[2])
         } else {
           hEnd = new Date(hStart)
         }

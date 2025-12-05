@@ -249,7 +249,7 @@ export default function LibraryUsersArchivePage() {
               <TableHeader>
                 <TableRow>
                   <TableHead className="py-2">Name</TableHead>
-                  <TableHead className="py-2">Account ID</TableHead>
+                  <TableHead className="py-2">ID Number</TableHead>
                   <TableHead className="py-2">Type</TableHead>
                   <TableHead className="py-2">Department</TableHead>
                   <TableHead className="py-2">Program</TableHead>
@@ -344,7 +344,7 @@ export default function LibraryUsersArchivePage() {
               </div>
               
               <div>
-                <label className="block text-sm font-medium text-gray-700">Account ID</label>
+                <label className="block text-sm font-medium text-gray-700">ID Number</label>
                 <p className="text-sm text-gray-900">{selectedUser.account_id}</p>
               </div>
               

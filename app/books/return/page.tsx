@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useRef } from 'react'
 import { useSession } from 'next-auth/react'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -33,6 +33,8 @@ interface BorrowTransaction {
 export default function ReturnBooksPage() {
   const { data: session, status } = useSession()
   const router = useRouter()
+  const searchParams = useSearchParams()
+  const preSelectedTxnId = searchParams.get('transaction_id')
   const [searchTerm, setSearchTerm] = useState('')
   const [searchType, setSearchType] = useState('all') // all, isbn, title, user, account_id
   const [condition, setCondition] = useState('GOOD')
@@ -94,6 +96,19 @@ export default function ReturnBooksPage() {
     
     return Array.isArray(transactions) ? transactions : []
   }, [transactionsResponse])
+
+  // Auto-select transaction from URL parameter
+  useEffect(() => {
+    if (preSelectedTxnId && activeTransactions.length > 0 && !selectedTransaction) {
+      const txnId = parseInt(preSelectedTxnId)
+      const txn = activeTransactions.find((t: BorrowTransaction) => t.transaction_id === txnId)
+      if (txn) {
+        setSelectedTransaction(txn)
+        setActiveTab('advanced')
+        notify.info('Transaction Selected', `Book: ${txn.book.title} - Borrower: ${txn.user.full_name}`)
+      }
+    }
+  }, [preSelectedTxnId, activeTransactions, selectedTransaction])
 
   useEffect(() => {
     const checkAuth = async () => {
@@ -535,18 +550,18 @@ export default function ReturnBooksPage() {
                         <option value="title">Book Title</option>
                         <option value="author">Book Author</option>
                         <option value="user">User Name</option>
-                        <option value="account_id">Account ID</option>
+                        <option value="account_id">ID Number</option>
                       </select>
                     </div>
 
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-2">
-                        {searchType === 'all' ? 'Search by ISBN, Title, Author, User Name, or Account ID' :
+                        {searchType === 'all' ? 'Search by ISBN, Title, Author, User Name, or ID Number' :
                          searchType === 'isbn' ? 'Search by ISBN' :
                          searchType === 'title' ? 'Search by Book Title' :
                          searchType === 'author' ? 'Search by Book Author' :
                          searchType === 'user' ? 'Search by User Name' :
-                         'Search by Account ID'}
+                         'Search by ID Number'}
                       </label>
                       <div className="flex gap-2">
                         <Input
@@ -558,7 +573,7 @@ export default function ReturnBooksPage() {
                             searchType === 'title' ? 'Enter book title...' :
                             searchType === 'author' ? 'Enter author name...' :
                             searchType === 'user' ? 'Enter user full name...' :
-                            'Enter account ID...'
+                            'Enter ID number...'
                           }
                           onKeyPress={(e) => e.key === 'Enter' && setSearchTerm(e.currentTarget.value)}
                         />
@@ -597,7 +612,7 @@ export default function ReturnBooksPage() {
                           Filtering by {searchType === 'isbn' ? 'ISBN' :
                                       searchType === 'title' ? 'book title' :
                                       searchType === 'author' ? 'book author' :
-                                      searchType === 'user' ? 'user name' : 'account ID'} only
+                                      searchType === 'user' ? 'user name' : 'ID number'} only
                         </p>
                       )}
                     </div>

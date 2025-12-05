@@ -9,7 +9,6 @@ export async function GET(request: NextRequest) {
     let currentUserRole: string | null = null
     let isAuthenticated = false
 
-    // Try NextAuth session first
     const session = await getServerSession(authOptions)
     
     if (session?.user?.username) {
@@ -30,7 +29,6 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    // If no session, try JWT token from cookies
     if (!isAuthenticated) {
       const token = request.cookies.get('token')?.value
       
@@ -57,16 +55,15 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'Authentication required' }, { status: 401 })
     }
 
-    // Check permissions - Only ADMIN and STAFF can view payment history
     if (!['ADMIN', 'STAFF', 'SUPER_ADMIN'].includes(currentUserRole)) {
       return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
     }
 
     const { searchParams } = new URL(request.url)
-    const status = searchParams.get('status') || 'all' // 'SETTLED', 'PENDING', 'PARTIAL', or 'all'
-    const type = searchParams.get('type') || 'all' // 'BOOK', 'LOCKER', or 'all'
+    const status = searchParams.get('status') || 'all' 
+    const type = searchParams.get('type') || 'all' 
 
-    // Build where clause based on filters
+   
     const whereClause: any = {}
     
     if (status !== 'all') {
@@ -77,7 +74,6 @@ export async function GET(request: NextRequest) {
       whereClause.transaction_type = type
     }
 
-    // Fetch all settlement records
     const settlements = await prisma.overdueSettlement.findMany({
       where: whereClause,
       include: {
@@ -95,6 +91,17 @@ export async function GET(request: NextRequest) {
               select: { name: true }
             }
           }
+        },
+        processedByUser: {
+          select: {
+            full_name: true,
+            account_id: true,
+            user_account: {
+              select: {
+                role: true
+              }
+            }
+          }
         }
       },
       orderBy: {
@@ -102,7 +109,6 @@ export async function GET(request: NextRequest) {
       }
     })
 
-    // Enrich settlements with transaction details
     const enrichedSettlements = await Promise.all(
       settlements.map(async (settlement) => {
         let transactionDetails: any = {}
@@ -157,6 +163,7 @@ export async function GET(request: NextRequest) {
         return {
           settlement_id: settlement.settlement_id,
           user: settlement.user,
+          processedByUser: settlement.processedByUser,
           transaction_type: settlement.transaction_type,
           transaction_id: settlement.transaction_id,
           penalty_amount: Number(settlement.penalty_amount),
@@ -171,7 +178,6 @@ export async function GET(request: NextRequest) {
       })
     )
 
-    // Calculate summary statistics
     const summary = {
       total_settlements: enrichedSettlements.length,
       total_penalty_amount: enrichedSettlements.reduce((sum, s) => sum + s.penalty_amount, 0),

@@ -17,8 +17,8 @@ export async function PATCH(
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
     }
 
-    // Only SUPER_ADMIN can modify library users
-    if (session.user.role !== "SUPER_ADMIN") {
+    // Only SUPER_ADMIN and ADMIN can modify library users
+    if (session.user.role !== "SUPER_ADMIN" && session.user.role !== "ADMIN") {
       return NextResponse.json({ error: "Access denied" }, { status: 403 })
     }
 

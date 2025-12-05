@@ -251,7 +251,7 @@ export default function EntryLogsPage() {
                 <label className="block text-sm font-medium text-gray-700 mb-1">Search</label>
                 <Input
                   type="text"
-                  placeholder="Search by name, account ID, or purpose..."
+                  placeholder="Search by name, ID number, or purpose..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                 />

@@ -160,6 +160,12 @@ export function getSearchParams(req: NextRequest) {
     role: searchParams.get('role') || '',
     dateFrom: searchParams.get('dateFrom') ? new Date(searchParams.get('dateFrom')!) : undefined,
     dateTo: searchParams.get('dateTo') ? new Date(searchParams.get('dateTo')!) : undefined,
+    section_id: searchParams.get('section_id') || '',
+    grade_level_id: searchParams.get('grade_level_id') || '',
+    strand_id: searchParams.get('strand_id') || '',
+    office_id: searchParams.get('office_id') || '',
+    program_id: searchParams.get('program_id') || '',
+    department_id: searchParams.get('department_id') || '',
   }
 }
 

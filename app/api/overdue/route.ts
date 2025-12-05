@@ -9,7 +9,6 @@ export async function GET(request: NextRequest) {
     let currentUserRole: string | null = null
     let isAuthenticated = false
 
-    // Try NextAuth session first
     const session = await getServerSession(authOptions)
     
     if (session?.user?.username) {
@@ -30,7 +29,6 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    // If no session, try JWT token from cookies
     if (!isAuthenticated) {
       const token = request.cookies.get('token')?.value
       
@@ -57,22 +55,20 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'Authentication required' }, { status: 401 })
     }
 
-    // Check permissions - Only ADMIN and STAFF can view overdue items
     if (!['ADMIN', 'STAFF', 'SUPER_ADMIN'].includes(currentUserRole)) {
       return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
     }
 
     const { searchParams } = new URL(request.url)
-    const type = searchParams.get('type') || 'all' // 'books', 'lockers', or 'all'
+    const type = searchParams.get('type') || 'all'
 
     const currentDate = new Date()
     const response: any = {}
 
-    // Fetch fine settings from system config
     const fineSettings = await prisma.systemConfig.findMany({
       where: {
         key: {
-          in: ['book_fine_per_day', 'locker_fine_per_hour', 'max_book_fine', 'max_locker_fine', 'grace_period_days', 'grace_period_hours']
+          in: ['book_fine_per_day', 'locker_fine_per_hour', 'max_book_fine', 'max_locker_fine', 'grace_period_days', 'grace_period_hours', 'grace_period_minutes']
         }
       }
     })
@@ -83,14 +79,13 @@ export async function GET(request: NextRequest) {
     const maxLockerFine = parseFloat(fineSettings.find(s => s.key === 'max_locker_fine')?.value || '500')
     const gracePeriodDays = parseInt(fineSettings.find(s => s.key === 'grace_period_days')?.value || '3')
     const gracePeriodHours = parseInt(fineSettings.find(s => s.key === 'grace_period_hours')?.value || '2')
+    const gracePeriodMinutes = parseInt(fineSettings.find(s => s.key === 'grace_period_minutes')?.value || '15')
 
-    // Fetch overdue books (including returned books with unpaid penalties)
     if (type === 'books' || type === 'all') {
-      // Get all overdue settlement records (both settled and unsettled)
       const overdueSettlements = await prisma.overdueSettlement.findMany({
         where: {
           transaction_type: 'BOOK',
-          status: { in: ['PENDING', 'PARTIAL'] } // Only show unpaid or partially paid
+          status: { in: ['PENDING', 'PARTIAL'] } 
         },
         include: {
           user: {
@@ -108,16 +103,13 @@ export async function GET(request: NextRequest) {
         }
       })
 
-      // Get corresponding transactions
       const overdueBooks = await prisma.bookTransaction.findMany({
         where: {
           OR: [
-            // Unreturned overdue books
             {
               due_date: { lt: currentDate },
               return_date: null
             },
-            // Returned books with unpaid penalties
             {
               transaction_id: {
                 in: overdueSettlements.map(s => s.transaction_id)
@@ -167,11 +159,10 @@ export async function GET(request: NextRequest) {
           }
         },
         orderBy: {
-          due_date: 'asc' // Oldest overdue first
+          due_date: 'asc' 
         }
       })
 
-      // Get settlement status for all overdue books
       const settlementStatuses = await prisma.overdueSettlement.findMany({
         where: {
           transaction_type: 'BOOK',
@@ -185,21 +176,17 @@ export async function GET(request: NextRequest) {
         settlementStatuses.map(s => [s.transaction_id, s])
       )
 
-      // Calculate days overdue and penalty for each book
       const overdueBooksWithCalculations = overdueBooks.map(transaction => {
         const dueDate = transaction.due_date ? new Date(transaction.due_date) : null
         const returnDate = transaction.return_date ? new Date(transaction.return_date) : null
         
-        // Calculate days overdue (up to return date if returned, otherwise current date)
         const endDate = returnDate || currentDate
         const totalDaysOverdue = dueDate ? Math.floor(
           (endDate.getTime() - dueDate.getTime()) / (1000 * 60 * 60 * 24)
         ) : 0
         
-        // Days overdue should not subtract grace period - grace period is already applied when setting due_date
         const daysOverdue = Math.max(0, totalDaysOverdue)
         
-        // Calculate penalty with max fine cap
         const calculatedPenalty = Math.min(
           Math.max(Number(transaction.penalty), daysOverdue * bookFinePerDay),
           maxBookFine
@@ -207,7 +194,6 @@ export async function GET(request: NextRequest) {
         
         const settlement = settlementMap.get(transaction.transaction_id)
         
-        // Transform authors array to string for frontend
         const bookData = {
           ...transaction.book,
           book_author: transaction.book.authors && transaction.book.authors.length > 0
@@ -232,9 +218,7 @@ export async function GET(request: NextRequest) {
       response.overdue_books = overdueBooksWithCalculations
     }
 
-    // Fetch overdue lockers
     if (type === 'lockers' || type === 'all') {
-      // First, get all locker settlements with pending or partial status
       const lockerOverdueSettlements = await prisma.overdueSettlement.findMany({
         where: {
           transaction_type: 'LOCKER',
@@ -242,13 +226,10 @@ export async function GET(request: NextRequest) {
         }
       })
 
-      // Build the OR conditions for the query
       const lockerWhereConditions: any[] = [
-        // Active lockers (might be overdue)
         { return_time: null }
       ]
 
-      // Only add the returned lockers condition if there are settlements
       if (lockerOverdueSettlements.length > 0) {
         lockerWhereConditions.push({
           transaction_id: {
@@ -256,10 +237,6 @@ export async function GET(request: NextRequest) {
           }
         })
       }
-
-      // Fetch locker transactions that are either:
-      // 1. Active (not returned) and overdue, OR
-      // 2. Returned but have pending settlements
       const allLockerTransactions = await prisma.lockerTransaction.findMany({
         where: {
           OR: lockerWhereConditions
@@ -289,17 +266,15 @@ export async function GET(request: NextRequest) {
           }
         },
         orderBy: {
-          borrow_time: 'asc' // Oldest usage first
+          borrow_time: 'asc' 
         }
       })
 
-      // Filter for overdues: past 2 hours free use or past due_time OR has pending settlement
       const overdueLockers = allLockerTransactions.filter(locker => {
         const borrowTime = new Date(locker.borrow_time)
         const dueTime = locker.due_time ? new Date(locker.due_time) : null
         const returnTime = locker.return_time ? new Date(locker.return_time) : null
         
-        // If returned with pending settlement, always include it
         if (returnTime) {
           const hasPendingSettlement = lockerOverdueSettlements.some(
             s => s.transaction_id === locker.transaction_id
@@ -307,19 +282,16 @@ export async function GET(request: NextRequest) {
           if (hasPendingSettlement) {
             return true
           }
-          // If returned but no settlement, it's not overdue
           return false
         }
         
-        // For active lockers, check if overdue
         if (!returnTime) {
           if (dueTime) {
-            // If due_time exists (with extensions), check if past due_time
             return currentDate > dueTime
           } else {
-            // No due_time, check if past grace period free use
             const graceHoursMs = gracePeriodHours * 60 * 60 * 1000
-            const freeUseEndTime = new Date(borrowTime.getTime() + graceHoursMs)
+            const graceMinutesMs = gracePeriodMinutes * 60 * 1000
+            const freeUseEndTime = new Date(borrowTime.getTime() + graceHoursMs + graceMinutesMs)
             return currentDate > freeUseEndTime
           }
         }
@@ -327,7 +299,6 @@ export async function GET(request: NextRequest) {
         return false
       })
 
-      // Get settlement status for all overdue lockers
       const lockerSettlementStatuses = overdueLockers.length > 0 
         ? await prisma.overdueSettlement.findMany({
             where: {
@@ -359,23 +330,26 @@ export async function GET(request: NextRequest) {
         let calculatedPenalty = 0
         
         if (dueTime) {
-          // If due_time exists (with extensions), calculate overdue from due_time
-          const exceededMs = endTime.getTime() - dueTime.getTime()
+          // If due_time exists (with extensions), add grace_period_minutes after due_time
+          const gracePeriodMs = gracePeriodMinutes * 60 * 1000
+          const fineStartTime = new Date(dueTime.getTime() + gracePeriodMs)
+          const exceededMs = endTime.getTime() - fineStartTime.getTime()
           if (exceededMs > 0) {
             hoursOverdue = exceededMs / (1000 * 60 * 60)
             calculatedPenalty = Math.min(
-              Math.ceil(hoursOverdue) * lockerFinePerHour,
+              Math.floor(hoursOverdue) * lockerFinePerHour,
               maxLockerFine
             )
           }
         } else {
-          // No due_time, so due_time is implicitly borrow_time + grace_period
-          const implicitDueTime = new Date(borrowTime.getTime() + (gracePeriodHours * 60 * 60 * 1000))
+          // No due_time, so apply grace_period (hours + minutes) from borrow_time
+          const gracePeriodMs = (gracePeriodHours * 60 * 60 * 1000) + (gracePeriodMinutes * 60 * 1000)
+          const implicitDueTime = new Date(borrowTime.getTime() + gracePeriodMs)
           const exceededMs = endTime.getTime() - implicitDueTime.getTime()
           if (exceededMs > 0) {
             hoursOverdue = exceededMs / (1000 * 60 * 60)
             calculatedPenalty = Math.min(
-              Math.ceil(hoursOverdue) * lockerFinePerHour,
+              Math.floor(hoursOverdue) * lockerFinePerHour,
               maxLockerFine
             )
           }
@@ -385,8 +359,8 @@ export async function GET(request: NextRequest) {
         
         return {
           ...transaction,
-          hours_used: Math.floor(hoursUsed * 10) / 10, // Round to 1 decimal
-          days_used: Math.floor(hoursUsed / 24), // Calculate days for display
+          hours_used: Math.floor(hoursUsed * 10) / 10, 
+          days_used: Math.floor(hoursUsed / 24), 
           hours_overdue: Math.floor(hoursOverdue * 10) / 10,
           calculated_penalty: Math.max(calculatedPenalty, Number(transaction.penalty)),
           settlement_status: settlement?.status || 'PENDING',
@@ -401,7 +375,6 @@ export async function GET(request: NextRequest) {
       response.overdue_lockers = overdueLockerWithCalculations
     }
 
-    // Add summary statistics
     response.summary = {
       total_overdue_books: response.overdue_books?.length || 0,
       total_overdue_lockers: response.overdue_lockers?.length || 0,
@@ -409,7 +382,6 @@ export async function GET(request: NextRequest) {
       total_locker_penalties: response.overdue_lockers?.reduce((sum: number, locker: any) => sum + locker.remaining_balance, 0) || 0
     }
 
-    // Add cache control headers
     const responseObj = NextResponse.json(response)
     responseObj.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate')
     responseObj.headers.set('Pragma', 'no-cache')

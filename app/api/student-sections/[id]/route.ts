@@ -319,3 +319,11 @@ export async function DELETE(
     )
   }
 }
+
+// PATCH - Partial update (alias for PUT)
+export async function PATCH(
+  req: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  return PUT(req, { params })
+}

@@ -30,13 +30,14 @@ model User {
   contact_number      String?             @db.VarChar(20)
   status              UserStatus          @default(ACTIVE)
   created_at          DateTime            @default(now()) @db.Timestamp(0)
-  updated_at          DateTime            @updatedAt @db.Timestamp(0)
+  updated_at          DateTime            @updatedAt
   archived_at         DateTime?           @db.Timestamp(0)
   book_transactions   BookTransaction[]
   entry_logs          EntryLog[]
   locker_transactions LockerTransaction[]
   notification_logs   NotificationLog[]
-  overdue_settlements OverdueSettlement[]
+  overdue_settlements OverdueSettlement[] @relation("BorrowerSettlements")
+  processed_settlements OverdueSettlement[] @relation("ProcessedSettlements")
   report_logs         ReportLog[]
   department_ref      Department?         @relation(fields: [department_id], references: [department_id])
   program             Program?            @relation(fields: [program_id], references: [program_id])
@@ -47,14 +48,12 @@ model User {
   user_account        UserAccount?
   export_jobs         ExportJob[]
 
-  @@index([user_type, status])
   @@index([department_id])
   @@index([program_id])
   @@index([office_id])
   @@index([grade_level_id])
   @@index([section_id])
   @@index([strand_id])
-  @@index([education_level])
   @@index([created_at])
   @@index([last_name])
   @@index([first_name])
@@ -78,7 +77,6 @@ model UserAccount {
   sessions       Session[]
   user           User       @relation(fields: [user_id], references: [user_id], onDelete: Cascade)
 
-  @@index([role, is_active])
   @@index([last_login])
   @@index([locked_until])
   @@map("user_account")
@@ -123,7 +121,7 @@ model Book {
   pages             Int?
   edition           String?           @db.VarChar(100)
   created_at        DateTime          @default(now()) @db.Timestamp(0)
-  updated_at        DateTime          @updatedAt @db.Timestamp(0)
+  updated_at        DateTime          @updatedAt
   archived_at       DateTime?         @db.Timestamp(0)
   created_by        Int?
   extent            String?           @db.VarChar(200)
@@ -156,13 +154,12 @@ model Book {
   digital_content   DigitalContent[]
   book_copies       BookCopy[]
 
-  @@index([status, category_id])
+  @@index([category_id])
   @@index([section_id])
   @@index([title])
   @@index([isbn])
   @@index([issn])
   @@index([lccn])
-  @@index([material_type])
   @@index([created_at])
   @@index([archived_at])
   @@index([category_id], map: "book_category_id_fkey")
@@ -180,13 +177,12 @@ model BookCopy {
   notes             String?           @db.Text
   acquisition_date  DateTime?         @db.Timestamp(0)
   created_at        DateTime          @default(now()) @db.Timestamp(0)
-  updated_at        DateTime          @updatedAt @db.Timestamp(0)
+  updated_at        DateTime          @updatedAt
   archived_at       DateTime?         @db.Timestamp(0)
   book              Book              @relation(fields: [book_id], references: [book_id], onDelete: Cascade)
   book_transactions BookTransaction[]
 
   @@index([book_id])
-  @@index([status])
   @@index([accession_number])
   @@index([barcode])
   @@index([archived_at])
@@ -197,7 +193,7 @@ model AccessionNumberSequence {
   id          Int      @id @default(autoincrement())
   last_number Int      @default(0)
   prefix      String   @default("LIB") @db.VarChar(10)
-  updated_at  DateTime @updatedAt @db.Timestamp(0)
+  updated_at  DateTime @updatedAt
 
   @@map("accession_number_sequence")
 }
@@ -304,7 +300,6 @@ model BookTransaction {
   @@index([due_date])
   @@index([borrow_date])
   @@index([return_date])
-  @@index([status])
   @@map("book_transaction")
 }
 
@@ -319,7 +314,6 @@ model Locker {
   rfid_code           String?             @db.VarChar(50)
   locker_transactions LockerTransaction[]
 
-  @@index([status])
   @@index([location])
   @@index([archived_at])
   @@index([rfid_code])
@@ -328,10 +322,11 @@ model Locker {
 
 model LockerTransaction {
   transaction_id Int               @id @default(autoincrement())
-  borrow_time    DateTime          @db.Timestamp(0)
+  borrow_time    DateTime          @default(now()) @db.Timestamp(0)
   return_time    DateTime?         @db.Timestamp(0)
-  due_time       DateTime          @db.Timestamp(0)
+  due_time       DateTime?         @db.Timestamp(0)
   penalty        Decimal           @default(0.00) @db.Decimal(10, 2)
+  extension_count Int              @default(0)
   status         TransactionStatus @default(ACTIVE)
   user_id        Int
   locker_id      Int
@@ -348,14 +343,13 @@ model LockerTransaction {
   @@index([due_time])
   @@index([borrow_time])
   @@index([return_time])
-  @@index([status])
   @@map("locker_transaction")
 }
 
 model EntryLog {
   entry_id    Int       @id @default(autoincrement())
-  entry_time  DateTime  @db.Timestamp(0)
-  exit_time   DateTime? @db.Timestamp(0)
+  entry_time  DateTime  @db.DateTime(0)
+  exit_time   DateTime? @db.DateTime(0)
   user_id     Int
   rfid_code   String?   @db.VarChar(50)
   purpose     String?   @db.VarChar(100)
@@ -382,7 +376,6 @@ model AuditLog {
 
   @@index([user_account_id])
   @@index([date_time_log])
-  @@index([role])
   @@index([action])
   @@map("auditlog")
 }
@@ -394,8 +387,8 @@ model Session {
   ip_address      String?     @db.VarChar(45)
   user_agent      String?     @db.Text
   created_at      DateTime    @default(now()) @db.Timestamp(0)
-  expires_at      DateTime    @db.Timestamp(0)
-  last_activity   DateTime    @db.Timestamp(0)
+  expires_at      DateTime?   @db.Timestamp(0)
+  last_activity   DateTime?   @db.Timestamp(0)
   is_active       Boolean     @default(true)
   user_account    UserAccount @relation(fields: [user_account_id], references: [id], onDelete: Cascade)
 
@@ -419,8 +412,6 @@ model NotificationLog {
   user            User               @relation(fields: [user_id], references: [user_id], onDelete: Cascade)
 
   @@index([user_id])
-  @@index([type])
-  @@index([status])
   @@index([created_at])
   @@map("notification_log")
 }
@@ -437,7 +428,6 @@ model ReportLog {
   user           User         @relation(fields: [generated_by], references: [user_id], onDelete: Cascade)
 
   @@index([generated_by])
-  @@index([module])
   @@index([date_generated])
   @@map("report_log")
 }
@@ -452,9 +442,8 @@ model PenaltyConfig {
   max_penalty        Decimal?    @db.Decimal(10, 2)
   is_active          Boolean     @default(true)
   created_at         DateTime    @default(now()) @db.Timestamp(0)
-  updated_at         DateTime    @updatedAt @db.Timestamp(0)
+  updated_at         DateTime    @updatedAt
 
-  @@index([type, is_active])
   @@map("penalty_config")
 }
 
@@ -466,7 +455,7 @@ model SystemConfig {
   data_type    ConfigDataType @default(STRING)
   is_encrypted Boolean        @default(false)
   created_at   DateTime       @default(now()) @db.Timestamp(0)
-  updated_at   DateTime       @updatedAt @db.Timestamp(0)
+  updated_at   DateTime       @updatedAt
 
   @@index([key])
   @@map("system_config")
@@ -483,7 +472,7 @@ model Holiday {
   end_time     String?   @db.VarChar(5)
   is_active    Boolean   @default(true)
   created_at   DateTime  @default(now()) @db.Timestamp(0)
-  updated_at   DateTime  @updatedAt @db.Timestamp(0)
+  updated_at   DateTime  @updatedAt
 
   @@index([date])
   @@index([end_date])
@@ -499,7 +488,7 @@ model Department {
   description       String?           @db.Text
   is_active         Boolean           @default(true)
   created_at        DateTime          @default(now()) @db.Timestamp(0)
-  updated_at        DateTime          @updatedAt @db.Timestamp(0)
+  updated_at        DateTime          @default(now()) @db.Timestamp(0)
   archived_at       DateTime?         @db.Timestamp(0)
   programs          Program[]
   users             User[]
@@ -519,7 +508,7 @@ model Program {
   department_id Int
   is_active     Boolean    @default(true)
   created_at    DateTime   @default(now()) @db.Timestamp(0)
-  updated_at    DateTime   @updatedAt @db.Timestamp(0)
+  updated_at    DateTime   @default(now()) @db.Timestamp(0)
   archived_at   DateTime?  @db.Timestamp(0)
   department    Department @relation(fields: [department_id], references: [department_id])
   users         User[]
@@ -538,7 +527,7 @@ model Office {
   description       String?           @db.Text
   is_active         Boolean           @default(true)
   created_at        DateTime          @default(now()) @db.Timestamp(0)
-  updated_at        DateTime          @updatedAt @db.Timestamp(0)
+  updated_at        DateTime          @default(now()) @db.Timestamp(0)
   archived_at       DateTime?         @db.Timestamp(0)
   users             User[]
   book_transactions BookTransaction[]
@@ -562,16 +551,90 @@ model OverdueSettlement {
   processed_by      Int?
   notes             String?                 @db.Text
   created_at        DateTime                @default(now()) @db.Timestamp(0)
-  updated_at        DateTime                @updatedAt @db.Timestamp(0)
-  user              User                    @relation(fields: [user_id], references: [user_id], onDelete: Cascade)
+  updated_at        DateTime                @updatedAt
+  user              User                    @relation("BorrowerSettlements", fields: [user_id], references: [user_id], onDelete: Cascade)
+  processedByUser   User?                   @relation("ProcessedSettlements", fields: [processed_by], references: [user_id], onDelete: SetNull)
 
   @@index([user_id])
-  @@index([transaction_type])
   @@index([transaction_id])
-  @@index([status])
   @@index([created_at])
   @@map("overdue_settlement")
 }
+
+model Strand {
+  strand_id      Int          @id @default(autoincrement())
+  name           String       @db.VarChar(100)
+  code           String       @unique @db.VarChar(20)
+  abbreviation   String       @db.VarChar(10)
+  is_active      Boolean      @default(true)
+  created_at     DateTime     @default(now()) @db.Timestamp(0)
+  updated_at     DateTime     @updatedAt
+  archived_at    DateTime?    @db.Timestamp(0)
+  sections       Section[]
+  users          User[]
+
+  @@index([is_active])
+  @@index([archived_at])
+  @@map("strand")
+}
+
+model GradeLevel {
+  grade_level_id  Int             @id @default(autoincrement())
+  name            String          @db.VarChar(50)
+  code            String          @unique @db.VarChar(20)
+  level_number    Int
+  education_level EducationLevel
+  is_active       Boolean         @default(true)
+  created_at      DateTime        @default(now()) @db.Timestamp(0)
+  updated_at      DateTime        @updatedAt
+  archived_at     DateTime?       @db.Timestamp(0)
+  sections        Section[]
+  users           User[]
+
+  @@index([is_active])
+  @@index([archived_at])
+  @@map("grade_level")
+}
+
+model Section {
+  section_id      Int          @id @default(autoincrement())
+  grade_level_id  Int
+  strand_id       Int?
+  name            String       @db.VarChar(100)
+  is_active       Boolean      @default(true)
+  created_at      DateTime     @default(now()) @db.Timestamp(0)
+  updated_at      DateTime     @updatedAt
+  archived_at     DateTime?    @db.Timestamp(0)
+  grade_level     GradeLevel   @relation(fields: [grade_level_id], references: [grade_level_id])
+  strand          Strand?      @relation(fields: [strand_id], references: [strand_id])
+  users           User[]
+
+  @@index([grade_level_id])
+  @@index([strand_id])
+  @@index([is_active])
+  @@index([archived_at])
+  @@map("section")
+}
+
+model ExportJob {
+  job_id        Int              @id @default(autoincrement())
+  user_id       Int
+  filters       String           @db.Text
+  columns       String           @db.Text
+  format        String           @db.VarChar(10)
+  status        ExportJobStatus  @default(PENDING)
+  file_url      String?          @db.VarChar(500)
+  error_message String?          @db.Text
+  created_at    DateTime         @default(now()) @db.Timestamp(0)
+  completed_at  DateTime?        @db.Timestamp(0)
+  user          User             @relation(fields: [user_id], references: [user_id])
+
+  @@index([user_id])
+  @@index([created_at])
+  @@map("export_job")
+}
+
+// ===== enums (add at end of file) =====
 
 enum MaterialType {
   BOOK
@@ -717,79 +780,4 @@ enum BookCopyStatus {
   LOST
   DAMAGED
   ARCHIVED
-}
-
-model Strand {
-  strand_id      Int          @id @default(autoincrement())
-  name           String       @db.VarChar(100)
-  code           String       @unique @db.VarChar(20)
-  abbreviation   String       @db.VarChar(10)
-  is_active      Boolean      @default(true)
-  created_at     DateTime     @default(now()) @db.Timestamp(0)
-  updated_at     DateTime     @updatedAt @db.Timestamp(0)
-  archived_at    DateTime?    @db.Timestamp(0)
-  sections       Section[]
-  users          User[]
-
-  @@index([is_active])
-  @@index([archived_at])
-  @@map("strand")
-}
-
-model GradeLevel {
-  grade_level_id  Int             @id @default(autoincrement())
-  name            String          @db.VarChar(50)
-  code            String          @unique @db.VarChar(20)
-  level_number    Int
-  education_level EducationLevel
-  is_active       Boolean         @default(true)
-  created_at      DateTime        @default(now()) @db.Timestamp(0)
-  updated_at      DateTime        @updatedAt @db.Timestamp(0)
-  archived_at     DateTime?       @db.Timestamp(0)
-  sections        Section[]
-  users           User[]
-
-  @@index([education_level])
-  @@index([is_active])
-  @@index([archived_at])
-  @@map("grade_level")
-}
-
-model Section {
-  section_id      Int          @id @default(autoincrement())
-  grade_level_id  Int
-  strand_id       Int?
-  name            String       @db.VarChar(100)
-  is_active       Boolean      @default(true)
-  created_at      DateTime     @default(now()) @db.Timestamp(0)
-  updated_at      DateTime     @updatedAt @db.Timestamp(0)
-  archived_at     DateTime?    @db.Timestamp(0)
-  grade_level     GradeLevel   @relation(fields: [grade_level_id], references: [grade_level_id])
-  strand          Strand?      @relation(fields: [strand_id], references: [strand_id])
-  users           User[]
-
-  @@index([grade_level_id])
-  @@index([strand_id])
-  @@index([is_active])
-  @@index([archived_at])
-  @@map("section")
-}
-
-model ExportJob {
-  job_id        Int              @id @default(autoincrement())
-  user_id       Int
-  filters       String           @db.Text
-  columns       String           @db.Text
-  format        String           @db.VarChar(10)
-  status        ExportJobStatus  @default(PENDING)
-  file_url      String?          @db.VarChar(500)
-  error_message String?          @db.Text
-  created_at    DateTime         @default(now()) @db.Timestamp(0)
-  completed_at  DateTime?        @db.Timestamp(0)
-  user          User             @relation(fields: [user_id], references: [user_id])
-
-  @@index([user_id])
-  @@index([status])
-  @@index([created_at])
-  @@map("export_job")
 }

@@ -35,22 +35,88 @@ export const PATCH = withAuth(
         return createErrorResponse('Locker has already been returned', 400)
       }
 
+      // Get fine, grace period, and extension settings
+      const fineSettings = await prisma.systemConfig.findMany({
+        where: {
+          key: { in: ['locker_fine_per_hour', 'max_locker_fine', 'grace_period_hours', 'grace_period_minutes', 'max_locker_extensions'] }
+        }
+      })
+      
+      const lockerFinePerHour = parseFloat(fineSettings.find(s => s.key === 'locker_fine_per_hour')?.value || '20')
+      const maxLockerFine = parseFloat(fineSettings.find(s => s.key === 'max_locker_fine')?.value || '500')
+      const gracePeriodHours = parseInt(fineSettings.find(s => s.key === 'grace_period_hours')?.value || '2')
+      const gracePeriodMinutes = parseInt(fineSettings.find(s => s.key === 'grace_period_minutes')?.value || '15')
+      const maxLockerExtensions = parseInt(fineSettings.find(s => s.key === 'max_locker_extensions')?.value || '1')
+
+      // Enforce per-transaction extension limit
+      if (transaction.extension_count >= maxLockerExtensions) {
+        return createErrorResponse(`Maximum of ${maxLockerExtensions} extension(s) reached for this locker transaction`, 400)
+      }
+
       // Extend due time
-      // If no due_time exists, calculate from borrow_time + 2 hours free period
       const borrowTime = new Date(transaction.borrow_time)
-      const currentDueTime = transaction.due_time 
-        ? new Date(transaction.due_time) 
-        : new Date(borrowTime.getTime() + 2 * 60 * 60 * 1000) // 2 hours free use
+      const existingDueTime = transaction.due_time ? new Date(transaction.due_time) : null
+      const gracePeriodMs = (gracePeriodHours * 60 * 60 * 1000) + (gracePeriodMinutes * 60 * 1000)
+
+      // If no due_time exists yet, base it on borrow_time + grace period
+      const currentDueTime = existingDueTime || new Date(borrowTime.getTime() + gracePeriodMs)
       const newDueTime = new Date(currentDueTime.getTime() + hours * 60 * 60 * 1000)
 
-      // Use transaction to update both locker_transaction and delete any pending overdue settlements
+      const now = new Date()
+
+      // Determine if we are still within the 15-minute grace window AFTER due_time
+      // If there is an explicit due_time, grace window starts from there.
+      // If not, implicit due_time is borrow_time + grace period.
+      const effectiveDueTime = existingDueTime || new Date(borrowTime.getTime() + gracePeriodMs)
+      const fineStartTime = new Date(effectiveDueTime.getTime() + gracePeriodMinutes * 60 * 1000)
+      const withinGraceWindow = now <= fineStartTime
+
+      // Calculate up-to-now penalty (without changing transaction yet)
+      let recalculatedPenalty = 0
+      if (!withinGraceWindow) {
+        if (existingDueTime) {
+          // Use same logic as return: fines start after due_time + grace minutes
+          if (now > fineStartTime) {
+            const exceededMs = now.getTime() - fineStartTime.getTime()
+            const exceededHours = exceededMs / (1000 * 60 * 60)
+            recalculatedPenalty = Math.min(
+              Math.floor(exceededHours) * lockerFinePerHour,
+              maxLockerFine
+            )
+          }
+        } else {
+          // No explicit due_time yet, so fines start after borrow_time + grace period + grace minutes
+          const implicitDueTime = new Date(borrowTime.getTime() + gracePeriodMs)
+          const implicitFineStart = new Date(implicitDueTime.getTime() + gracePeriodMinutes * 60 * 1000)
+          if (now > implicitFineStart) {
+            const exceededMs = now.getTime() - implicitFineStart.getTime()
+            const exceededHours = exceededMs / (1000 * 60 * 60)
+            recalculatedPenalty = Math.min(
+              Math.floor(exceededHours) * lockerFinePerHour,
+              maxLockerFine
+            )
+          }
+        }
+      }
+
+      // Use transaction to update both locker_transaction and (optionally) settlements
       const updated = await prisma.$transaction(async (tx) => {
-        // Update the locker transaction with new due time and reset penalty
+        // Decide final penalty value:
+        // - If within grace window, allow reset to 0
+        // - Otherwise, never reduce penalty: keep the max of existing and recalculated
+        const newPenalty = withinGraceWindow
+          ? 0
+          : Math.max(Number(transaction.penalty || 0), recalculatedPenalty)
+
+        // Update the locker transaction with new due time
         const updatedTransaction = await tx.lockerTransaction.update({
           where: { transaction_id: transactionId },
           data: {
             due_time: newDueTime,
-            penalty: 0 // Reset penalty since time is extended
+            penalty: newPenalty,
+            extension_count: {
+              increment: 1
+            }
           },
           include: {
             locker: true,
@@ -63,14 +129,16 @@ export const PATCH = withAuth(
           }
         })
 
-        // Delete any pending overdue settlements for this locker transaction
-        await tx.overdueSettlement.deleteMany({
-          where: {
-            transaction_type: 'LOCKER',
-            transaction_id: transactionId,
-            status: { in: ['PENDING', 'PARTIAL'] }
-          }
-        })
+        // Delete any pending overdue settlements only if penalty is fully reset
+        if (withinGraceWindow) {
+          await tx.overdueSettlement.deleteMany({
+            where: {
+              transaction_type: 'LOCKER',
+              transaction_id: transactionId,
+              status: { in: ['PENDING', 'PARTIAL'] }
+            }
+          })
+        }
 
         return updatedTransaction
       })

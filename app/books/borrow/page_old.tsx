@@ -253,7 +253,7 @@ export default function BorrowBooksPage() {
             await Swal.fire({
               icon: 'success',
               title: 'Account Active',
-              html: `<strong>${result.data.full_name}</strong><br>Account ID: ${result.data.account_id}<br>Type: ${result.data.user_type}<br>Status: ${result.data.status}`,
+              html: `<strong>${result.data.full_name}</strong><br>ID Number: ${result.data.account_id}<br>Type: ${result.data.user_type}<br>Status: ${result.data.status}`,
               confirmButtonColor: '#10b981'
             })
           }
@@ -265,7 +265,7 @@ export default function BorrowBooksPage() {
           await Swal.fire({
             icon: 'error',
             title: 'User Not Found',
-            text: result.error || 'No user found with this account ID',
+            text: result.error || 'No user found with this ID number',
             confirmButtonColor: '#ef4444'
           })
         }
@@ -339,7 +339,7 @@ export default function BorrowBooksPage() {
       await Swal.fire({
         icon: 'warning',
         title: 'No User Selected',
-        text: 'Please enter a valid account ID to select a user',
+        text: 'Please enter a valid ID number to select a user',
         confirmButtonColor: '#f59e0b'
       })
       return
@@ -553,14 +553,14 @@ export default function BorrowBooksPage() {
               <CardContent className="space-y-3">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Account ID *
+                    ID Number *
                   </label>
                   <div className="flex gap-2">
                     <Input
                       value={accountId}
                       onChange={handleAccountIdChange}
                       onBlur={() => accountId.trim() && lookupUser(accountId, true)}
-                      placeholder="Enter user account ID"
+                      placeholder="Enter user ID number"
                       disabled={loading}
                       required
                       className="flex-1"
@@ -588,7 +588,7 @@ export default function BorrowBooksPage() {
                     </h4>
                     <div className="space-y-1 text-sm">
                       <p><strong>Name:</strong> {selectedUser.full_name}</p>
-                      <p><strong>Account ID:</strong> {selectedUser.account_id}</p>
+                      <p><strong>ID Number:</strong> {selectedUser.account_id}</p>
                       <p><strong>Type:</strong> {selectedUser.user_type}</p>
                       <p><strong>Status:</strong> 
                         <span className={`ml-1 px-2 py-1 rounded text-xs ${

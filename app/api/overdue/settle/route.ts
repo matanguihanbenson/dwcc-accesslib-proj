@@ -27,7 +27,7 @@ export async function POST(request: NextRequest) {
         
         if (userAccount) {
           currentUserRole = userAccount.role
-          currentUserId = userAccount.id
+          currentUserId = userAccount.user_id  // Use user_id, not userAccount.id
           isAuthenticated = true
         }
       } catch (dbError) {
@@ -51,7 +51,7 @@ export async function POST(request: NextRequest) {
 
           if (userAccount) {
             currentUserRole = userAccount.role
-            currentUserId = userAccount.id
+            currentUserId = userAccount.user_id  // Use user_id, not userAccount.id
             isAuthenticated = true
           }
         } catch (jwtError) {

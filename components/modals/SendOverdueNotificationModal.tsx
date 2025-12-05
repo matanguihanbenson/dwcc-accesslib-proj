@@ -369,7 +369,7 @@ DWCC Library Staff`)
                     <tr>
                       <th className="px-4 py-2 text-left w-12"></th>
                       <th className="px-4 py-2 text-left">Name</th>
-                      <th className="px-4 py-2 text-left">Account ID</th>
+                      <th className="px-4 py-2 text-left">ID Number</th>
                       <th className="px-4 py-2 text-left">Email</th>
                       <th className="px-4 py-2 text-right">Penalty</th>
                     </tr>

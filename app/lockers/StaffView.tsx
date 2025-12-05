@@ -1,6 +1,7 @@
 "use client";
 import React, { useState, useEffect, useMemo } from 'react'
 import { notify } from '@/lib/notification'
+import Swal from 'sweetalert2'
 
 interface StaffViewProps {
   lockers: any[]
@@ -27,8 +28,10 @@ function StaffView({ lockers, onRefresh }: StaffViewProps) {
   const [lockerInputMode, setLockerInputMode] = useState<'rfid' | 'manual'>('rfid')
   const [systemSettings, setSystemSettings] = useState({
     grace_period_hours: 2,
+    grace_period_minutes: 15,
     locker_fine_per_hour: 20,
-    max_locker_fine: 500
+    max_locker_fine: 500,
+    max_locker_extensions: 1
   })
 
   useEffect(() => {
@@ -49,8 +52,10 @@ function StaffView({ lockers, onRefresh }: StaffViewProps) {
           const data = await response.json()
           const newSettings = {
             grace_period_hours: data.data.fines.grace_period_hours,
+            grace_period_minutes: data.data.fines.grace_period_minutes || 15,
             locker_fine_per_hour: data.data.fines.locker_fine_per_hour,
-            max_locker_fine: data.data.fines.max_locker_fine
+              max_locker_fine: data.data.fines.max_locker_fine,
+              max_locker_extensions: data.data.fines.max_locker_extensions || 1
           }
           console.log('Loaded system settings:', newSettings)
           setSystemSettings(newSettings)
@@ -74,6 +79,19 @@ function StaffView({ lockers, onRefresh }: StaffViewProps) {
     return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`
   }
 
+  // Format date/time in a cleaner way
+  const formatDateTime = (date: Date) => {
+    return date.toLocaleString('en-US', {
+      month: '2-digit',
+      day: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: true
+    })
+  }
+
   // Calculate time used and fines
   const calculateLockerStatus = (locker: any) => {
     if (!locker.activeTransaction || !isClient) return null
@@ -89,32 +107,40 @@ function StaffView({ lockers, onRefresh }: StaffViewProps) {
     // If no due_time is set, use grace period from system settings for free use
     let isOvertime = false
     let fine = 0
+    let exceededMs = 0
+    let exceededFormatted = '00:00:00'
     
     if (dueTime) {
       // Use the due_time from the transaction (which includes extensions)
-      isOvertime = now > dueTime
+      // Add grace period minutes after due_time before fines start
+      const gracePeriodMs = (systemSettings.grace_period_minutes || 15) * 60 * 1000
+      const fineStartTime = new Date(dueTime.getTime() + gracePeriodMs)
+      isOvertime = now > fineStartTime
       
       if (isOvertime) {
-        // Calculate exceeded time in hours
-        const exceededMs = now.getTime() - dueTime.getTime()
+        // Calculate exceeded time in hours after grace period
+        exceededMs = now.getTime() - fineStartTime.getTime()
+        exceededFormatted = formatTimeHMS(exceededMs)
         const exceededHours = exceededMs / (1000 * 60 * 60)
-        // Use dynamic fine rate from system settings, rounded up, with max cap
+        // Use dynamic fine rate from system settings, rounded down to completed hours only, with max cap
         fine = Math.min(
-          Math.ceil(exceededHours) * systemSettings.locker_fine_per_hour,
+          Math.floor(exceededHours) * systemSettings.locker_fine_per_hour,
           systemSettings.max_locker_fine
         )
       }
     } else {
-      // If no due_time, use grace period from system settings
+      // If no due_time, use grace period from system settings (hours + minutes)
       const graceHoursMs = systemSettings.grace_period_hours * 60 * 60 * 1000
-      const freeUseEndTime = borrowTime.getTime() + graceHoursMs
+      const graceMinutesMs = (systemSettings.grace_period_minutes || 15) * 60 * 1000
+      const freeUseEndTime = borrowTime.getTime() + graceHoursMs + graceMinutesMs
       isOvertime = now.getTime() > freeUseEndTime
       
       if (isOvertime) {
-        const exceededMs = now.getTime() - freeUseEndTime
+        exceededMs = now.getTime() - freeUseEndTime
+        exceededFormatted = formatTimeHMS(exceededMs)
         const exceededHours = exceededMs / (1000 * 60 * 60)
         fine = Math.min(
-          Math.ceil(exceededHours) * systemSettings.locker_fine_per_hour,
+          Math.floor(exceededHours) * systemSettings.locker_fine_per_hour,
           systemSettings.max_locker_fine
         )
       }
@@ -125,7 +151,8 @@ function StaffView({ lockers, onRefresh }: StaffViewProps) {
       timeUsedMs,
       isOvertime,
       fine,
-      dueTime
+      dueTime,
+      exceededFormatted
     }
   }
 
@@ -309,7 +336,18 @@ function StaffView({ lockers, onRefresh }: StaffViewProps) {
         setScannerInput('')
         onRefresh()
       } else {
-        notify.error('Error', result.error || result.message || 'Failed to extend time')
+        const message = result.error || result.message || 'Failed to extend time'
+        // If extension limit is reached, show SweetAlert2 dialog
+        if (message.includes('Maximum of')) {
+          await Swal.fire({
+            icon: 'warning',
+            title: 'Extension Limit Reached',
+            text: message,
+            confirmButtonText: 'OK',
+          })
+        } else {
+          notify.error('Error', message)
+        }
       }
     } catch (error) {
       console.error('Extend time error:', error)
@@ -493,7 +531,7 @@ function StaffView({ lockers, onRefresh }: StaffViewProps) {
                   {!isAvailable && status && isClient && (
                     <div className="text-xs text-gray-600">
                       <div className="font-mono">{status?.timeUsedFormatted}</div>
-                      {isOvertime && status && (
+                      {status.fine > 0 && (
                         <div className="text-orange-600 font-medium">₱{status.fine.toFixed(2)}</div>
                       )}
                     </div>
@@ -514,7 +552,7 @@ function StaffView({ lockers, onRefresh }: StaffViewProps) {
                       <div className="font-medium">{locker.activeTransaction.user.full_name}</div>
                       <div>ID: {locker.activeTransaction.user.account_id}</div>
                       <div>Used: <span className="font-mono">{status?.timeUsedFormatted}</span></div>
-                      {isOvertime && status && (
+                      {status.fine > 0 && (
                         <div className="text-orange-300 font-medium">Fine: ₱{status.fine.toFixed(2)}</div>
                       )}
                     </div>
@@ -565,7 +603,7 @@ function StaffView({ lockers, onRefresh }: StaffViewProps) {
                     type="text"
                     value={userLookupInput}
                     onChange={(e) => setUserLookupInput(e.target.value)}
-                    placeholder={userInputMode === 'rfid' ? 'Scan user RFID card...' : 'Enter user account ID...'}
+                    placeholder={userInputMode === 'rfid' ? 'Scan user RFID card...' : 'Enter user ID number...'}
                     className="w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-blue-500 outline-none"
                     autoFocus
                   />
@@ -822,10 +860,10 @@ function StaffView({ lockers, onRefresh }: StaffViewProps) {
                           <div className="text-gray-700">
                             <strong>Time Used:</strong> <span className="font-mono">{status.timeUsedFormatted}</span>
                           </div>
-                          {status.isOvertime && (
+                          {locker.activeTransaction?.penalty > 0 && (
                             <div className="text-orange-600 font-medium">
                               <i className="fas fa-exclamation-triangle mr-1"></i>
-                              Overtime! Fine: ₱{status.fine.toFixed(2)}
+                              Fine: ₱{Number(locker.activeTransaction.penalty).toFixed(2)}
                             </div>
                           )}
                         </>
@@ -846,9 +884,10 @@ function StaffView({ lockers, onRefresh }: StaffViewProps) {
                     Penalty Information:
                   </div>
                   <ul className="list-disc list-inside space-y-1 ml-2">
-                    <li>First {systemSettings.grace_period_hours} hours: <strong>FREE</strong></li>
-                    <li>After {systemSettings.grace_period_hours} hours: <strong>₱{systemSettings.locker_fine_per_hour} per hour</strong> (rounded up)</li>
-                    <li>Extending before {systemSettings.grace_period_hours + 1} hours resets the penalty to ₱0</li>
+                    <li>First {systemSettings.grace_period_hours}h {systemSettings.grace_period_minutes || 0}m: <strong>FREE</strong></li>
+                    <li>After grace period: <strong>₱{systemSettings.locker_fine_per_hour} per completed hour</strong></li>
+                    <li>Extending within grace period resets penalty to ₱0</li>
+                    <li>Extending after grace period preserves existing penalty</li>
                   </ul>
                 </div>
               </div>
@@ -1091,12 +1130,12 @@ function StaffView({ lockers, onRefresh }: StaffViewProps) {
                     <div className="border-t pt-3 space-y-2">
                       <div className="flex justify-between">
                         <span className="text-sm text-gray-600">Borrow Time:</span>
-                        <span className="text-sm font-medium">{borrowTime.toLocaleString()}</span>
+                        <span className="text-sm font-medium">{formatDateTime(borrowTime)}</span>
                       </div>
                       {dueTime && (
                         <div className="flex justify-between">
                           <span className="text-sm text-gray-600">Due Time:</span>
-                          <span className="text-sm font-medium">{dueTime.toLocaleString()}</span>
+                          <span className="text-sm font-medium">{formatDateTime(dueTime)}</span>
                         </div>
                       )}
                       {status && (
@@ -1105,17 +1144,17 @@ function StaffView({ lockers, onRefresh }: StaffViewProps) {
                             <span className="text-sm text-gray-600">Time Used:</span>
                             <span className="text-sm font-mono font-medium">{status.timeUsedFormatted}</span>
                           </div>
-                          {status.dueTime && (
+                          {status.isOvertime && (
                             <div className="flex justify-between">
-                              <span className="text-sm text-gray-600">Due Time:</span>
-                              <span className="text-sm font-medium">{new Date(status.dueTime).toLocaleTimeString()}</span>
+                              <span className="text-sm text-gray-600">Exceeded Time:</span>
+                              <span className="text-sm font-mono font-medium text-red-600">{status.exceededFormatted}</span>
                             </div>
                           )}
-                          {status.isOvertime ? (
+                          {status.fine > 0 ? (
                             <div className="flex justify-between items-center bg-red-50 border border-red-200 rounded p-2">
                               <span className="text-sm text-red-700 font-medium">
                                 <i className="fas fa-exclamation-triangle mr-1"></i>
-                                Overdue Penalty:
+                                Current Penalty:
                               </span>
                               <span className="text-sm font-bold text-red-700">₱{status.fine.toFixed(2)}</span>
                             </div>
@@ -1123,9 +1162,9 @@ function StaffView({ lockers, onRefresh }: StaffViewProps) {
                             <div className="flex justify-between items-center bg-green-50 border border-green-200 rounded p-2">
                               <span className="text-sm text-green-700 font-medium">
                                 <i className="fas fa-check-circle mr-1"></i>
-                                Status:
+                                Penalty:
                               </span>
-                              <span className="text-sm font-bold text-green-700">On Time</span>
+                              <span className="text-sm font-bold text-green-700">₱0.00</span>
                             </div>
                           )}
                         </>

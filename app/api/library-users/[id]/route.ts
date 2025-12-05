@@ -116,7 +116,7 @@ export async function PUT(
     
     // Validate required fields
     if (!data.full_name || !data.account_id) {
-      return createErrorResponse('Full name and account ID are required', 400)
+      return createErrorResponse('Full name and ID number are required', 400)
     }
 
     // Check if user exists
@@ -137,7 +137,7 @@ export async function PUT(
     })
     
     if (accountIdExists) {
-      return createErrorResponse('Account ID already exists', 400)
+      return createErrorResponse('ID Number already exists', 400)
     }
 
     // Check if email already exists (excluding current user)

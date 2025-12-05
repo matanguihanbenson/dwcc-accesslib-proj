@@ -71,14 +71,14 @@ export function validateName(name: string): string | null {
 }
 
 export function validateAccountId(accountId: string): string | null {
-  if (!accountId) return 'Account ID is required'
+  if (!accountId) return 'ID Number is required'
   
   if (accountId.length > VALIDATION.ACCOUNT_ID_MAX_LENGTH) {
-    return `Account ID must be less than ${VALIDATION.ACCOUNT_ID_MAX_LENGTH} characters`
+    return `ID Number must be less than ${VALIDATION.ACCOUNT_ID_MAX_LENGTH} characters`
   }
   
   if (!/^[a-zA-Z0-9]+$/.test(accountId)) {
-    return 'Account ID can only contain letters and numbers'
+    return 'ID Number can only contain letters and numbers'
   }
   
   return null

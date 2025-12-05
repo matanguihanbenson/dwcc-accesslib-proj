@@ -282,7 +282,7 @@ export default function ProgramViewPage() {
                 <TableHeader>
                   <TableRow>
                     <TableHead>Name</TableHead>
-                    <TableHead>Account ID</TableHead>
+                    <TableHead>ID Number</TableHead>
                     <TableHead>User Type</TableHead>
                     <TableHead>Status</TableHead>
                   </TableRow>

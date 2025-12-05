@@ -143,12 +143,16 @@ export const GET = withAuth(async (req: NextRequest) => {
     while (currentDate <= endDate) {
       const dayOfWeek = currentDate.toLocaleDateString('en-US', { weekday: 'long' })
       const dayOfMonth = currentDate.getDate()
-      const dateStr = currentDate.toISOString().split('T')[0]
+      // Format date in local timezone to avoid UTC shift
+      const year = currentDate.getFullYear()
+      const month = String(currentDate.getMonth() + 1).padStart(2, '0')
+      const day = String(currentDate.getDate()).padStart(2, '0')
+      const dateStr = `${year}-${month}-${day}`
       
     // Check if this day is a holiday
     const dayHoliday = holidays.find(h => {
       // Parse dates in local timezone to avoid UTC shift
-      // Handle both Date objects and strings
+      // Extract date from ISO string to avoid timezone conversion
       const dateValue = h.date instanceof Date ? h.date : new Date(h.date)
       const dateStr = dateValue.toISOString().split('T')[0]
       const dateParts = dateStr.split('-').map(Number)
@@ -157,8 +161,9 @@ export const GET = withAuth(async (req: NextRequest) => {
         let hEnd: Date
         if (h.end_date) {
           const endValue = h.end_date instanceof Date ? h.end_date : new Date(h.end_date)
-          // Extract date parts directly to avoid UTC conversion
-          hEnd = new Date(endValue.getFullYear(), endValue.getMonth(), endValue.getDate())
+          const endStr = endValue.toISOString().split('T')[0]
+          const endParts = endStr.split('-').map(Number)
+          hEnd = new Date(endParts[0], endParts[1] - 1, endParts[2])
         } else {
           hEnd = new Date(hStart)
         }      return currentDate >= hStart && currentDate <= hEnd
@@ -193,7 +198,11 @@ export const GET = withAuth(async (req: NextRequest) => {
       // Skip future transactions
       if (borrowTime > today) return
       
-      const dateStr = borrowTime.toISOString().split('T')[0]
+      // Format date in local timezone to avoid UTC shift
+      const year = borrowTime.getFullYear()
+      const month = String(borrowTime.getMonth() + 1).padStart(2, '0')
+      const day = String(borrowTime.getDate()).padStart(2, '0')
+      const dateStr = `${year}-${month}-${day}`
       const hour = borrowTime.getHours()
 
       // Only count transactions within 7 AM to 7 PM
@@ -256,8 +265,12 @@ export const GET = withAuth(async (req: NextRequest) => {
       }
     })
 
-    // Calculate summary statistics
-    const totalAssignments = lockerTransactions.length
+    // Calculate summary statistics - only count transactions within library hours (7 AM - 7 PM)
+    const totalAssignments = lockerTransactions.filter(t => {
+      const borrowTime = new Date(t.borrow_time)
+      const hour = borrowTime.getHours()
+      return borrowTime <= today && hour >= 7 && hour <= 19
+    }).length
     const totalDays = dailyData.length
     const averagePerDay = totalAssignments / totalDays
 
@@ -274,9 +287,15 @@ export const GET = withAuth(async (req: NextRequest) => {
       hourlyAverages[h] = Math.round((hourlyTotals[h] / totalDays) * 10) / 10
     }
 
-    // Calculate total unique users across the month
+    // Calculate total unique users across the month (only from transactions in library hours)
     const allUniqueUsers = new Set<number>()
-    lockerTransactions.forEach(t => allUniqueUsers.add(t.user_id))
+    lockerTransactions.forEach(t => {
+      const borrowTime = new Date(t.borrow_time)
+      const hour = borrowTime.getHours()
+      if (borrowTime <= today && hour >= 7 && hour <= 19) {
+        allUniqueUsers.add(t.user_id)
+      }
+    })
     const totalUniqueUsers = allUniqueUsers.size
 
     // Calculate max and average occupancy (concurrent users per hour)

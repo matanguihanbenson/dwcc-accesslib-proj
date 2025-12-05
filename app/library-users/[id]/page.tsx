@@ -252,7 +252,7 @@ export default function LibraryUserViewPage() {
               
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Account ID
+                  ID Number
                 </label>
                 <div className="px-3 py-2 bg-gray-50 border border-gray-200 rounded-md">
                   <Badge variant="outline" className="text-sm">

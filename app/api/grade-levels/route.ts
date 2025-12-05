@@ -52,7 +52,14 @@ export async function GET(req: NextRequest) {
         _count: {
           select: {
             sections: true,
-            users: true
+            users: {
+              where: {
+                OR: [
+                  { user_account: null },
+                  { user_account: { role: 'USER' } }
+                ]
+              }
+            }
           }
         }
       },

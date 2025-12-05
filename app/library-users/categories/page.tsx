@@ -61,7 +61,16 @@ export default function StudentCategoriesPage() {
   const strandsList = Array.isArray(strands) ? strands : (strands?.data || [])
 
   const handleNavigateToUsers = (filterType: string, filterId: number) => {
-    router.push(`/library-users?${filterType}=${filterId}`)
+    // Map filter type to category type for URL
+    const typeMap: Record<string, string> = {
+      'section_id': 'section',
+      'program_id': 'program',
+      'department_id': 'department',
+      'grade_level_id': 'grade-level',
+      'strand_id': 'strand'
+    }
+    const categoryType = typeMap[filterType]
+    router.push(`/library-users/categories/${categoryType}/${filterId}`)
   }
 
   return (
@@ -191,12 +200,12 @@ export default function StudentCategoriesPage() {
                               <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                                 <button 
                                   onClick={() => handleNavigateToUsers('section_id', section.section_id)}
-                                  className="text-green-600 hover:text-green-900"
+                                  className="inline-flex items-center px-3 py-1.5 bg-blue-600 text-white text-xs font-medium rounded-md hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors shadow-sm"
                                   title="See Details"
                                   disabled={studentCount === 0}
                                 >
-                                  <i className="fas fa-eye mr-1"></i>
-                                  <span className="text-xs">Details</span>
+                                  <i className="fas fa-eye mr-1.5"></i>
+                                  View Details
                                 </button>
                               </td>
                             </tr>
@@ -278,12 +287,12 @@ export default function StudentCategoriesPage() {
                               <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                                 <button 
                                   onClick={() => handleNavigateToUsers('program_id', program.program_id)}
-                                  className="text-green-600 hover:text-green-900"
+                                  className="inline-flex items-center px-3 py-1.5 bg-blue-600 text-white text-xs font-medium rounded-md hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors shadow-sm"
                                   title="See Details"
                                   disabled={studentCount === 0}
                                 >
-                                  <i className="fas fa-eye mr-1"></i>
-                                  <span className="text-xs">Details</span>
+                                  <i className="fas fa-eye mr-1.5"></i>
+                                  View Details
                                 </button>
                               </td>
                             </tr>
@@ -359,12 +368,12 @@ export default function StudentCategoriesPage() {
                               <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                                 <button 
                                   onClick={() => handleNavigateToUsers('department_id', dept.department_id)}
-                                  className="text-green-600 hover:text-green-900"
+                                  className="inline-flex items-center px-3 py-1.5 bg-blue-600 text-white text-xs font-medium rounded-md hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors shadow-sm"
                                   title="See Details"
                                   disabled={studentCount === 0}
                                 >
-                                  <i className="fas fa-eye mr-1"></i>
-                                  <span className="text-xs">Details</span>
+                                  <i className="fas fa-eye mr-1.5"></i>
+                                  View Details
                                 </button>
                               </td>
                             </tr>
@@ -470,12 +479,12 @@ export default function StudentCategoriesPage() {
                               <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                                 <button 
                                   onClick={() => handleNavigateToUsers('grade_level_id', grade.grade_level_id)}
-                                  className="text-green-600 hover:text-green-900"
+                                  className="inline-flex items-center px-3 py-1.5 bg-blue-600 text-white text-xs font-medium rounded-md hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors shadow-sm"
                                   title="See Details"
                                   disabled={studentCount === 0}
                                 >
-                                  <i className="fas fa-eye mr-1"></i>
-                                  <span className="text-xs">Details</span>
+                                  <i className="fas fa-eye mr-1.5"></i>
+                                  View Details
                                 </button>
                               </td>
                             </tr>
@@ -557,12 +566,12 @@ export default function StudentCategoriesPage() {
                               <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                                 <button 
                                   onClick={() => handleNavigateToUsers('strand_id', strand.strand_id)}
-                                  className="text-green-600 hover:text-green-900"
+                                  className="inline-flex items-center px-3 py-1.5 bg-blue-600 text-white text-xs font-medium rounded-md hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors shadow-sm"
                                   title="See Details"
                                   disabled={studentCount === 0}
                                 >
-                                  <i className="fas fa-eye mr-1"></i>
-                                  <span className="text-xs">Details</span>
+                                  <i className="fas fa-eye mr-1.5"></i>
+                                  View Details
                                 </button>
                               </td>
                             </tr>

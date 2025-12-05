@@ -11,6 +11,13 @@ import { notify } from '@/lib/notification'
 import { PDFReportGenerator, type PaperSize } from '@/lib/pdf-report-generator'
 import { ExcelReportGenerator } from '@/lib/excel-report-generator'
 import { formatDateRangeForTitle, formatDateRangeForFilename } from '@/lib/utils'
+import { ExportButtonGroup } from './components/common/ExportButtonGroup'
+import { NoDataState } from './components/common/NoDataState'
+import { SummaryCardsGrid, type SummaryCardData } from './components/visualizations/SummaryCardsGrid'
+import { PeakHoursChart } from './components/visualizations/PeakHoursChart'
+import { UserTypeDistributionTable } from './components/visualizations/UserTypeDistributionTable'
+import { DatePresetSelector, type DatePreset } from './components/filters/DatePresetSelector'
+import { UserSearchInput } from './components/filters/UserSearchInput'
 
 interface ReportData {
   period: {
@@ -50,10 +57,10 @@ export default function ReportsPage() {
   
   // Form state
   const currentDate = new Date()
-  const [reportType, setReportType] = useState<'entry' | 'users-concurrent' | 'users-per-transaction' | 'individual' | 'locker-concurrent' | 'locker-per-transaction' | 'entrance-exit' | 'entry-records'>('entry')
+  const [reportType, setReportType] = useState<'users-concurrent' | 'users-per-transaction' | 'individual' | 'locker-concurrent' | 'locker-per-transaction' | 'entrance-exit'>('entrance-exit')
   const [dateFrom, setDateFrom] = useState('')
   const [dateTo, setDateTo] = useState('')
-  const [datePreset, setDatePreset] = useState<'today' | 'week' | 'month' | 'year' | 'custom' | 'date'>('month')
+  const [datePreset, setDatePreset] = useState<DatePreset>('month')
   const [paperSize, setPaperSize] = useState<PaperSize>('short')
   
   // User search state for individual statistics
@@ -171,14 +178,9 @@ export default function ReportsPage() {
           setDateTo(formatLocalDate(yearEnd))
           break
         case 'date':
-          // Use entrySpecificDate for entry-records type
-          if (reportType === 'entry-records' && entrySpecificDate) {
-            setDateFrom(entrySpecificDate)
-            setDateTo(entrySpecificDate)
-          }
+          // Date preset for specific date
           break
         case 'custom':
-          // Don't auto-fill for custom
           break
       }
     }
@@ -190,38 +192,9 @@ export default function ReportsPage() {
   const fetchReportData = async () => {
     try {
       setLoading(true)
+      console.log('Fetching report for type:', reportType, 'Date range:', dateFrom, '-', dateTo)
       
-      if (reportType === 'entry') {
-        if (!dateFrom || !dateTo || dateFrom === '' || dateTo === '') {
-          await notify.error('Error', 'Please select a date range')
-          setLoading(false)
-          return
-        }
-
-        const params = new URLSearchParams({
-          date_from: dateFrom,
-          date_to: dateTo
-        })
-
-        const response = await fetch(`/api/reports/entry-statistics?${params}`, {
-          credentials: 'include',
-          headers: {
-            'Content-Type': 'application/json',
-          }
-        })
-
-        if (response.ok) {
-          const result = await response.json()
-          if (result.success) {
-            setReportData(result.data)
-            await notify.success('Success', 'Entry/Exit report loaded successfully')
-          } else {
-            await notify.error('Error', result.error || 'Failed to fetch report data')
-          }
-        } else {
-          await notify.error('Error', 'Failed to fetch report data')
-        }
-      } else if (reportType === 'users-concurrent') {
+      if (reportType === 'users-concurrent') {
         if (!dateFrom || !dateTo || dateFrom === '' || dateTo === '') {
           await notify.error('Error', 'Please select a date range')
           setLoading(false)
@@ -242,13 +215,17 @@ export default function ReportsPage() {
 
         if (response.ok) {
           const result = await response.json()
+          console.log('Users-concurrent API response:', result)
           if (result.success) {
+            console.log('Setting usersConcurrentData with:', result.data)
             setUsersConcurrentData(result.data)
             await notify.success('Success', 'User\'s concurrent statistics loaded successfully')
           } else {
+            console.error('API returned success=false:', result.error)
             await notify.error('Error', result.error || 'Failed to fetch user\'s concurrent statistics')
           }
         } else {
+          console.error('API response not OK:', response.status, response.statusText)
           await notify.error('Error', 'Failed to fetch user\'s concurrent statistics')
         }
       } else if (reportType === 'users-per-transaction') {
@@ -585,7 +562,7 @@ export default function ReportsPage() {
             })
           : 'Still Inside',
         'User Name': record.user?.full_name || 'Unknown',
-        'Account ID': record.user?.account_id || 'N/A',
+        'ID Number': record.user?.account_id || 'N/A',
         'User Type': record.user?.user_type || 'N/A',
         'Purpose': record.purpose || 'General',
         'Duration': record.durationText,
@@ -631,6 +608,29 @@ export default function ReportsPage() {
   }
 
   const exportToPDF = () => {
+    if (reportType === 'individual') {
+      if (!individualReportData) {
+        notify.error('Error', 'No data to export. Please generate a report first.')
+        return
+      }
+      
+      try {
+        const generator = new PDFReportGenerator(paperSize)
+        const preparedBy = (session?.user as any)?.name || 'Library Staff'
+        const dateRangeTitle = formatDateRangeForTitle(dateFrom, dateTo, datePreset)
+        
+        generator.generateIndividualUserReport(individualReportData, preparedBy, dateRangeTitle)
+        
+        const filename = `Individual_User_${individualReportData.user.account_id}_${formatDateRangeForFilename(dateFrom, dateTo, datePreset)}.pdf`
+        generator.save(filename)
+        notify.success('Success', 'PDF exported successfully')
+      } catch (error) {
+        console.error('PDF export error:', error)
+        notify.error('Error', 'Failed to export PDF')
+      }
+      return
+    }
+
     if (reportType === 'entrance-exit') {
       if (!entranceExitData) {
         notify.error('Error', 'No data to export. Please generate a report first.')
@@ -859,30 +859,26 @@ export default function ReportsPage() {
         
         csvContent = `Divine Word College of Calapan - College Library\n`
         csvContent += `Entrance/Exit Control for ${dateRangeTitle}\n\n`
-        csvContent += `Date,Day,7:00 AM,8:00 AM,9:00 AM,10:00 AM,11:00 AM,12:00 NN,1:00 PM,2:00 PM,3:00 PM,4:00 PM,5:00 PM,6:00 PM,7:00 PM,Total\n`
+        csvContent += `Time Range,Admin,Faculty,Employee,Guest,Alumni,Basic Education,College Students,Total\n`
         
         let grandTotal = 0
-        entranceExitData.dailyData.forEach((day: any) => {
-          const dayDate = new Date(day.date)
-          const isHoliday = day.holiday !== null
-          const dayLabel = isHoliday ? 'Holiday' : day.dayOfWeek.substring(0, 3)
-          const dateStr = dayDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
-          
-          let row = `${dateStr},${dayLabel}`
-          for (let hour = 7; hour <= 19; hour++) {
-            row += `,${isHoliday ? '-' : (day.hours[hour] || 0)}`
-          }
-          row += `,${isHoliday ? '-' : day.total}\n`
-          if (!isHoliday) grandTotal += day.total
-          csvContent += row
+        entranceExitData.timeRangeData.forEach((range: any) => {
+          csvContent += `${range.timeRange},${range.admin || 0},${range.faculty || 0},${range.employee || 0},${range.guest || 0},${range.alumni || 0},${range.basicEducation || 0},${range.collegeStudents || 0},${range.total || 0}\n`
+          grandTotal += (range.total || 0)
         })
         
-        let totalsRow = 'TOTAL,'
-        for (let hour = 7; hour <= 19; hour++) {
-          totalsRow += `,${entranceExitData.hourlyTotals[hour] || 0}`
-        }
-        totalsRow += `,${grandTotal}\n`
-        csvContent += totalsRow
+        // Calculate totals
+        const totals = entranceExitData.timeRangeData.reduce((acc: any, range: any) => ({
+          admin: acc.admin + (range.admin || 0),
+          faculty: acc.faculty + (range.faculty || 0),
+          employee: acc.employee + (range.employee || 0),
+          guest: acc.guest + (range.guest || 0),
+          alumni: acc.alumni + (range.alumni || 0),
+          basicEducation: acc.basicEducation + (range.basicEducation || 0),
+          collegeStudents: acc.collegeStudents + (range.collegeStudents || 0)
+        }), { admin: 0, faculty: 0, employee: 0, guest: 0, alumni: 0, basicEducation: 0, collegeStudents: 0 })
+        
+        csvContent += `TOTAL,${totals.admin},${totals.faculty},${totals.employee},${totals.guest},${totals.alumni},${totals.basicEducation},${totals.collegeStudents},${grandTotal}\n`
         
         filename = `Entrance_Exit_Control_${formatDateRangeForFilename(dateFrom, dateTo, datePreset)}.csv`
       } else if (reportType === 'locker-concurrent') {
@@ -898,16 +894,19 @@ export default function ReportsPage() {
         let grandTotal = 0
         lockerConcurrentData.dailyData.forEach((day: any) => {
           const dayDate = new Date(day.date)
-          const isHoliday = day.holiday !== null
-          const dayLabel = isHoliday ? 'Holiday' : day.dayOfWeek.substring(0, 3)
+          const isHoliday = !!day.holiday
+          const dayLabel = isHoliday ? 'Holiday' : (day.dayOfWeek ? day.dayOfWeek.substring(0, 3) : dayDate.toLocaleDateString('en-US', { weekday: 'short' }))
           const dateStr = dayDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
           
+          let dayTotal = 0
           let row = `${dateStr},${dayLabel}`
           for (let hour = 7; hour <= 19; hour++) {
-            row += `,${isHoliday ? '-' : (day.hours[hour] || 0)}`
+            const hourCount = day.hours[hour] || 0
+            row += `,${isHoliday ? '-' : hourCount}`
+            if (!isHoliday) dayTotal += hourCount
           }
-          row += `,${isHoliday ? '-' : day.total}\n`
-          if (!isHoliday) grandTotal += day.total
+          row += `,${isHoliday ? '-' : dayTotal}\n`
+          if (!isHoliday) grandTotal += dayTotal
           csvContent += row
         })
         
@@ -917,6 +916,15 @@ export default function ReportsPage() {
         }
         totalsRow += `,${grandTotal}\n`
         csvContent += totalsRow
+        
+        // Add summary section
+        const totalDays = lockerConcurrentData.dailyData.filter((day: any) => !day.holiday).length
+        const totalAssignments = lockerConcurrentData.summary.totalAssignments || 0
+        const avgPerDay = totalDays > 0 ? (totalAssignments / totalDays).toFixed(2) : '0.00'
+        csvContent += `\nSummary\n`
+        csvContent += `Total Active Rentals,${totalAssignments}\n`
+        csvContent += `Total Days,${totalDays}\n`
+        csvContent += `Average Per Day,${avgPerDay}\n`
         
         filename = `Locker_Concurrent_Statistics_${formatDateRangeForFilename(dateFrom, dateTo, datePreset)}.csv`
       } else if (reportType === 'locker-per-transaction') {
@@ -932,16 +940,19 @@ export default function ReportsPage() {
         let grandTotal = 0
         lockerPerTransactionData.dailyData.forEach((day: any) => {
           const dayDate = new Date(day.date)
-          const isHoliday = day.holiday !== null
-          const dayLabel = isHoliday ? 'Holiday' : day.dayOfWeek.substring(0, 3)
+          const isHoliday = !!day.holiday
+          const dayLabel = isHoliday ? 'Holiday' : (day.dayOfWeek ? day.dayOfWeek.substring(0, 3) : dayDate.toLocaleDateString('en-US', { weekday: 'short' }))
           const dateStr = dayDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
           
+          let dayTotal = 0
           let row = `${dateStr},${dayLabel}`
           for (let hour = 7; hour <= 19; hour++) {
-            row += `,${isHoliday ? '-' : (day.hours[hour] || 0)}`
+            const hourCount = day.hours[hour] || 0
+            row += `,${isHoliday ? '-' : hourCount}`
+            if (!isHoliday) dayTotal += hourCount
           }
-          row += `,${isHoliday ? '-' : day.total}\n`
-          if (!isHoliday) grandTotal += day.total
+          row += `,${isHoliday ? '-' : dayTotal}\n`
+          if (!isHoliday) grandTotal += dayTotal
           csvContent += row
         })
         
@@ -951,6 +962,15 @@ export default function ReportsPage() {
         }
         totalsRow += `,${grandTotal}\n`
         csvContent += totalsRow
+        
+        // Add summary section
+        const totalDays = lockerPerTransactionData.dailyData.filter((day: any) => !day.holiday).length
+        const totalTransactions = lockerPerTransactionData.summary.totalTransactions || 0
+        const avgPerDay = totalDays > 0 ? (totalTransactions / totalDays).toFixed(2) : '0.00'
+        csvContent += `\nSummary\n`
+        csvContent += `Total Transactions,${totalTransactions}\n`
+        csvContent += `Total Days,${totalDays}\n`
+        csvContent += `Average Per Day,${avgPerDay}\n`
         
         filename = `Locker_PerTransaction_Statistics_${formatDateRangeForFilename(dateFrom, dateTo, datePreset)}.csv`
       } else if (reportType === 'users-concurrent') {
@@ -966,16 +986,19 @@ export default function ReportsPage() {
         let grandTotal = 0
         usersConcurrentData.dailyData.forEach((day: any) => {
           const dayDate = new Date(day.date)
-          const isHoliday = day.holiday !== null
-          const dayLabel = isHoliday ? 'Holiday' : day.dayOfWeek.substring(0, 3)
+          const isHoliday = !!day.holiday
+          const dayLabel = isHoliday ? 'Holiday' : (day.dayOfWeek ? day.dayOfWeek.substring(0, 3) : dayDate.toLocaleDateString('en-US', { weekday: 'short' }))
           const dateStr = dayDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
           
+          let dayTotal = 0
           let row = `${dateStr},${dayLabel}`
           for (let hour = 7; hour <= 19; hour++) {
-            row += `,${isHoliday ? '-' : (day.hours[hour] || 0)}`
+            const hourCount = day.hours[hour] || 0
+            row += `,${isHoliday ? '-' : hourCount}`
+            if (!isHoliday) dayTotal += hourCount
           }
-          row += `,${isHoliday ? '-' : day.total}\n`
-          if (!isHoliday) grandTotal += day.total
+          row += `,${isHoliday ? '-' : dayTotal}\n`
+          if (!isHoliday) grandTotal += dayTotal
           csvContent += row
         })
         
@@ -985,6 +1008,22 @@ export default function ReportsPage() {
         }
         totalsRow += `,${grandTotal}\n`
         csvContent += totalsRow
+        
+        // Add summary section
+        const totalDays = usersConcurrentData.dailyData.filter((day: any) => !day.holiday).length
+        const totalVisits = usersConcurrentData.summary.totalVisits || 0
+        const avgPerDay = totalDays > 0 ? (totalVisits / totalDays).toFixed(2) : '0.00'
+        csvContent += `\nSummary\n`
+        csvContent += `Total Visits,${totalVisits}\n`
+        csvContent += `Total Days,${totalDays}\n`
+        csvContent += `Average Per Day,${avgPerDay}\n`
+        csvContent += `Total Unique Users,${usersConcurrentData.summary.totalUniqueUsers || 0}\n`
+        if (usersConcurrentData.summary.maxOccupancy) {
+          csvContent += `Max Occupancy,${usersConcurrentData.summary.maxOccupancy}\n`
+        }
+        if (usersConcurrentData.summary.averageOccupancy) {
+          csvContent += `Average Occupancy,${usersConcurrentData.summary.averageOccupancy}\n`
+        }
         
         filename = `Users_Concurrent_${formatDateRangeForFilename(dateFrom, dateTo, datePreset)}.csv`
       } else if (reportType === 'users-per-transaction') {
@@ -1000,16 +1039,19 @@ export default function ReportsPage() {
         let grandTotal = 0
         usersPerTransactionData.dailyData.forEach((day: any) => {
           const dayDate = new Date(day.date)
-          const isHoliday = day.holiday !== null
-          const dayLabel = isHoliday ? 'Holiday' : day.dayOfWeek.substring(0, 3)
+          const isHoliday = !!day.holiday
+          const dayLabel = isHoliday ? 'Holiday' : (day.dayOfWeek ? day.dayOfWeek.substring(0, 3) : dayDate.toLocaleDateString('en-US', { weekday: 'short' }))
           const dateStr = dayDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
           
+          let dayTotal = 0
           let row = `${dateStr},${dayLabel}`
           for (let hour = 7; hour <= 19; hour++) {
-            row += `,${isHoliday ? '-' : (day.hours[hour] || 0)}`
+            const hourCount = day.hours[hour] || 0
+            row += `,${isHoliday ? '-' : hourCount}`
+            if (!isHoliday) dayTotal += hourCount
           }
-          row += `,${isHoliday ? '-' : day.total}\n`
-          if (!isHoliday) grandTotal += day.total
+          row += `,${isHoliday ? '-' : dayTotal}\n`
+          if (!isHoliday) grandTotal += dayTotal
           csvContent += row
         })
         
@@ -1019,6 +1061,18 @@ export default function ReportsPage() {
         }
         totalsRow += `,${grandTotal}\n`
         csvContent += totalsRow
+        
+        // Add summary section
+        const totalDays = usersPerTransactionData.dailyData.filter((day: any) => !day.holiday).length
+        const totalEntries = usersPerTransactionData.summary.totalEntries || 0
+        const avgPerDay = totalDays > 0 ? (totalEntries / totalDays).toFixed(2) : '0.00'
+        csvContent += `\nSummary\n`
+        csvContent += `Total Transactions,${totalEntries}\n`
+        csvContent += `Total Days,${totalDays}\n`
+        csvContent += `Average Per Day,${avgPerDay}\n`
+        if (usersPerTransactionData.summary.totalUniqueUsers) {
+          csvContent += `Total Unique Users,${usersPerTransactionData.summary.totalUniqueUsers}\n`
+        }
         
         filename = `Users_PerTransaction_${formatDateRangeForFilename(dateFrom, dateTo, datePreset)}.csv`
       } else if (reportType === 'individual') {
@@ -1030,7 +1084,7 @@ export default function ReportsPage() {
         csvContent = `Divine Word College of Calapan - College Library\n`
         csvContent += `Individual User Statistics for ${dateRangeTitle}\n\n`
         csvContent += `User Information\n`
-        csvContent += `Account ID,${individualReportData.user.account_id}\n`
+        csvContent += `ID Number,${individualReportData.user.account_id}\n`
         csvContent += `Full Name,${individualReportData.user.full_name}\n`
         csvContent += `User Type,${individualReportData.user.user_type}\n`
         if (individualReportData.user.department) {
@@ -1050,44 +1104,14 @@ export default function ReportsPage() {
         
         filename = `Individual_User_${individualReportData.user.account_id}_${formatDateRangeForFilename(dateFrom, dateTo, datePreset)}.csv`
       } else {
-        // Entry monitoring report (default)
-        if (!reportData) {
-          notify.error('Error', 'No data to export. Please generate a report first.')
-          return
-        }
-        
-        csvContent = `Divine Word College of Calapan - College Library\n`
-        csvContent += `User's Statistics for ${dateRangeTitle}\n\n`
-        csvContent += `Date,Day,7:00 AM,8:00 AM,9:00 AM,10:00 AM,11:00 AM,12:00 NN,1:00 PM,2:00 PM,3:00 PM,4:00 PM,5:00 PM,6:00 PM,7:00 PM,Total\n`
-        
-        let grandTotal = 0
-        reportData.dailyData.forEach((day: any) => {
-          const dayDate = new Date(day.date)
-          const isHoliday = day.holiday !== null
-          const dayLabel = isHoliday ? 'Holiday' : day.dayOfWeek.substring(0, 3)
-          const dateStr = dayDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
-          
-          let row = `${dateStr},${dayLabel}`
-          for (let hour = 7; hour <= 19; hour++) {
-            row += `,${isHoliday ? '-' : (day.hours[hour] || 0)}`
-          }
-          row += `,${isHoliday ? '-' : day.total}\n`
-          if (!isHoliday) grandTotal += day.total
-          csvContent += row
-        })
-        
-        let totalsRow = 'TOTAL,'
-        for (let hour = 7; hour <= 19; hour++) {
-          totalsRow += `,${reportData.hourlyTotals[hour] || 0}`
-        }
-        totalsRow += `,${grandTotal}\n`
-        csvContent += totalsRow
-        
-        filename = `Entry_Monitoring_${formatDateRangeForFilename(dateFrom, dateTo, datePreset)}.csv`
+        // Default case - should not reach here
+        notify.error('Error', 'Invalid report type selected')
+        return
       }
       
-      // Create and download CSV file
-      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
+      // Create and download CSV file with UTF-8 BOM for proper Excel display
+      const BOM = '\uFEFF'
+      const blob = new Blob([BOM + csvContent], { type: 'text/csv;charset=utf-8;' })
       const link = document.createElement('a')
       const url = URL.createObjectURL(blob)
       link.setAttribute('href', url)
@@ -1154,56 +1178,14 @@ export default function ReportsPage() {
                 </select>
               </div>
               
-              {/* Entry Records Export Buttons */}
-              {reportType === 'entry-records' && entryRecordsData ? (
-                <>
-                  <Button
-                    variant="outline"
-                    onClick={exportEntryRecordsToCSV}
-                    className="bg-blue-50 hover:bg-blue-100 text-blue-700"
-                  >
-                    <i className="fas fa-file-csv mr-2"></i>
-                    Export CSV
-                  </Button>
-                  <Button
-                    variant="outline"
-                    onClick={exportEntryRecordsToExcel}
-                    className="bg-green-50 hover:bg-green-100 text-green-700"
-                  >
-                    <i className="fas fa-file-excel mr-2"></i>
-                    Export Excel
-                  </Button>
-                  <Button
-                    variant="outline"
-                    onClick={exportEntryRecordsToPDF}
-                    className="bg-red-50 hover:bg-red-100 text-red-700"
-                  >
-                    <i className="fas fa-file-pdf mr-2"></i>
-                    Export PDF
-                  </Button>
-                </>
-              ) : reportType !== 'entry-records' && (
-                <>
-                  <Button
-                    variant="outline"
-                    onClick={exportToExcel}
-                    disabled={!reportData && !usersConcurrentData && !entranceExitData}
-                    className="bg-green-50 hover:bg-green-100 text-green-700"
-                  >
-                    <i className="fas fa-file-excel mr-2"></i>
-                    Export Excel
-                  </Button>
-                  <Button
-                    variant="outline"
-                    onClick={exportToPDF}
-                    disabled={!reportData && !usersConcurrentData && !usersPerTransactionData && !entranceExitData && !lockerConcurrentData && !lockerPerTransactionData}
-                    className="bg-red-50 hover:bg-red-100 text-red-700"
-                  >
-                    <i className="fas fa-file-pdf mr-2"></i>
-                    Export PDF
-                  </Button>
-                </>
-              )}
+              {/* Export Buttons */}
+              <ExportButtonGroup
+                onExportExcel={exportToExcel}
+                onExportPDF={exportToPDF}
+                onExportCSV={exportToCSV}
+                disabled={!reportData && !usersConcurrentData && !usersPerTransactionData && !entranceExitData && !lockerConcurrentData && !lockerPerTransactionData && !individualReportData}
+                variant="colored"
+              />
             </div>
           </div>
         </div>
@@ -1228,9 +1210,7 @@ export default function ReportsPage() {
                   onChange={(e) => setReportType(e.target.value as any)}
                   className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
                 >
-                  <option value="entry">Entry/Exit Statistics (Daily)</option>
                   <option value="entrance-exit">Entrance/Exit Control Statistics (Hourly)</option>
-                  <option value="entry-records">Entry Records Export</option>
                   <optgroup label="User Statistics">
                     <option value="users-concurrent">User's Statistics (Concurrent)</option>
                     <option value="users-per-transaction">User's Statistics (Per Transaction)</option>
@@ -1242,9 +1222,7 @@ export default function ReportsPage() {
                   <option value="individual">Individual Student Statistics</option>
                 </select>
                 <p className="mt-1 text-xs text-gray-500">
-                  {reportType === 'entry' && 'View library entry and exit patterns by date and time'}
                   {reportType === 'entrance-exit' && 'View hourly entrance/exit control with user type breakdown'}
-                  {reportType === 'entry-records' && 'Export entry monitoring records with flexible filtering options (PDF, CSV, Excel)'}
                   {reportType === 'users-concurrent' && 'View count of library users present per hour (concurrent occupancy)'}
                   {reportType === 'users-per-transaction' && 'View count of library entry transactions per hour'}
                   {reportType === 'locker-concurrent' && 'View count of active locker assignments per hour (concurrent usage)'}
@@ -1259,503 +1237,49 @@ export default function ReportsPage() {
                   <label className="block text-sm font-medium text-gray-700 mb-2">
                     Date Range
                   </label>
-                  <div className="grid grid-cols-2 md:grid-cols-5 gap-2 mb-3">
-                    <button
-                      type="button"
-                      onClick={() => setDatePreset('today')}
-                      className={`px-3 py-2 text-sm font-medium rounded-md border transition-colors ${
-                        datePreset === 'today'
-                          ? 'bg-blue-600 text-white border-blue-600'
-                          : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'
-                      }`}
-                    >
-                      <i className="fas fa-calendar-day mr-1"></i>
-                      Today
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setDatePreset('week')}
-                      className={`px-3 py-2 text-sm font-medium rounded-md border transition-colors ${
-                        datePreset === 'week'
-                          ? 'bg-blue-600 text-white border-blue-600'
-                          : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'
-                      }`}
-                    >
-                      <i className="fas fa-calendar-week mr-1"></i>
-                      This Week
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setDatePreset('month')}
-                      className={`px-3 py-2 text-sm font-medium rounded-md border transition-colors ${
-                        datePreset === 'month'
-                          ? 'bg-blue-600 text-white border-blue-600'
-                          : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'
-                      }`}
-                    >
-                      <i className="fas fa-calendar-alt mr-1"></i>
-                      This Month
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setDatePreset('year')}
-                      className={`px-3 py-2 text-sm font-medium rounded-md border transition-colors ${
-                        datePreset === 'year'
-                          ? 'bg-blue-600 text-white border-blue-600'
-                          : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'
-                      }`}
-                    >
-                      <i className="fas fa-calendar mr-1"></i>
-                      This Year
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setDatePreset('custom')}
-                      className={`px-3 py-2 text-sm font-medium rounded-md border transition-colors ${
-                        datePreset === 'custom'
-                          ? 'bg-blue-600 text-white border-blue-600'
-                          : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'
-                      }`}
-                    >
-                      <i className="fas fa-cog mr-1"></i>
-                      Custom
-                    </button>
-                  </div>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-xs font-medium text-gray-600 mb-1">
-                        From Date
-                      </label>
-                      <Input
-                        type="date"
-                        value={dateFrom}
-                        onChange={(e) => {
-                          setDateFrom(e.target.value)
-                          setDatePreset('custom')
-                        }}
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-medium text-gray-600 mb-1">
-                        To Date
-                      </label>
-                      <Input
-                        type="date"
-                        value={dateTo}
-                        onChange={(e) => {
-                          setDateTo(e.target.value)
-                          setDatePreset('custom')
-                        }}
-                      />
-                    </div>
-                  </div>
-                  <p className="mt-2 text-xs text-gray-500">
-                    {datePreset === 'today' && 'Showing statistics for today only'}
-                    {datePreset === 'week' && 'Showing statistics for the current week (Sunday to Saturday)'}
-                    {datePreset === 'month' && 'Showing statistics for the current month'}
-                    {datePreset === 'year' && 'Showing statistics for the current year'}
-                    {datePreset === 'custom' && 'Select custom date range'}
-                  </p>
+                  <DatePresetSelector
+                    preset={datePreset}
+                    onPresetChange={setDatePreset}
+                    dateFrom={dateFrom}
+                    dateTo={dateTo}
+                    onDateFromChange={setDateFrom}
+                    onDateToChange={setDateTo}
+                    variant="tabs"
+                  />
                 </div>
               ) : null}
 
-              {/* Unified Date Range Selector for all report types except entry-records */}
-              {reportType !== 'entry-records' && reportType !== 'individual' && (
-                <div className="space-y-4">
-                  <div className="flex flex-wrap gap-2">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setDatePreset('today')}
-                      className={
-                        datePreset === 'today'
-                          ? 'bg-blue-100 border-blue-500'
-                          : ''
-                      }
-                    >
-                      Today
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setDatePreset('week')}
-                      className={
-                        datePreset === 'week'
-                          ? 'bg-blue-100 border-blue-500'
-                          : ''
-                      }
-                    >
-                      This Week
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setDatePreset('month')}
-                      className={
-                        datePreset === 'month'
-                          ? 'bg-blue-100 border-blue-500'
-                          : ''
-                      }
-                    >
-                      This Month
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setDatePreset('year')}
-                      className={
-                        datePreset === 'year'
-                          ? 'bg-blue-100 border-blue-500'
-                          : ''
-                      }
-                    >
-                      This Year
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setDatePreset('custom')}
-                      className={
-                        datePreset === 'custom'
-                          ? 'bg-blue-100 border-blue-500'
-                          : ''
-                      }
-                    >
-                      Custom Range
-                    </Button>
-                  </div>
-
-                  {datePreset === 'custom' && (
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div>
-                        <label className="block text-xs font-medium text-gray-600 mb-1">
-                          From Date
-                        </label>
-                        <Input
-                          type="date"
-                          value={dateFrom}
-                          onChange={(e) => {
-                            setDateFrom(e.target.value)
-                            setDatePreset('custom')
-                          }}
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-medium text-gray-600 mb-1">
-                          To Date
-                        </label>
-                        <Input
-                          type="date"
-                          value={dateTo}
-                          onChange={(e) => {
-                            setDateTo(e.target.value)
-                            setDatePreset('custom')
-                          }}
-                        />
-                      </div>
-                    </div>
-                  )}
-
-                  <p className="mt-2 text-xs text-gray-500">
-                    {datePreset === 'today' && 'Showing statistics for today only'}
-                    {datePreset === 'week' && 'Showing statistics for the current week (Sunday to Saturday)'}
-                    {datePreset === 'month' && 'Showing statistics for the current month'}
-                    {datePreset === 'year' && 'Showing statistics for the current year'}
-                    {datePreset === 'custom' && 'Custom date range selected'}
-                  </p>
-                </div>
+              {/* Unified Date Range Selector for all report types except individual */}
+              {reportType !== 'individual' && (
+                <DatePresetSelector
+                  preset={datePreset}
+                  onPresetChange={setDatePreset}
+                  dateFrom={dateFrom}
+                  dateTo={dateTo}
+                  onDateFromChange={setDateFrom}
+                  onDateToChange={setDateTo}
+                  variant="buttons"
+                />
               )}
 
               {/* User Selector for Individual Student Statistics */}
               {reportType === 'individual' && (
-                <div className="relative">
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Search Student/User (Account ID or Name)
-                  </label>
-                  <Input
-                    type="text"
-                    placeholder="Enter account ID or name..."
-                    className="w-full"
-                    value={userSearch}
-                    onChange={(e) => setUserSearch(e.target.value)}
-                  />
-                  {selectedUser && (
-                    <div className="mt-2 p-3 bg-blue-50 border border-blue-200 rounded-md flex items-center justify-between">
-                      <div>
-                        <p className="text-sm font-medium text-blue-900">{selectedUser.full_name}</p>
-                        <p className="text-xs text-blue-700">{selectedUser.account_id} - {selectedUser.user_type}</p>
-                      </div>
-                      <button
-                        onClick={() => {
-                          setSelectedUser(null)
-                          setUserSearch('')
-                        }}
-                        className="text-blue-600 hover:text-blue-800"
-                      >
-                        <i className="fas fa-times"></i>
-                      </button>
-                    </div>
-                  )}
-                  {userSearchResults.length > 0 && !selectedUser && (
-                    <div className="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-md shadow-lg max-h-60 overflow-y-auto">
-                      {userSearchResults.map((user) => (
-                        <button
-                          key={user.user_id}
-                          onClick={() => {
-                            setSelectedUser(user)
-                            setUserSearchResults([])
-                            setUserSearch('')
-                          }}
-                          className="w-full text-left px-4 py-3 hover:bg-gray-50 border-b border-gray-100 last:border-0"
-                        >
-                          <p className="text-sm font-medium text-gray-900">{user.full_name}</p>
-                          <p className="text-xs text-gray-600">{user.account_id} - {user.user_type}</p>
-                          {user.department && (
-                            <p className="text-xs text-gray-500">{user.department}</p>
-                          )}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                  {searchingUsers && (
-                    <div className="mt-2 text-sm text-gray-500">
-                      <i className="fas fa-spinner fa-spin mr-2"></i>Searching...
-                    </div>
-                  )}
-                  <p className="mt-1 text-xs text-gray-500">
-                    Search and select a student/user to view their individual statistics
-                  </p>
-                </div>
-              )}
-
-              {/* Entry Records Export Filters */}
-              {reportType === 'entry-records' && (
-                <div className="space-y-4 border-t pt-4">
-                  {/* User Filter */}
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                      User Filter
-                    </label>
-                    <div className="flex gap-4 mb-3">
-                      <label className="flex items-center">
-                        <input
-                          type="radio"
-                          name="entryUserFilter"
-                          value="all"
-                          checked={entryUserFilter === 'all'}
-                          onChange={(e) => setEntryUserFilter('all')}
-                          className="mr-2"
-                        />
-                        <span className="text-sm">All Users</span>
-                      </label>
-                      <label className="flex items-center">
-                        <input
-                          type="radio"
-                          name="entryUserFilter"
-                          value="specific"
-                          checked={entryUserFilter === 'specific'}
-                          onChange={(e) => setEntryUserFilter('specific')}
-                          className="mr-2"
-                        />
-                        <span className="text-sm">Specific User</span>
-                      </label>
-                    </div>
-                    
-                    {/* User Search (when specific selected) */}
-                    {entryUserFilter === 'specific' && (
-                      <div className="relative">
-                        <Input
-                          type="text"
-                          placeholder="Enter account ID or name..."
-                          value={userSearch}
-                          onChange={(e) => setUserSearch(e.target.value)}
-                        />
-                        {entrySelectedUserId && entrySelectedUserName && (
-                          <div className="mt-2 p-3 bg-blue-50 border border-blue-200 rounded-md flex items-center justify-between">
-                            <div>
-                              <p className="text-sm font-medium text-blue-900">{entrySelectedUserName}</p>
-                              <p className="text-xs text-blue-700">ID: {entrySelectedUserId}</p>
-                            </div>
-                            <button
-                              onClick={() => {
-                                setEntrySelectedUserId(null)
-                                setEntrySelectedUserName('')
-                                setUserSearch('')
-                              }}
-                              className="text-blue-600 hover:text-blue-800"
-                            >
-                              <i className="fas fa-times"></i>
-                            </button>
-                          </div>
-                        )}
-                        {userSearchResults.length > 0 && !entrySelectedUserId && (
-                          <div className="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-md shadow-lg max-h-60 overflow-y-auto">
-                            {userSearchResults.map((user) => (
-                              <button
-                                key={user.user_id}
-                                onClick={() => {
-                                  setEntrySelectedUserId(user.user_id)
-                                  setEntrySelectedUserName(user.full_name)
-                                  setUserSearchResults([])
-                                  setUserSearch('')
-                                }}
-                                className="w-full text-left px-4 py-3 hover:bg-gray-50 border-b border-gray-100 last:border-0"
-                              >
-                                <p className="text-sm font-medium text-gray-900">{user.full_name}</p>
-                                <p className="text-xs text-gray-600">{user.account_id} - {user.user_type}</p>
-                              </button>
-                            ))}
-                          </div>
-                        )}
-                        {searchingUsers && (
-                          <div className="mt-2 text-sm text-gray-500">
-                            <i className="fas fa-spinner fa-spin mr-2"></i>Searching...
-                          </div>
-                        )}
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Date Range Filter */}
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Date Range
-                    </label>
-                    <div className="grid grid-cols-2 md:grid-cols-6 gap-2 mb-3">
-                      <button
-                        type="button"
-                        onClick={() => setDatePreset('today')}
-                        className={`px-3 py-2 text-sm font-medium rounded-md border transition-colors ${
-                          datePreset === 'today'
-                            ? 'bg-blue-600 text-white border-blue-600'
-                            : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'
-                        }`}
-                      >
-                        Today
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setDatePreset('week')}
-                        className={`px-3 py-2 text-sm font-medium rounded-md border transition-colors ${
-                          datePreset === 'week'
-                            ? 'bg-blue-600 text-white border-blue-600'
-                            : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'
-                        }`}
-                      >
-                        This Week
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setDatePreset('month')}
-                        className={`px-3 py-2 text-sm font-medium rounded-md border transition-colors ${
-                          datePreset === 'month'
-                            ? 'bg-blue-600 text-white border-blue-600'
-                            : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'
-                        }`}
-                      >
-                        This Month
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setDatePreset('year')}
-                        className={`px-3 py-2 text-sm font-medium rounded-md border transition-colors ${
-                          datePreset === 'year'
-                            ? 'bg-blue-600 text-white border-blue-600'
-                            : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'
-                        }`}
-                      >
-                        This Year
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setDatePreset('date')}
-                        className={`px-3 py-2 text-sm font-medium rounded-md border transition-colors ${
-                          datePreset === 'date'
-                            ? 'bg-blue-600 text-white border-blue-600'
-                            : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'
-                        }`}
-                      >
-                        Specific Date
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setDatePreset('custom')}
-                        className={`px-3 py-2 text-sm font-medium rounded-md border transition-colors ${
-                          datePreset === 'custom'
-                            ? 'bg-blue-600 text-white border-blue-600'
-                            : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'
-                        }`}
-                      >
-                        Custom Range
-                      </button>
-                    </div>
-
-                    {/* Date Inputs */}
-                    {datePreset === 'date' && (
-                      <div>
-                        <label className="block text-xs font-medium text-gray-600 mb-1">
-                          Select Date
-                        </label>
-                        <Input
-                          type="date"
-                          value={entrySpecificDate}
-                          onChange={(e) => setEntrySpecificDate(e.target.value)}
-                        />
-                      </div>
-                    )}
-
-                    {datePreset === 'custom' && (
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div>
-                          <label className="block text-xs font-medium text-gray-600 mb-1">
-                            From Date
-                          </label>
-                          <Input
-                            type="date"
-                            value={dateFrom}
-                            onChange={(e) => setDateFrom(e.target.value)}
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-xs font-medium text-gray-600 mb-1">
-                            To Date
-                          </label>
-                          <Input
-                            type="date"
-                            value={dateTo}
-                            onChange={(e) => setDateTo(e.target.value)}
-                          />
-                        </div>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Record Limit */}
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Maximum Records
-                    </label>
-                    <select
-                      value={entryRecordLimit}
-                      onChange={(e) => setEntryRecordLimit(Number(e.target.value))}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    >
-                      <option value={50}>50 records</option>
-                      <option value={100}>100 records</option>
-                      <option value={200}>200 records</option>
-                      <option value={500}>500 records</option>
-                      <option value={1000}>1000 records</option>
-                    </select>
-                    {entryRecordLimit > 500 && (
-                      <div className="mt-2 p-2 bg-yellow-50 border border-yellow-200 rounded-md flex items-start gap-2">
-                        <i className="fas fa-exclamation-triangle text-yellow-600 mt-0.5"></i>
-                        <p className="text-xs text-yellow-800">
-                          Large exports may take time to generate. Consider using a smaller date range for better performance.
-                        </p>
-                      </div>
-                    )}
-                  </div>
-                </div>
+                <UserSearchInput
+                  value={userSearch}
+                  onChange={(value) => {
+                    setUserSearch(value)
+                    if (!value) setUserSearchResults([])
+                  }}
+                  selectedUser={selectedUser}
+                  onSelectUser={(user) => {
+                    setSelectedUser(user)
+                    if (!user) setUserSearch('')
+                    else setUserSearchResults([])
+                  }}
+                  searchResults={userSearchResults}
+                  isSearching={searchingUsers}
+                  helperText="Search and select a student/user to view their individual statistics"
+                />
               )}
 
               <div className="flex justify-end">
@@ -1781,274 +1305,7 @@ export default function ReportsPage() {
           </CardContent>
         </Card>
 
-        {/* Report Data */}
-        {reportData && reportType === 'entry' && (
-          <Tabs value={activeTab} onValueChange={setActiveTab}>
-            <TabsList className="grid w-full grid-cols-3 mb-6">
-              <TabsTrigger value="monthly">
-                <i className="fas fa-calendar-alt mr-2"></i>
-                Monthly Statistics
-              </TabsTrigger>
-              <TabsTrigger value="usertype">
-                <i className="fas fa-users mr-2"></i>
-                User Type Stats
-              </TabsTrigger>
-              <TabsTrigger value="summary">
-                <i className="fas fa-chart-pie mr-2"></i>
-                Summary
-              </TabsTrigger>
-            </TabsList>
-
-            {/* Monthly Statistics Tab */}
-            <TabsContent value="monthly">
-              <Card>
-                <CardHeader className="flex flex-row items-center justify-between">
-                  <CardTitle>
-                    Monthly Entry Statistics - {monthNames[reportData.period.month - 1]} {reportData.period.year}
-                  </CardTitle>
-                  <div className="flex gap-2">
-                    <Button variant="outline" size="sm" onClick={exportToPDF}>
-                      <i className="fas fa-file-pdf mr-2"></i>
-                      Export PDF
-                    </Button>
-                    <Button variant="outline" size="sm" onClick={exportToExcel}>
-                      <i className="fas fa-file-excel mr-2"></i>
-                      Export Excel
-                    </Button>
-                    <Button variant="outline" size="sm" onClick={exportToCSV}>
-                      <i className="fas fa-file-csv mr-2"></i>
-                      Export CSV
-                    </Button>
-                  </div>
-                </CardHeader>
-                <CardContent>
-                  <div className="overflow-x-auto">
-                    <table className="min-w-full divide-y divide-gray-200 border">
-                      <thead className="bg-gray-50">
-                        <tr>
-                          <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Date</th>
-                          <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Day</th>
-                          {timeSlots.map((slot, index) => (
-                            <th key={index} className="px-2 py-3 text-center text-xs font-medium text-gray-500 uppercase">
-                              {slot}
-                            </th>
-                          ))}
-                          <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase bg-blue-100">Total</th>
-                        </tr>
-                      </thead>
-                      <tbody className="bg-white divide-y divide-gray-200">
-                        {reportData.dailyData.map((day, index) => {
-                          const isHoliday = (day as any).holiday !== null
-                          return (
-                            <tr 
-                              key={index} 
-                              className={
-                                isHoliday ? 'bg-red-50' : 
-                                day.dayOfWeek === 'Sunday' ? 'bg-yellow-50' : 
-                                'hover:bg-gray-50'
-                              }
-                            >
-                              <td className="px-4 py-3 text-sm text-gray-900 text-center font-medium">{day.dayOfMonth}</td>
-                              <td className="px-4 py-3 text-sm">
-                                {isHoliday ? (
-                                  <div className="text-red-700 font-medium">
-                                    <i className="fas fa-calendar-times mr-1"></i>
-                                    Holiday: {(day as any).holiday.name}
-                                  </div>
-                                ) : (
-                                  <span className="text-gray-700">{day.dayOfWeek === 'Sunday' ? 'Sunday' : ''}</span>
-                                )}
-                              </td>
-                              {timeSlots.map((_, slotIndex) => {
-                                const hour = 7 + slotIndex
-                                const count = day.hours[hour] || 0
-                                return (
-                                  <td key={slotIndex} className="px-2 py-3 text-sm text-center text-gray-900">
-                                    {isHoliday ? '-' : (count || '')}
-                                  </td>
-                                )
-                              })}
-                              <td className="px-4 py-3 text-sm text-center font-semibold text-blue-700 bg-blue-50">
-                                {isHoliday ? '-' : day.total}
-                              </td>
-                            </tr>
-                          )
-                        })}
-                        <tr className="bg-gray-100 font-bold">
-                          <td colSpan={2} className="px-4 py-3 text-sm text-gray-900">TOTAL</td>
-                          {timeSlots.map((_, slotIndex) => {
-                            const hour = 7 + slotIndex
-                            const total = reportData.hourlyTotals[hour] || 0
-                            return (
-                              <td key={slotIndex} className="px-2 py-3 text-sm text-center text-gray-900">
-                                {total || ''}
-                              </td>
-                            )
-                          })}
-                          <td className="px-4 py-3 text-sm text-center font-bold text-blue-800 bg-blue-200">
-                            {reportData.summary.totalEntries}
-                          </td>
-                        </tr>
-                      </tbody>
-                    </table>
-                  </div>
-                </CardContent>
-              </Card>
-            </TabsContent>
-
-            {/* User Type Statistics Tab */}
-            <TabsContent value="usertype">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <Card>
-                  <CardHeader>
-                    <CardTitle>User Type Distribution</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="overflow-x-auto">
-                      <table className="min-w-full divide-y divide-gray-200">
-                        <thead className="bg-gray-50">
-                          <tr>
-                            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">User Type</th>
-                            <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase">Count</th>
-                            <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase">Percentage</th>
-                          </tr>
-                        </thead>
-                        <tbody className="bg-white divide-y divide-gray-200">
-                          {Object.entries(reportData.userTypeStats).map(([type, count]) => (
-                            <tr key={type} className="hover:bg-gray-50">
-                              <td className="px-6 py-4 text-sm font-medium text-gray-900">{type}</td>
-                              <td className="px-6 py-4 text-sm text-center text-gray-900">{count}</td>
-                              <td className="px-6 py-4 text-sm text-center text-gray-900">
-                                {((count / reportData.summary.totalEntries) * 100).toFixed(1)}%
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  </CardContent>
-                </Card>
-
-                {Object.keys(reportData.gradeLevelStats).length > 0 && (
-                  <Card>
-                    <CardHeader>
-                      <CardTitle>Grade Level Distribution</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                      <div className="overflow-x-auto">
-                        <table className="min-w-full divide-y divide-gray-200">
-                          <thead className="bg-gray-50">
-                            <tr>
-                              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Grade Level</th>
-                              <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase">Count</th>
-                              <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase">Percentage</th>
-                            </tr>
-                          </thead>
-                          <tbody className="bg-white divide-y divide-gray-200">
-                            {Object.entries(reportData.gradeLevelStats).map(([grade, count]) => (
-                              <tr key={grade} className="hover:bg-gray-50">
-                                <td className="px-6 py-4 text-sm font-medium text-gray-900">{grade}</td>
-                                <td className="px-6 py-4 text-sm text-center text-gray-900">{count}</td>
-                                <td className="px-6 py-4 text-sm text-center text-gray-900">
-                                  {((count / reportData.summary.totalEntries) * 100).toFixed(1)}%
-                                </td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    </CardContent>
-                  </Card>
-                )}
-              </div>
-            </TabsContent>
-
-            {/* Summary Tab */}
-            <TabsContent value="summary">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Total Entries</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="text-4xl font-bold text-blue-600">
-                      {reportData.summary.totalEntries.toLocaleString()}
-                    </div>
-                    <p className="text-sm text-gray-600 mt-2">
-                      Total library visits for the period
-                    </p>
-                  </CardContent>
-                </Card>
-
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Average Per Day</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="text-4xl font-bold text-green-600">
-                      {reportData.summary.averagePerDay.toLocaleString()}
-                    </div>
-                    <p className="text-sm text-gray-600 mt-2">
-                      Average daily visits
-                    </p>
-                  </CardContent>
-                </Card>
-
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Total Days</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="text-4xl font-bold text-purple-600">
-                      {reportData.summary.totalDays}
-                    </div>
-                    <p className="text-sm text-gray-600 mt-2">
-                      Days with recorded entries
-                    </p>
-                  </CardContent>
-                </Card>
-              </div>
-
-              {/* Peak Hours Chart */}
-              <Card className="mt-6">
-                <CardHeader>
-                  <CardTitle>Peak Hours</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-3">
-                    {Object.entries(reportData.hourlyTotals)
-                      .sort((a, b) => b[1] - a[1])
-                      .slice(0, 5)
-                      .map(([hour, count]) => {
-                        const hourNum = parseInt(hour)
-                        const timeLabel = hourNum < 12 
-                          ? `${hourNum}:00 AM` 
-                          : hourNum === 12 
-                            ? '12:00 NN' 
-                            : `${hourNum - 12}:00 PM`
-                        const percentage = (count / reportData.summary.totalEntries) * 100
-
-                        return (
-                          <div key={hour}>
-                            <div className="flex justify-between text-sm mb-1">
-                              <span className="font-medium">{timeLabel}</span>
-                              <span className="text-gray-600">{count} visits ({percentage.toFixed(1)}%)</span>
-                            </div>
-                            <div className="w-full bg-gray-200 rounded-full h-2.5">
-                              <div
-                                className="bg-blue-600 h-2.5 rounded-full"
-                                style={{ width: `${percentage}%` }}
-                              ></div>
-                            </div>
-                          </div>
-                        )
-                      })}
-                  </div>
-                </CardContent>
-              </Card>
-            </TabsContent>
-          </Tabs>
-        )}
+        {/* Report Data - Entry report removed */}
 
         {/* User's Statistics Report (Concurrent) */}
         {reportType === 'users-concurrent' && usersConcurrentData && (
@@ -3286,7 +2543,7 @@ export default function ReportsPage() {
               <CardContent>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div>
-                    <p className="text-sm text-gray-600">Account ID</p>
+                    <p className="text-sm text-gray-600">ID Number</p>
                     <p className="font-semibold">{individualReportData.user.account_id}</p>
                   </div>
                   <div>
@@ -3461,12 +2718,10 @@ export default function ReportsPage() {
         )}
 
         {reportType === 'individual' && !individualReportData && !loading && (
-          <Card>
-            <CardContent className="py-12 text-center text-gray-500">
-              <i className="fas fa-user-chart text-6xl text-gray-300 mb-4"></i>
-              <p>Search and select a student/user, then click &quot;Generate Report&quot; to view their individual statistics</p>
-            </CardContent>
-          </Card>
+          <NoDataState
+            icon="fas fa-user-chart"
+            message='Search and select a student/user, then click "Generate Report" to view their individual statistics'
+          />
         )}
 
         {/* Locker Usage Statistics Report */}
@@ -3604,16 +2859,14 @@ export default function ReportsPage() {
         )}
 
         {reportType === 'locker-per-transaction' && !lockerPerTransactionData && !loading && (
-          <Card>
-            <CardContent className="py-12 text-center text-gray-500">
-              <i className="fas fa-door-closed text-6xl text-gray-300 mb-4"></i>
-              <p>Click &quot;Generate Report&quot; to view locker statistics</p>
-            </CardContent>
-          </Card>
+          <NoDataState
+            icon="fas fa-door-closed"
+            message='Click "Generate Report" to view locker statistics'
+          />
         )}
 
-        {/* Entry Records Export Display */}
-        {reportType === 'entry-records' && entryRecordsData && (
+        {/* Entry Records Export Display - Removed */}
+        {false && (
           <div className="space-y-6">
             {/* Summary Card */}
             <Card>
@@ -3764,28 +3017,44 @@ export default function ReportsPage() {
           </div>
         )}
 
-        {reportType === 'entry-records' && !entryRecordsData && !loading && (
-          <Card>
-            <CardContent className="py-12 text-center text-gray-500">
-              <i className="fas fa-file-export text-6xl text-gray-300 mb-4"></i>
-              <p>Configure your filters and click &quot;Generate Report&quot; to load entry records for export</p>
-            </CardContent>
-          </Card>
+        {false && (
+          <NoDataState
+            icon="fas fa-file-export"
+            message='Configure your filters and click "Generate Report" to load entry records for export'
+          />
         )}
 
-        {/* No Data State */}
-        {!reportData && !loading && reportType === 'entry' && (
-          <Card>
-            <CardContent className="py-12">
-              <div className="text-center">
-                <i className="fas fa-chart-bar text-6xl text-gray-300 mb-4"></i>
-                <h3 className="text-lg font-medium text-gray-900 mb-2">No Report Data</h3>
-                <p className="text-gray-600 mb-6">
-                  Select a month and year, then click &quot;Generate Report&quot; to view statistics
-                </p>
-              </div>
-            </CardContent>
-          </Card>
+        {/* No Data States for All Report Types */}
+        {false && (
+          <NoDataState
+            icon="fas fa-chart-bar"
+            title="No Report Data"
+            message='Select a date range, then click "Generate Report" to view statistics'
+          />
+        )}
+
+        {!usersConcurrentData && !loading && reportType === 'users-concurrent' && (
+          <NoDataState
+            icon="fas fa-users"
+            title="No Report Data"
+            message='Select a date range, then click "Generate Report" to view user concurrent statistics'
+          />
+        )}
+
+        {!usersPerTransactionData && !loading && reportType === 'users-per-transaction' && (
+          <NoDataState
+            icon="fas fa-user-clock"
+            title="No Report Data"
+            message='Select a date range, then click "Generate Report" to view user per-transaction statistics'
+          />
+        )}
+
+        {!entranceExitData && !loading && reportType === 'entrance-exit' && (
+          <NoDataState
+            icon="fas fa-door-open"
+            title="No Report Data"
+            message='Select a date range, then click "Generate Report" to view entrance/exit control statistics'
+          />
         )}
       </div>
     </>
