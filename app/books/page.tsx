@@ -14,7 +14,7 @@ interface Book {
   title: string
   book_author: string
   category: string | { category_id: number; name: string; description?: string; created_at?: string }
-  status: 'AVAILABLE' | 'BORROWED' | 'MISSING' | 'DAMAGED'
+  status: 'AVAILABLE' | 'BORROWED' | 'LOST' | 'DAMAGED' | 'UNAVAILABLE'
   copies_total?: number
   copies_available?: number
   created_at?: string
@@ -155,7 +155,7 @@ export default function BooksPage() {
     const options: Record<string, string> = {
       AVAILABLE: 'AVAILABLE',
       BORROWED: 'BORROWED',
-      MISSING: 'MISSING',
+      LOST: 'LOST',
       DAMAGED: 'DAMAGED',
     }
     const next = await notify.select(`Update Status for "${bookTitle}"`, options, 'Select new status')
@@ -433,6 +433,7 @@ export default function BooksPage() {
             'Content-Type': 'application/json',
           },
           credentials: 'include',
+          body: action === 'reject' ? JSON.stringify({ reason: '' }) : undefined,
         })
 
         if (response.ok) {
@@ -608,10 +609,12 @@ export default function BooksPage() {
         return 'bg-green-100 text-green-800'
       case 'BORROWED':
         return 'bg-blue-100 text-blue-800'
-      case 'MISSING':
+      case 'LOST':
         return 'bg-red-100 text-red-800'
       case 'DAMAGED':
         return 'bg-orange-100 text-orange-800'
+      case 'UNAVAILABLE':
+        return 'bg-gray-100 text-gray-800'
       default:
         return 'bg-gray-100 text-gray-800'
     }
@@ -623,12 +626,14 @@ export default function BooksPage() {
         return 'fa-check-circle text-green-600'
       case 'BORROWED':
         return 'fa-book-reader text-blue-600'
-      case 'MISSING':
-        return 'fa-exclamation-triangle text-red-600'
+      case 'LOST':
+        return 'fa-question-circle text-red-600'
       case 'DAMAGED':
-        return 'fa-tools text-orange-600'
+        return 'fa-exclamation-triangle text-orange-600'
+      case 'UNAVAILABLE':
+        return 'fa-ban text-gray-600'
       default:
-        return 'fa-question-circle text-gray-600'
+        return 'fa-circle text-gray-600'
     }
   }
 
@@ -757,7 +762,7 @@ export default function BooksPage() {
                       <option value="">All Status</option>
                       <option value="AVAILABLE">Available</option>
                       <option value="BORROWED">Borrowed</option>
-                      <option value="MISSING">Missing</option>
+                      <option value="LOST">Lost</option>
                       <option value="DAMAGED">Damaged</option>
                     </select>
                   </div>
@@ -903,20 +908,20 @@ export default function BooksPage() {
                                   <i className="fas fa-edit"></i>
                                 </Link>
                                 
-                                <button
-                                  onClick={() => handleUpdateBookStatus(book.book_id, book.status, book.title)}
-                                  className="text-orange-600 hover:text-orange-900 px-2 py-1 text-sm border border-orange-600 hover:bg-orange-50 rounded transition-colors"
-                                  title="Update Status"
+                                <Link
+                                  href={`/books/${book.book_id}/copies?action=add`}
+                                  className="text-green-600 hover:text-green-900 px-2 py-1 text-sm border border-green-600 hover:bg-green-50 rounded transition-colors"
+                                  title="Add Stock"
                                 >
-                                  <i className="fas fa-sync-alt"></i>
-                                </button>
+                                  <i className="fas fa-plus-circle"></i>
+                                </Link>
                                 
                                 <Link
-                                  href={`/books/${book.book_id}/view`}
+                                  href={`/books/${book.book_id}/copies`}
                                   className="text-gray-600 hover:text-gray-900 px-2 py-1 text-sm border border-gray-600 hover:bg-gray-50 rounded transition-colors"
-                                  title="View Details"
+                                  title="Manage Copies"
                                 >
-                                  <i className="fas fa-eye"></i>
+                                  <i className="fas fa-list"></i>
                                 </Link>
                               </div>
                             </td>
@@ -1085,8 +1090,30 @@ export default function BooksPage() {
                           <div className="grid grid-cols-2 gap-4 text-sm">
                             <div>
                               <span className="text-gray-600">Borrower:</span>
-                              <div className="font-medium">{transaction.user.full_name}</div>
-                              <div className="text-gray-500">{transaction.user.account_id} • {transaction.user.user_type}</div>
+                              {transaction.user ? (
+                                <>
+                                  <div className="font-medium">{transaction.user.full_name}</div>
+                                  <div className="text-gray-500">{transaction.user.account_id} • {transaction.user.user_type}</div>
+                                </>
+                              ) : transaction.department ? (
+                                <>
+                                  <div className="font-medium">{transaction.department.name}</div>
+                                  <div className="text-gray-500">
+                                    {transaction.department.code} • Department
+                                    {transaction.borrower_representative && ` • Rep: ${transaction.borrower_representative}`}
+                                  </div>
+                                </>
+                              ) : transaction.office ? (
+                                <>
+                                  <div className="font-medium">{transaction.office.name}</div>
+                                  <div className="text-gray-500">
+                                    {transaction.office.code} • Office
+                                    {transaction.borrower_representative && ` • Rep: ${transaction.borrower_representative}`}
+                                  </div>
+                                </>
+                              ) : (
+                                <div className="font-medium text-gray-400">N/A</div>
+                              )}
                             </div>
                             <div>
                               <span className="text-gray-600">Dates:</span>
@@ -1198,7 +1225,16 @@ export default function BooksPage() {
                           
                           <div className="ml-16 space-y-1">
                             <div className="text-sm text-gray-600">
-                              <strong>Borrower:</strong> {transaction.user.full_name} ({transaction.user.account_id})
+                              <strong>Borrower:</strong>{' '}
+                              {transaction.user ? (
+                                `${transaction.user.full_name} (${transaction.user.account_id})`
+                              ) : transaction.department ? (
+                                `${transaction.department.name} (${transaction.department.code})${transaction.borrower_representative ? ` - Rep: ${transaction.borrower_representative}` : ''}`
+                              ) : transaction.office ? (
+                                `${transaction.office.name} (${transaction.office.code})${transaction.borrower_representative ? ` - Rep: ${transaction.borrower_representative}` : ''}`
+                              ) : (
+                                'N/A'
+                              )}
                             </div>
                             <div className="text-sm text-gray-600">
                               <strong>Borrowed:</strong> {transaction.borrow_date ? new Date(transaction.borrow_date).toLocaleDateString() : 'N/A'}
@@ -1208,7 +1244,7 @@ export default function BooksPage() {
                             </div>
                             {transaction.due_date && new Date(transaction.due_date) < new Date() && (
                               <div className="text-sm text-red-600 font-medium">
-                                ⚠️ OVERDUE by {Math.ceil((new Date().getTime() - new Date(transaction.due_date).getTime()) / (1000 * 60 * 60 * 24))} days
+                                OVERDUE by {Math.floor((new Date().getTime() - new Date(transaction.due_date).getTime()) / (1000 * 60 * 60 * 24))} days
                               </div>
                             )}
                           </div>

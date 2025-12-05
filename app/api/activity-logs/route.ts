@@ -25,11 +25,16 @@ export async function GET(request: NextRequest) {
     // Get query parameters using the utility function
     const searchParams = getSearchParams(request)
     
-    // Cast userType to the correct type for SearchFilters
+    // Cast userType and role to the correct types for SearchFilters
     const filters: SearchFilters = {
       ...searchParams,
-      userType: searchParams.userType as UserType | undefined
+      userType: searchParams.userType as UserType | undefined,
+      role: searchParams.role as UserRole | undefined
     }
+
+    // Debug: log incoming search params and derived filters
+    console.log('ActivityLogs API searchParams:', JSON.stringify(searchParams))
+    console.log('ActivityLogs API filters:', JSON.stringify(filters))
 
     // Use the enhanced audit service with role-based filtering
     const result = await auditService.getAuditLogs(filters, userRole, userId)

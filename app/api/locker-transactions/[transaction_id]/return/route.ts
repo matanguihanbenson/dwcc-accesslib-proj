@@ -76,12 +76,12 @@ export async function PATCH(
         )
       }
     } else {
-      // No due_time, check if exceeded grace period free use
-      const timeUsedMs = returnTime.getTime() - borrowTime.getTime()
-      const hoursUsed = timeUsedMs / (1000 * 60 * 60)
+      // No due_time, so due_time is implicitly borrow_time + grace_period
+      const implicitDueTime = new Date(borrowTime.getTime() + (gracePeriodHours * 60 * 60 * 1000))
       
-      if (hoursUsed > gracePeriodHours) {
-        const exceededHours = hoursUsed - gracePeriodHours
+      if (returnTime > implicitDueTime) {
+        const exceededMs = returnTime.getTime() - implicitDueTime.getTime()
+        const exceededHours = exceededMs / (1000 * 60 * 60)
         calculatedPenalty = Math.min(
           Math.ceil(exceededHours) * lockerFinePerHour,
           maxLockerFine

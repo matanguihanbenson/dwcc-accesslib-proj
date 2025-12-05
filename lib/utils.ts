@@ -299,3 +299,194 @@ export function omit<T extends Record<string, any>, K extends keyof T>(
   
   return result
 }
+
+/**
+ * Categorize a user for entrance/exit control statistics
+ * Returns one of: ADMIN, FACULTY, EMPLOYEE, GUEST, ALUMNI, BASIC_EDUCATION, COLLEGE_STUDENTS
+ */
+export function categorizeUserForEntranceExit(user: {
+  role?: string
+  user_type?: string
+  grade_level_id?: number | null
+  section_id?: number | null
+  department_id?: number | null
+  program_id?: number | null
+}): 'ADMIN' | 'FACULTY' | 'EMPLOYEE' | 'GUEST' | 'ALUMNI' | 'BASIC_EDUCATION' | 'COLLEGE_STUDENTS' {
+  // Check role first for admin and faculty
+  if (user.role === 'ADMIN' || user.role === 'SUPER_ADMIN') {
+    return 'ADMIN'
+  }
+  
+  if (user.role === 'FACULTY') {
+    return 'FACULTY'
+  }
+  
+  // Check user type
+  if (user.user_type === 'EMPLOYEE') {
+    return 'EMPLOYEE'
+  }
+  
+  if (user.user_type === 'GUEST') {
+    return 'GUEST'
+  }
+  
+  if (user.user_type === 'ALUMNI') {
+    return 'ALUMNI'
+  }
+  
+  // For students, distinguish between basic education and college
+  if (user.user_type === 'STUDENT') {
+    // Basic education students have grade_level_id and/or section_id
+    // College students have department_id and/or program_id
+    if (user.grade_level_id || user.section_id) {
+      return 'BASIC_EDUCATION'
+    }
+    
+    // College students have department_id or program_id
+    if (user.department_id || user.program_id) {
+      return 'COLLEGE_STUDENTS'
+    }
+    
+    // Default to college students if no clear indicator
+    return 'COLLEGE_STUDENTS'
+  }
+  
+  // Default to college students for unclassified
+  return 'COLLEGE_STUDENTS'
+}
+
+/**
+ * Date preset types for report filtering
+ */
+export type DatePreset = 'today' | 'week' | 'month' | 'year' | 'date' | 'custom'
+
+/**
+ * Format date range for human-readable report titles
+ * Returns format: "Month Day, Year" or "Month Day - Month Day, Year" or "Month Day, Year - Month Day, Year"
+ */
+export function formatDateRangeForTitle(
+  dateFrom: string,
+  dateTo: string,
+  preset?: DatePreset
+): string {
+  if (!dateFrom || !dateTo) {
+    return new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
+  }
+
+  const startDate = new Date(dateFrom)
+  const endDate = new Date(dateTo)
+
+  const formatSingleDate = (date: Date) => {
+    return date.toLocaleDateString('en-US', { 
+      month: 'long', 
+      day: 'numeric', 
+      year: 'numeric' 
+    })
+  }
+
+  if (dateFrom === dateTo) {
+    return formatSingleDate(startDate)
+  }
+
+  const sameYear = startDate.getFullYear() === endDate.getFullYear()
+  const sameMonth = sameYear && startDate.getMonth() === endDate.getMonth()
+
+  if (preset === 'today') {
+    return formatSingleDate(startDate)
+  }
+
+  if (preset === 'week') {
+    if (sameMonth) {
+      return `Week of ${startDate.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}-${endDate.getDate()}, ${startDate.getFullYear()}`
+    } else if (sameYear) {
+      return `Week of ${startDate.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })} - ${endDate.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}, ${startDate.getFullYear()}`
+    } else {
+      return `Week of ${formatSingleDate(startDate)} - ${formatSingleDate(endDate)}`
+    }
+  }
+
+  if (preset === 'month') {
+    return startDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
+  }
+
+  if (preset === 'year') {
+    return `Year ${startDate.getFullYear()}`
+  }
+
+  if (sameMonth) {
+    return `${startDate.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}-${endDate.getDate()}, ${startDate.getFullYear()}`
+  } else if (sameYear) {
+    return `${startDate.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })} - ${endDate.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}, ${startDate.getFullYear()}`
+  } else {
+    return `${formatSingleDate(startDate)} - ${formatSingleDate(endDate)}`
+  }
+}
+
+/**
+ * Format date range for filename-safe strings
+ */
+export function formatDateRangeForFilename(
+  dateFrom: string,
+  dateTo: string,
+  preset?: DatePreset
+): string {
+  if (!dateFrom || !dateTo) {
+    const today = new Date()
+    return today.toLocaleDateString('en-US', { 
+      month: 'short', 
+      day: 'numeric', 
+      year: 'numeric' 
+    }).replace(/,/g, '').replace(/\s+/g, '_')
+  }
+
+  const startDate = new Date(dateFrom)
+  const endDate = new Date(dateTo)
+
+  const formatSingleDate = (date: Date) => {
+    return date.toLocaleDateString('en-US', { 
+      month: 'short', 
+      day: 'numeric', 
+      year: 'numeric' 
+    }).replace(/,/g, '').replace(/\s+/g, '_')
+  }
+
+  if (dateFrom === dateTo) {
+    return formatSingleDate(startDate)
+  }
+
+  const sameYear = startDate.getFullYear() === endDate.getFullYear()
+  const sameMonth = sameYear && startDate.getMonth() === endDate.getMonth()
+
+  if (preset === 'today') {
+    return formatSingleDate(startDate)
+  }
+
+  if (preset === 'week') {
+    if (sameMonth) {
+      return `Week_${startDate.toLocaleDateString('en-US', { month: 'short' })}_${startDate.getDate()}-${endDate.getDate()}_${startDate.getFullYear()}`
+    } else if (sameYear) {
+      return `Week_${startDate.toLocaleDateString('en-US', { month: 'short' })}_${startDate.getDate()}-${endDate.toLocaleDateString('en-US', { month: 'short' })}_${endDate.getDate()}_${startDate.getFullYear()}`
+    } else {
+      return `Week_${formatSingleDate(startDate)}-${formatSingleDate(endDate)}`.replace(/-/g, '_')
+    }
+  }
+
+  if (preset === 'month') {
+    return startDate.toLocaleDateString('en-US', { 
+      month: 'long', 
+      year: 'numeric' 
+    }).replace(/\s+/g, '_')
+  }
+
+  if (preset === 'year') {
+    return `Year_${startDate.getFullYear()}`
+  }
+
+  if (sameMonth) {
+    return `${startDate.toLocaleDateString('en-US', { month: 'short' })}_${startDate.getDate()}-${endDate.getDate()}_${startDate.getFullYear()}`
+  } else if (sameYear) {
+    return `${startDate.toLocaleDateString('en-US', { month: 'short' })}_${startDate.getDate()}-${endDate.toLocaleDateString('en-US', { month: 'short' })}_${endDate.getDate()}_${startDate.getFullYear()}`
+  } else {
+    return `${startDate.toLocaleDateString('en-US', { month: 'short' })}_${startDate.getDate()}_${startDate.getFullYear()}-${endDate.toLocaleDateString('en-US', { month: 'short' })}_${endDate.getDate()}_${endDate.getFullYear()}`
+  }
+}

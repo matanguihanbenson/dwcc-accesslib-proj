@@ -29,6 +29,7 @@ interface Department {
     name: string
     code: string
   }[]
+  user_count?: number
 }
 
 export default function DepartmentsPage() {
@@ -209,6 +210,7 @@ export default function DepartmentsPage() {
                   <TableHead>Name</TableHead>
                   <TableHead>Code</TableHead>
                   <TableHead>Programs</TableHead>
+                  <TableHead>Users</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead>Created</TableHead>
                   <TableHead>Actions</TableHead>
@@ -217,7 +219,7 @@ export default function DepartmentsPage() {
               <TableBody>
                 {paginatedDepartments.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={6} className="text-center py-8 text-gray-500">
+                    <TableCell colSpan={7} className="text-center py-8 text-gray-500">
                       {searchQuery ? 'No departments found matching your search.' : 'No departments found. Add your first department to get started.'}
                     </TableCell>
                   </TableRow>
@@ -232,6 +234,11 @@ export default function DepartmentsPage() {
                         {department.programs?.length || 0} programs
                       </TableCell>
                       <TableCell>
+                        <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200">
+                          {department.user_count || 0} users
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
                         <Badge variant={department.is_active ? 'success' : 'default'}>
                           {department.is_active ? 'Active' : 'Inactive'}
                         </Badge>
@@ -242,18 +249,19 @@ export default function DepartmentsPage() {
                           <Button
                             size="sm"
                             variant="outline"
-                            onClick={() => router.push(`/departments/${department.department_id}/edit`)}
-                            title="Edit Department"
+                            onClick={() => router.push(`/departments/${department.department_id}`)}
+                            title="See Details"
                           >
-                            <i className="fas fa-edit" />
+                            <i className="fas fa-eye mr-1" />
+                            <span className="text-xs">Details</span>
                           </Button>
                           <Button
                             size="sm"
                             variant="outline"
-                            onClick={() => router.push(`/departments/${department.department_id}`)}
-                            title="View Department"
+                            onClick={() => router.push(`/departments/${department.department_id}/edit`)}
+                            title="Edit Department"
                           >
-                            <i className="fas fa-eye" />
+                            <i className="fas fa-edit" />
                           </Button>
                           <Button
                             size="sm"

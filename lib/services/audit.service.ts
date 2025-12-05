@@ -99,37 +99,48 @@ export class AuditService extends BaseService {
 
   async getAuditLogs(filters: SearchFilters, currentUserRole: UserRole, currentUserId?: number): Promise<ServiceResult> {
     try {
-      let customWhere = this.buildAuditSearchQuery(filters)
+      const baseWhere = this.buildAuditSearchQuery(filters)
 
-      // Apply role-based filtering - show logs by user_account_id first, then apply scope
+      let customWhere: any = { ...baseWhere }
+
+      // Apply role-based visibility while honoring explicit role filters
       if (currentUserRole === UserRole.STAFF) {
         // Staff can only see their own actions
-        customWhere = {
-          ...customWhere,
-          user_account_id: currentUserId
-        }
+        customWhere.user_account_id = currentUserId
       } else if (currentUserRole === UserRole.ADMIN) {
-        // Admin can see their own actions and all staff actions
-        customWhere = {
-          ...customWhere,
-          OR: [
-            { user_account_id: currentUserId }, // Their own actions
-            { role: { in: [UserRole.ADMIN, UserRole.STAFF] } } // All admin and staff actions
-          ]
+        // If caller did not explicitly filter by role, apply default admin scope
+        if (!filters.role) {
+          customWhere = {
+            ...customWhere,
+            OR: [
+              { user_account_id: currentUserId },
+              { role: { in: [UserRole.ADMIN, UserRole.STAFF] } },
+            ],
+          }
+        } else {
+          // When a specific role is requested, intersect with their own actions if needed
+          if (filters.role === UserRole.STAFF) {
+            customWhere.role = UserRole.STAFF
+          } else if (filters.role === UserRole.ADMIN) {
+            customWhere.role = UserRole.ADMIN
+          } else {
+            // For other roles (e.g., SUPER_ADMIN, USER), rely on explicit filter only
+            customWhere.role = filters.role
+          }
         }
       } else if (currentUserRole === UserRole.SUPER_ADMIN) {
-        // Super admin can see all actions
-        customWhere = {
-          ...customWhere,
-          // No additional filtering - Super Admin can see everything
-        }
+        // Super admin can see all actions; no extra constraints beyond filters
+        customWhere = { ...customWhere }
       }
 
       // Custom pagination for audit logs with correct field names
       const { page, limit } = validatePagination(filters.page, filters.limit)
       const skip = (page - 1) * limit
       
-      const where = customWhere || this.buildAuditSearchQuery(filters)
+      const where = customWhere || baseWhere
+      // Debug: log filters and final where clause for troubleshooting
+      console.log('AuditService.getAuditLogs filters:', JSON.stringify(filters))
+      console.log('AuditService.getAuditLogs where:', JSON.stringify(where))
       const orderBy = { date_time_log: 'desc' as any } // Use correct field name for audit logs
       
       const [items, total] = await Promise.all([
@@ -272,6 +283,16 @@ export class AuditService extends BaseService {
         { description: { contains: filters.query, mode: 'insensitive' } },
         { user: { full_name: { contains: filters.query, mode: 'insensitive' } } },
       ]
+    }
+    
+    // Filter by specific action (exact match on stored enum/string)
+    if (filters.action) {
+      where.action = filters.action
+    }
+    
+    // Filter by user role
+    if (filters.role) {
+      where.role = filters.role
     }
     
     if (filters.dateFrom || filters.dateTo) {

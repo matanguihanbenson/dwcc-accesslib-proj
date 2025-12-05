@@ -14,12 +14,14 @@ interface User {
   role: string
   is_active: boolean
   user: {
+    user_id: number
     full_name: string
     user_type: string
     email?: string
     course?: string
     year_level?: string
     department?: string
+    rfid_code?: string | null
   }
 }
 
@@ -70,6 +72,11 @@ function StaffAccounts() {
   const [showAddModal, setShowAddModal] = useState(false)
   const [showPasswordResetModal, setShowPasswordResetModal] = useState(false)
   const [passwordResetUser, setPasswordResetUser] = useState<{id: number, name: string} | null>(null)
+  const [showEditModal, setShowEditModal] = useState(false)
+  const [editUser, setEditUser] = useState<User | null>(null)
+  const [showRfidBindModal, setShowRfidBindModal] = useState(false)
+  const [rfidBindUser, setRfidBindUser] = useState<{id: number, name: string, currentRfid: string | null} | null>(null)
+  const [rfidInput, setRfidInput] = useState('')
 
   // Mutation hooks for staff operations
   const { execute: toggleStatus, loading: toggleLoading } = useApi({
@@ -160,6 +167,102 @@ function StaffAccounts() {
   const handleClosePasswordResetModal = () => {
     setShowPasswordResetModal(false)
     setPasswordResetUser(null)
+  }
+
+  const handleOpenEditModal = (user: User) => {
+    setEditUser(user)
+    setShowEditModal(true)
+  }
+
+  const handleCloseEditModal = () => {
+    setShowEditModal(false)
+    setEditUser(null)
+  }
+
+  const handleOpenRfidBindModal = (userId: number, fullName: string, currentRfid: string | null) => {
+    setRfidBindUser({ id: userId, name: fullName, currentRfid })
+    setRfidInput('')
+    setShowRfidBindModal(true)
+  }
+
+  const handleCloseRfidBindModal = () => {
+    setShowRfidBindModal(false)
+    setRfidBindUser(null)
+    setRfidInput('')
+  }
+
+  const handleBindRfid = async (userId: number, fullName: string, newRfid: string) => {
+    try {
+      const response = await fetch(`/api/users/${userId}/bind-rfid`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include',
+        body: JSON.stringify({ rfidCode: newRfid.trim() })
+      })
+
+      const data = await response.json()
+
+      if (response.ok) {
+        await notify.success(
+          'RFID Bound Successfully',
+          `RFID code has been bound to ${fullName}`
+        )
+        handleCloseRfidBindModal()
+        setTimeout(() => {
+          refreshStaffUsers()
+          invalidateUserData()
+        }, 300)
+      } else if (response.status === 409) {
+        await notify.error(
+          'RFID Already Bound',
+          data.message || data.error || `This RFID is already assigned to another user.`
+        )
+      } else {
+        await notify.error('Error', data.error || 'Failed to bind RFID')
+      }
+    } catch (error) {
+      console.error('Error binding RFID:', error)
+      await notify.error('Error', 'Network error occurred')
+    }
+  }
+
+  const handleUnbindRfid = async (userId: number, fullName: string) => {
+    const confirmed = await notify.confirm(
+      'Unbind RFID?',
+      `Are you sure you want to remove RFID binding from ${fullName}?`
+    )
+
+    if (!confirmed) return
+
+    try {
+      const response = await fetch(`/api/users/${userId}/unbind-rfid`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include'
+      })
+
+      if (response.ok) {
+        await notify.success(
+          'RFID Unbound',
+          `RFID has been removed from ${fullName}`
+        )
+        handleCloseRfidBindModal()
+        setTimeout(() => {
+          refreshStaffUsers()
+          invalidateUserData()
+        }, 300)
+      } else {
+        const errorData = await response.json()
+        await notify.error('Error', errorData.error || 'Failed to unbind RFID')
+      }
+    } catch (error) {
+      console.error('Error unbinding RFID:', error)
+      await notify.error('Error', 'Network error occurred')
+    }
   }
 
   const handleViewUser = (user: User) => {
@@ -379,7 +482,21 @@ function StaffAccounts() {
                               <i className="fas fa-eye"></i>
                             </Link>
                             
+                            <button
+                              onClick={() => handleOpenEditModal(user)}
+                              className="text-blue-600 hover:text-blue-900 px-2 py-1 text-sm border border-blue-600 hover:bg-blue-50 rounded transition-colors"
+                              title="Edit Staff"
+                            >
+                              <i className="fas fa-edit"></i>
+                            </button>
                             
+                            <button
+                              onClick={() => handleOpenRfidBindModal(user.user.user_id, user.user.full_name || 'Staff', user.user.rfid_code || null)}
+                              className="text-indigo-600 hover:text-indigo-900 px-2 py-1 text-sm border border-indigo-600 hover:bg-indigo-50 rounded transition-colors"
+                              title="Bind RFID Code"
+                            >
+                              <i className="fas fa-id-card"></i>
+                            </button>
                             
                             <button
                               onClick={() => handleToggleStatus(user.id, user.is_active)}
@@ -481,6 +598,184 @@ function StaffAccounts() {
             userId={passwordResetUser.id}
             fullName={passwordResetUser.name}
           />
+        )}
+
+        {/* Edit Staff Modal */}
+        {showEditModal && editUser && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+            <div className="bg-white rounded-lg shadow-xl w-full max-w-md mx-4">
+              <div className="px-6 py-4 border-b border-gray-200">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-lg font-semibold text-gray-900">Edit Staff</h3>
+                  <button
+                    onClick={handleCloseEditModal}
+                    className="text-gray-400 hover:text-gray-600"
+                  >
+                    <i className="fas fa-times"></i>
+                  </button>
+                </div>
+              </div>
+              <div className="px-6 py-4">
+                <div className="text-center text-gray-600">
+                  <p className="mb-4">Staff: <span className="font-semibold text-gray-900">{editUser.user.full_name}</span></p>
+                  <p className="text-sm">To edit staff information, please visit the user details page.</p>
+                </div>
+              </div>
+              <div className="px-6 py-4 border-t border-gray-200 flex justify-end gap-2">
+                <button
+                  onClick={handleCloseEditModal}
+                  className="bg-gray-200 hover:bg-gray-300 text-gray-700 px-4 py-2 rounded-md text-sm font-medium transition-colors"
+                >
+                  Close
+                </button>
+                <Link
+                  href={`/users/${editUser.id}`}
+                  onClick={handleCloseEditModal}
+                  className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md text-sm font-medium transition-colors"
+                >
+                  View Details
+                </Link>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* RFID Bind/Unbind Modal */}
+        {showRfidBindModal && rfidBindUser && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+            <div className="bg-white rounded-lg shadow-xl w-full max-w-md mx-4">
+              <div className="px-6 py-4 border-b border-gray-200">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-lg font-semibold text-gray-900">
+                    {rfidBindUser.currentRfid ? 'Update RFID' : 'Bind RFID'}
+                  </h3>
+                  <button
+                    onClick={handleCloseRfidBindModal}
+                    className="text-gray-400 hover:text-gray-600"
+                  >
+                    <i className="fas fa-times"></i>
+                  </button>
+                </div>
+              </div>
+
+              <div className="px-6 py-4">
+                <div className="mb-4">
+                  <p className="text-sm text-gray-600 mb-2">
+                    Staff: <span className="font-semibold text-gray-900">{rfidBindUser.name}</span>
+                  </p>
+                  {rfidBindUser.currentRfid && (
+                    <div className="bg-blue-50 border border-blue-200 rounded-md p-3 mb-4">
+                      <p className="text-xs text-blue-600 font-medium mb-1">Current RFID Code:</p>
+                      <p className="font-mono font-bold text-blue-900 text-lg">{rfidBindUser.currentRfid}</p>
+                    </div>
+                  )}
+                </div>
+
+                {rfidBindUser.currentRfid ? (
+                  <div className="space-y-4">
+                    <div className="border-t pt-4">
+                      <p className="text-sm text-gray-600 mb-3">
+                        This staff already has an RFID assigned. You can:
+                      </p>
+                    </div>
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleUnbindRfid(rfidBindUser.id, rfidBindUser.name)}
+                        className="flex-1 bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-md text-sm font-medium transition-colors"
+                      >
+                        <i className="fas fa-unlink mr-2"></i>
+                        Unbind RFID
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleCloseRfidBindModal}
+                        className="bg-gray-200 hover:bg-gray-300 text-gray-700 px-4 py-2 rounded-md text-sm font-medium transition-colors"
+                      >
+                        Close
+                      </button>
+                    </div>
+                    <div className="border-t pt-4">
+                      <details className="text-sm">
+                        <summary className="cursor-pointer text-blue-600 hover:text-blue-800 font-medium">
+                          Or update to a different RFID code
+                        </summary>
+                        <form onSubmit={(e) => {
+                          e.preventDefault()
+                          if (rfidInput.trim()) {
+                            handleBindRfid(rfidBindUser.id, rfidBindUser.name, rfidInput)
+                          }
+                        }} className="mt-3">
+                          <div className="mb-3">
+                            <label className="block text-sm font-medium text-gray-700 mb-2">
+                              New RFID Code <span className="text-red-600">*</span>
+                            </label>
+                            <input
+                              type="text"
+                              value={rfidInput}
+                              onChange={(e) => setRfidInput(e.target.value)}
+                              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                              placeholder="Scan new RFID card..."
+                              maxLength={50}
+                            />
+                          </div>
+                          <button
+                            type="submit"
+                            disabled={!rfidInput.trim()}
+                            className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-gray-400 text-white px-4 py-2 rounded-md text-sm font-medium transition-colors disabled:cursor-not-allowed"
+                          >
+                            Update RFID
+                          </button>
+                        </form>
+                      </details>
+                    </div>
+                  </div>
+                ) : (
+                  <form onSubmit={(e) => {
+                    e.preventDefault()
+                    if (rfidInput.trim()) {
+                      handleBindRfid(rfidBindUser.id, rfidBindUser.name, rfidInput)
+                    }
+                  }}>
+                    <div className="mb-4">
+                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                        RFID Code <span className="text-red-600">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        value={rfidInput}
+                        onChange={(e) => setRfidInput(e.target.value)}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        placeholder="Scan RFID card..."
+                        autoFocus
+                        maxLength={50}
+                      />
+                      <p className="mt-1 text-xs text-gray-500">
+                        Scan the RFID card or manually enter the code
+                      </p>
+                    </div>
+
+                    <div className="flex gap-2">
+                      <button
+                        type="submit"
+                        disabled={!rfidInput.trim()}
+                        className="flex-1 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-400 text-white px-4 py-2 rounded-md text-sm font-medium transition-colors disabled:cursor-not-allowed"
+                      >
+                        Bind RFID
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleCloseRfidBindModal}
+                        className="bg-gray-200 hover:bg-gray-300 text-gray-700 px-4 py-2 rounded-md text-sm font-medium transition-colors"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </form>
+                )}
+              </div>
+            </div>
+          </div>
         )}
       </div>
     </>

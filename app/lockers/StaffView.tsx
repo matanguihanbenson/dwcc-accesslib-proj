@@ -23,6 +23,8 @@ function StaffView({ lockers, onRefresh }: StaffViewProps) {
   const [userData, setUserData] = useState<any>(null)
   const [selectedLockerNumber, setSelectedLockerNumber] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [userInputMode, setUserInputMode] = useState<'rfid' | 'manual'>('rfid')
+  const [lockerInputMode, setLockerInputMode] = useState<'rfid' | 'manual'>('rfid')
   const [systemSettings, setSystemSettings] = useState({
     grace_period_hours: 2,
     locker_fine_per_hour: 20,
@@ -147,8 +149,12 @@ function StaffView({ lockers, onRefresh }: StaffViewProps) {
 
     setIsScanning(true)
     try {
-      // Use lookup API with account_id or rfid
-      const response = await fetch(`/api/staff/users/lookup?id=${encodeURIComponent(userLookupInput.trim())}`, {
+      // Use different API parameter based on input mode
+      const lookupParam = userInputMode === 'rfid' 
+        ? `rfid=${encodeURIComponent(userLookupInput.trim())}`
+        : `id=${encodeURIComponent(userLookupInput.trim())}`
+        
+      const response = await fetch(`/api/staff/users/lookup?${lookupParam}`, {
         method: 'GET',
         credentials: 'include'
       })
@@ -239,20 +245,26 @@ function StaffView({ lockers, onRefresh }: StaffViewProps) {
   const getLockerFromInput = (input: string) => {
     if (!input.trim()) return null
     
-    // Try to extract locker number from various formats
-    let lockerNum = ''
     const trimmedInput = input.trim().toUpperCase()
     
-    if (trimmedInput.match(/L-\d+/)) {
-      lockerNum = trimmedInput.match(/L-\d+/)?.[0] || ''
-    } else if (trimmedInput.match(/^\d+$/)) {
-      lockerNum = `L-${trimmedInput.padStart(2, '0')}`
-    } else if (trimmedInput.match(/^L\d+$/)) {
-      const num = trimmedInput.substring(1)
-      lockerNum = `L-${num.padStart(2, '0')}`
+    if (lockerInputMode === 'rfid') {
+      // RFID mode - find locker by rfid_code
+      return lockers.find(l => l.rfid_code === trimmedInput)
+    } else {
+      // Manual mode - try to extract locker number from various formats
+      let lockerNum = ''
+      
+      if (trimmedInput.match(/L-\d+/)) {
+        lockerNum = trimmedInput.match(/L-\d+/)?.[0] || ''
+      } else if (trimmedInput.match(/^\d+$/)) {
+        lockerNum = `L-${trimmedInput.padStart(2, '0')}`
+      } else if (trimmedInput.match(/^L\d+$/)) {
+        const num = trimmedInput.substring(1)
+        lockerNum = `L-${num.padStart(2, '0')}`
+      }
+      
+      return lockers.find(l => l.locker_number === lockerNum)
     }
-    
-    return lockers.find(l => l.locker_number === lockerNum)
   }
 
   // Handle extend time
@@ -527,13 +539,33 @@ function StaffView({ lockers, onRefresh }: StaffViewProps) {
             <div className="grid grid-cols-2 gap-6">
               {/* Step 1: User Lookup */}
               <div className="border-r pr-6">
-                <h4 className="font-medium mb-3">1. Find User</h4>
+                <div className="flex items-center justify-between mb-3">
+                  <h4 className="font-medium">1. Find User</h4>
+                  <div className="flex gap-1 bg-gray-100 rounded p-1">
+                    <button
+                      type="button"
+                      onClick={() => setUserInputMode('rfid')}
+                      className={`px-3 py-1 text-xs rounded transition-colors ${userInputMode === 'rfid' ? 'bg-blue-600 text-white' : 'text-gray-600 hover:bg-gray-200'}`}
+                    >
+                      <i className="fas fa-id-card mr-1"></i>
+                      RFID
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setUserInputMode('manual')}
+                      className={`px-3 py-1 text-xs rounded transition-colors ${userInputMode === 'manual' ? 'bg-blue-600 text-white' : 'text-gray-600 hover:bg-gray-200'}`}
+                    >
+                      <i className="fas fa-keyboard mr-1"></i>
+                      Manual
+                    </button>
+                  </div>
+                </div>
                 <form onSubmit={handleUserLookup} className="space-y-3">
                   <input
                     type="text"
                     value={userLookupInput}
                     onChange={(e) => setUserLookupInput(e.target.value)}
-                    placeholder="Scan or enter user ID..."
+                    placeholder={userInputMode === 'rfid' ? 'Scan user RFID card...' : 'Enter user account ID...'}
                     className="w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-blue-500 outline-none"
                     autoFocus
                   />
@@ -559,7 +591,27 @@ function StaffView({ lockers, onRefresh }: StaffViewProps) {
 
               {/* Step 2: Locker Key */}
               <div>
-                <h4 className="font-medium mb-3">2. Scan Locker Key</h4>
+                <div className="flex items-center justify-between mb-3">
+                  <h4 className="font-medium">2. Select Locker</h4>
+                  <div className="flex gap-1 bg-gray-100 rounded p-1">
+                    <button
+                      type="button"
+                      onClick={() => setLockerInputMode('rfid')}
+                      className={`px-3 py-1 text-xs rounded transition-colors ${lockerInputMode === 'rfid' ? 'bg-blue-600 text-white' : 'text-gray-600 hover:bg-gray-200'}`}
+                    >
+                      <i className="fas fa-wifi mr-1"></i>
+                      RFID
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setLockerInputMode('manual')}
+                      className={`px-3 py-1 text-xs rounded transition-colors ${lockerInputMode === 'manual' ? 'bg-blue-600 text-white' : 'text-gray-600 hover:bg-gray-200'}`}
+                    >
+                      <i className="fas fa-keyboard mr-1"></i>
+                      Manual
+                    </button>
+                  </div>
+                </div>
                 <input
                   type="text"
                   value={lockerKeyInput}
@@ -567,40 +619,48 @@ function StaffView({ lockers, onRefresh }: StaffViewProps) {
                     const input = e.target.value.trim().toUpperCase()
                     setLockerKeyInput(input)
                     
-                    // Try to extract locker number from various formats
-                    let lockerNum = ''
-                    
-                    // Check if it already has L- prefix
-                    if (input.match(/L-\d+/)) {
-                      lockerNum = input.match(/L-\d+/)?.[0] || ''
-                    } 
-                    // If just a number, add L- prefix
-                    else if (input.match(/^\d+$/)) {
-                      lockerNum = `L-${input.padStart(2, '0')}`
+                    if (lockerInputMode === 'rfid') {
+                      // RFID mode - find locker by rfid_code
+                      const locker = lockers.find(l => l.rfid_code === input)
+                      setSelectedLockerNumber(locker?.locker_number || '')
+                    } else {
+                      // Manual mode - try to extract locker number from various formats
+                      let lockerNum = ''
+                      
+                      // Check if it already has L- prefix
+                      if (input.match(/L-\d+/)) {
+                        lockerNum = input.match(/L-\d+/)?.[0] || ''
+                      } 
+                      // If just a number, add L- prefix
+                      else if (input.match(/^\d+$/)) {
+                        lockerNum = `L-${input.padStart(2, '0')}`
+                      }
+                      // If format is like "L01" without dash
+                      else if (input.match(/^L\d+$/)) {
+                        const num = input.substring(1)
+                        lockerNum = `L-${num.padStart(2, '0')}`
+                      }
+                      
+                      setSelectedLockerNumber(lockerNum)
                     }
-                    // If format is like "L01" without dash
-                    else if (input.match(/^L\d+$/)) {
-                      const num = input.substring(1)
-                      lockerNum = `L-${num.padStart(2, '0')}`
-                    }
-                    
-                    setSelectedLockerNumber(lockerNum)
                   }}
-                  placeholder="Scan locker key or enter number (e.g., L-01 or 1)..."
+                  placeholder={lockerInputMode === 'rfid' ? 'Scan locker RFID key...' : 'Enter locker number (e.g., L-01 or 1)...'}
                   className="w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-blue-500 outline-none"
                   disabled={!userData}
                 />
 
-                {selectedLockerNumber && (() => {
+                {lockerKeyInput && (() => {
                   const locker = lockers.find(l => l.locker_number === selectedLockerNumber)
                   const isAvailable = locker?.status === 'AVAILABLE'
                   
-                  if (!locker) {
+                  if (!locker || !selectedLockerNumber) {
                     return (
                       <div className="mt-4 bg-red-50 border border-red-200 rounded-lg p-3">
                         <div className="text-sm text-red-700">
                           <i className="fas fa-times-circle mr-1"></i>
-                          Locker <strong>{selectedLockerNumber}</strong> not found
+                          {lockerInputMode === 'rfid' 
+                            ? 'Locker with this RFID not found' 
+                            : `Locker ${selectedLockerNumber || 'not found'}`}
                         </div>
                       </div>
                     )
@@ -632,7 +692,7 @@ function StaffView({ lockers, onRefresh }: StaffViewProps) {
                   )
                 })()}
 
-                {lockerKeyInput && !selectedLockerNumber && (
+                {lockerKeyInput && !selectedLockerNumber && lockerInputMode === 'manual' && (
                   <div className="mt-2 text-xs text-red-600">
                     <i className="fas fa-exclamation-triangle mr-1"></i>
                     Invalid locker format. Use L-01, L01, or just 1
@@ -685,14 +745,34 @@ function StaffView({ lockers, onRefresh }: StaffViewProps) {
 
             <form onSubmit={handleExtendTime} className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Scan or enter locker number
-                </label>
+                <div className="flex items-center justify-between mb-2">
+                  <label className="block text-sm font-medium text-gray-700">
+                    Find Locker
+                  </label>
+                  <div className="flex gap-1 bg-gray-100 rounded p-1">
+                    <button
+                      type="button"
+                      onClick={() => setLockerInputMode('rfid')}
+                      className={`px-3 py-1 text-xs rounded transition-colors ${lockerInputMode === 'rfid' ? 'bg-orange-600 text-white' : 'text-gray-600 hover:bg-gray-200'}`}
+                    >
+                      <i className="fas fa-wifi mr-1"></i>
+                      RFID
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setLockerInputMode('manual')}
+                      className={`px-3 py-1 text-xs rounded transition-colors ${lockerInputMode === 'manual' ? 'bg-orange-600 text-white' : 'text-gray-600 hover:bg-gray-200'}`}
+                    >
+                      <i className="fas fa-keyboard mr-1"></i>
+                      Manual
+                    </button>
+                  </div>
+                </div>
                 <input
                   type="text"
                   value={scannerInput}
                   onChange={(e) => setScannerInput(e.target.value)}
-                  placeholder="Scan locker key or enter number (e.g., L-01 or 1)..."
+                  placeholder={lockerInputMode === 'rfid' ? 'Scan locker RFID key...' : 'Enter locker number (e.g., L-01 or 1)...'}
                   className="w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-orange-500 outline-none"
                   autoFocus
                 />
@@ -806,14 +886,34 @@ function StaffView({ lockers, onRefresh }: StaffViewProps) {
 
             <form onSubmit={handleReturnLocker} className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Scan or enter locker number
-                </label>
+                <div className="flex items-center justify-between mb-2">
+                  <label className="block text-sm font-medium text-gray-700">
+                    Find Locker
+                  </label>
+                  <div className="flex gap-1 bg-gray-100 rounded p-1">
+                    <button
+                      type="button"
+                      onClick={() => setLockerInputMode('rfid')}
+                      className={`px-3 py-1 text-xs rounded transition-colors ${lockerInputMode === 'rfid' ? 'bg-red-600 text-white' : 'text-gray-600 hover:bg-gray-200'}`}
+                    >
+                      <i className="fas fa-wifi mr-1"></i>
+                      RFID
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setLockerInputMode('manual')}
+                      className={`px-3 py-1 text-xs rounded transition-colors ${lockerInputMode === 'manual' ? 'bg-red-600 text-white' : 'text-gray-600 hover:bg-gray-200'}`}
+                    >
+                      <i className="fas fa-keyboard mr-1"></i>
+                      Manual
+                    </button>
+                  </div>
+                </div>
                 <input
                   type="text"
                   value={scannerInput}
                   onChange={(e) => setScannerInput(e.target.value)}
-                  placeholder="Scan locker key or enter number (e.g., L-01 or 1)..."
+                  placeholder={lockerInputMode === 'rfid' ? 'Scan locker RFID key...' : 'Enter locker number (e.g., L-01 or 1)...'}
                   className="w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-red-500 outline-none"
                   autoFocus
                 />

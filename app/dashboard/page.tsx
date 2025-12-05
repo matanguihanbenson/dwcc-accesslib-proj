@@ -851,7 +851,7 @@ export default function DashboardPage() {
           </p>
         </div>
         <Badge variant="outline">
-          {userRole.replace('_', ' ')}
+          {userRole?.replace('_', ' ') || 'User'}
         </Badge>
       </div>
 

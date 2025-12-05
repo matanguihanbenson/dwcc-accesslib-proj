@@ -61,16 +61,19 @@ export const POST = withAuth(
       }
 
       // Create notifications for all admins
+      const borrowerName = transaction.user?.full_name || 'Unknown'
+      const borrowerAccountId = transaction.user?.account_id || 'N/A'
+
       const notifications = adminUsers.map(admin => ({
         user_id: admin.user.user_id,
         type: NotificationType.PENDING_APPROVAL,
         title: 'Pending Borrow Request',
-        message: `${transaction.user.full_name} (${transaction.user.account_id}) has requested to borrow "${transaction.book.title}"${transaction.book.authors && transaction.book.authors.length > 0 ? ` by ${transaction.book.authors[0].name}` : ''}. Please review and approve.`,
+        message: `${borrowerName} (${borrowerAccountId}) has requested to borrow "${transaction.book.title}"${transaction.book.authors && transaction.book.authors.length > 0 ? ` by ${transaction.book.authors[0].name}` : ''}. Please review and approve.`,
         metadata: {
           transactionId: transaction.transaction_id,
           bookTitle: transaction.book.title,
-          borrowerName: transaction.user.full_name,
-          borrowerAccountId: transaction.user.account_id,
+          borrowerName,
+          borrowerAccountId,
           redirectUrl: '/books?tab=pending'
         }
       }))

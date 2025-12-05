@@ -10,9 +10,7 @@ const apiPrisma = new PrismaClient()
 
 export const GET = async (req: NextRequest) => {
   try {
-    console.log('=== DEPARTMENTS API DEBUG ===')
     const filters = getSearchParams(req)
-    console.log('Filters:', filters)
     
     const where: any = {}
     
@@ -32,18 +30,6 @@ export const GET = async (req: NextRequest) => {
       where.is_active = false
     }
     
-    console.log('Where clause:', JSON.stringify(where, null, 2))
-    
-    // First try a simple count with fresh client
-    const totalCount = await apiPrisma.department.count()
-    console.log('Total departments in database:', totalCount)
-    
-    // Try without any filters first
-    const allDepartments = await apiPrisma.department.findMany({
-      take: 5
-    })
-    console.log('Sample departments (no filters):', allDepartments.length)
-    
     const departments = await apiPrisma.department.findMany({
       where,
       include: {
@@ -53,6 +39,16 @@ export const GET = async (req: NextRequest) => {
             name: true,
             code: true
           }
+        },
+        _count: {
+          select: {
+            users: {
+              where: {
+                status: 'ACTIVE',
+                archived_at: null
+              }
+            }
+          }
         }
       },
       orderBy: {
@@ -60,11 +56,28 @@ export const GET = async (req: NextRequest) => {
       }
     })
     
-    console.log('Departments found with filters:', departments.length)
-    console.log('First department:', departments[0] || 'None')
-    console.log('=== END DEBUG ===')
+    // Transform to include user count
+    const transformedDepartments = departments.map(dept => ({
+      department_id: dept.department_id,
+      name: dept.name,
+      code: dept.code,
+      description: dept.description,
+      is_active: dept.is_active,
+      created_at: dept.created_at,
+      updated_at: dept.updated_at,
+      archived_at: dept.archived_at,
+      programs: dept.programs,
+      user_count: dept._count.users
+    }))
     
-    return createSuccessResponse(departments)
+    return NextResponse.json(
+      { success: true, data: transformedDepartments },
+      { 
+        headers: {
+          'Cache-Control': 'no-store, max-age=0'
+        }
+      }
+    )
   } catch (error) {
     console.error('Error fetching departments:', error)
     return createErrorResponse('Failed to fetch departments', 500)

@@ -152,6 +152,18 @@ export async function GET(request: NextRequest) {
               contact_number: true,
               account_id: true
             }
+          },
+          department: {
+            select: {
+              department_id: true,
+              name: true
+            }
+          },
+          office: {
+            select: {
+              office_id: true,
+              name: true
+            }
           }
         },
         orderBy: {
@@ -184,10 +196,10 @@ export async function GET(request: NextRequest) {
           (endDate.getTime() - dueDate.getTime()) / (1000 * 60 * 60 * 24)
         ) : 0
         
-        // Apply grace period
-        const daysOverdue = Math.max(0, totalDaysOverdue - gracePeriodDays)
+        // Days overdue should not subtract grace period - grace period is already applied when setting due_date
+        const daysOverdue = Math.max(0, totalDaysOverdue)
         
-        // Calculate penalty with grace period and max fine
+        // Calculate penalty with max fine cap
         const calculatedPenalty = Math.min(
           Math.max(Number(transaction.penalty), daysOverdue * bookFinePerDay),
           maxBookFine
@@ -347,7 +359,7 @@ export async function GET(request: NextRequest) {
         let calculatedPenalty = 0
         
         if (dueTime) {
-          // If due_time exists, calculate overdue from due_time
+          // If due_time exists (with extensions), calculate overdue from due_time
           const exceededMs = endTime.getTime() - dueTime.getTime()
           if (exceededMs > 0) {
             hoursOverdue = exceededMs / (1000 * 60 * 60)
@@ -357,9 +369,11 @@ export async function GET(request: NextRequest) {
             )
           }
         } else {
-          // No due_time, calculate from grace period free use
-          if (hoursUsed > gracePeriodHours) {
-            hoursOverdue = hoursUsed - gracePeriodHours
+          // No due_time, so due_time is implicitly borrow_time + grace_period
+          const implicitDueTime = new Date(borrowTime.getTime() + (gracePeriodHours * 60 * 60 * 1000))
+          const exceededMs = endTime.getTime() - implicitDueTime.getTime()
+          if (exceededMs > 0) {
+            hoursOverdue = exceededMs / (1000 * 60 * 60)
             calculatedPenalty = Math.min(
               Math.ceil(hoursOverdue) * lockerFinePerHour,
               maxLockerFine

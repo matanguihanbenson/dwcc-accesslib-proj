@@ -61,7 +61,7 @@ export class NotificationService {
       confirmButtonText: options?.confirmButtonText || 'Confirm',
       cancelButtonText: options?.cancelButtonText || 'Cancel',
     })
-    return result.isConfirmed
+    return { isConfirmed: result.isConfirmed }
   }
 
   static async confirmDelete(itemName: string = 'item') {

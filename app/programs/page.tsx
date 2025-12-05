@@ -27,6 +27,7 @@ interface Program {
   is_active: boolean
   created_at: string
   updated_at: string
+  user_count?: number
 }
 
 interface Department {
@@ -264,7 +265,7 @@ export default function ProgramsPage() {
                   <TableHead>Program</TableHead>
                   <TableHead>Code</TableHead>
                   <TableHead>Department</TableHead>
-                  <TableHead>Description</TableHead>
+                  <TableHead>Users</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead>Created</TableHead>
                   <TableHead>Actions</TableHead>
@@ -292,9 +293,9 @@ export default function ProgramsPage() {
                         )}
                       </TableCell>
                       <TableCell>
-                        <span className="text-sm text-gray-600">
-                          {program.description || 'No description'}
-                        </span>
+                        <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200">
+                          {program.user_count || 0} users
+                        </Badge>
                       </TableCell>
                       <TableCell>
                         <Badge variant={program.is_active ? 'success' : 'default'}>
@@ -307,18 +308,19 @@ export default function ProgramsPage() {
                           <Button
                             size="sm"
                             variant="outline"
-                            onClick={() => router.push(`/programs/${program.program_id}/edit`)}
-                            title="Edit Program"
+                            onClick={() => router.push(`/programs/${program.program_id}`)}
+                            title="See Details"
                           >
-                            <i className="fas fa-edit" />
+                            <i className="fas fa-eye mr-1" />
+                            <span className="text-xs">Details</span>
                           </Button>
                           <Button
                             size="sm"
                             variant="outline"
-                            onClick={() => router.push(`/programs/${program.program_id}`)}
-                            title="View Program"
+                            onClick={() => router.push(`/programs/${program.program_id}/edit`)}
+                            title="Edit Program"
                           >
-                            <i className="fas fa-eye" />
+                            <i className="fas fa-edit" />
                           </Button>
                         </div>
                       </TableCell>

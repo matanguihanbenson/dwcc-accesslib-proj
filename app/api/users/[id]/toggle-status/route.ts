@@ -43,6 +43,25 @@ export async function PATCH(
 
     const newStatus = userAccount.is_active ? false : true
 
+    // Check if trying to activate a deactivated ADMIN account
+    if (newStatus === true && userAccount.role === 'ADMIN') {
+      // Count currently active ADMIN accounts
+      const activeAdminCount = await prisma.userAccount.count({
+        where: {
+          role: 'ADMIN',
+          is_active: true
+        }
+      })
+
+      if (activeAdminCount >= 1) {
+        return createErrorResponse(
+          'Maximum number of active Library Admin accounts (1) has been reached. Please deactivate an existing admin before activating this one.',
+          400,
+          'ADMIN_LIMIT_REACHED'
+        )
+      }
+    }
+
     const updatedAccount = await prisma.userAccount.update({
       where: { id: userId },
       data: { is_active: newStatus },

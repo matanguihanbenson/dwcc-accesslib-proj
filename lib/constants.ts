@@ -17,7 +17,7 @@ export const USER_TYPES = {
 export const BOOK_STATUSES = {
   AVAILABLE: 'AVAILABLE' as const,
   BORROWED: 'BORROWED' as const,
-  MISSING: 'MISSING' as const,
+  LOST: 'LOST' as const,
   DAMAGED: 'DAMAGED' as const,
   ARCHIVED: 'ARCHIVED' as const,
 } as const
@@ -197,16 +197,28 @@ export const NAVIGATION_ITEMS: NavigationItem[] = [
     roles: [UserRole.SUPER_ADMIN]
   },
   {
+    name: 'Basic Education',
+    href: '/basic-education',
+    icon: 'fa-school',
+    roles: [UserRole.SUPER_ADMIN]
+  },
+  {
     name: 'Offices',
     href: '/offices',
     icon: 'fa-briefcase',
     roles: [UserRole.SUPER_ADMIN]
   },
   {
+    name: 'Holidays',
+    href: '/holidays',
+    icon: 'fa-calendar-times',
+    roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN]
+  },
+  {
     name: 'Reports',
     href: '/reports',
     icon: 'fa-chart-bar',
-    roles: [UserRole.ADMIN]
+    roles: [UserRole.ADMIN, UserRole.STAFF]
   },
   {
     name: 'Activity Logs',

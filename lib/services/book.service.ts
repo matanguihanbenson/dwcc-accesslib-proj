@@ -16,6 +16,7 @@ import {
 } from '@/types'
 import { validateCreateBook } from '@/lib/validations'
 import { AppError, NotFoundError, BusinessLogicError } from '@/lib/errors'
+import { generateAccessionNumbers } from '@/lib/accession-number'
 
 export class BookService extends BaseService {
   async createBook(data: CreateBookData, createdBy: number, createdByRole: UserRole): Promise<ServiceResult<Book>> {
@@ -98,6 +99,20 @@ export class BookService extends BaseService {
             links: true,
             digital_content: true
           }
+        })
+
+        // Generate accession numbers and create book copies
+        const copiesToCreate = data.copies_total || 1
+        const accessionNumbers = await generateAccessionNumbers(copiesToCreate)
+        
+        await tx.bookCopy.createMany({
+          data: accessionNumbers.map(accessionNumber => ({
+            book_id: createdBook.book_id,
+            accession_number: accessionNumber,
+            status: 'AVAILABLE' as const,
+            condition: 'GOOD' as const,
+            acquisition_date: new Date()
+          }))
         })
 
         return createdBook
@@ -559,6 +574,8 @@ export class BookService extends BaseService {
             } 
           },
           user: true,
+          department: true,
+          office: true,
         },
         customWhere
       )

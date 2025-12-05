@@ -22,7 +22,7 @@ interface OverdueBook {
     book_author: string
     category: string
   }
-  user: {
+  user?: {
     user_id: number
     full_name: string
     email: string
@@ -31,7 +31,16 @@ interface OverdueBook {
     department?: string
     contact_number?: string
     account_id: string
+  } | null
+  department?: {
+    department_id: number
+    name: string
   }
+  office?: {
+    office_id: number
+    name: string
+  }
+  borrower_representative?: string
 }
 
 interface OverdueLocker {
@@ -254,14 +263,17 @@ export default function OverdueManagementPage() {
   const filteredBooks = overdueData?.overdue_books?.filter(book => {
     const matchesSearch = 
       book.book.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      book.user.full_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      book.user.account_id.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      book.book.book_author.toLowerCase().includes(searchTerm.toLowerCase())
+      (book.user?.full_name || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (book.user?.account_id || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+      book.book.book_author.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (book.department?.name || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (book.office?.name || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (book.borrower_representative || '').toLowerCase().includes(searchTerm.toLowerCase())
 
     const matchesFilter = 
       filterType === 'all' ||
-      (filterType === 'student' && book.user.user_type === 'STUDENT') ||
-      (filterType === 'employee' && book.user.user_type === 'EMPLOYEE') ||
+      (filterType === 'student' && book.user?.user_type === 'STUDENT') ||
+      (filterType === 'employee' && book.user?.user_type === 'EMPLOYEE') ||
       (filterType === 'critical' && book.days_overdue > 30)
 
     return matchesSearch && matchesFilter

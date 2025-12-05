@@ -54,6 +54,24 @@ export async function PUT(
     const account = await prisma.userAccount.findUnique({ where: { id: accountId } })
     if (!account) return NextResponse.json({ error: 'User not found' }, { status: 404 })
 
+    // Check if trying to activate a deactivated ADMIN account
+    if (is_active === true && account.is_active === false && account.role === 'ADMIN') {
+      // Count currently active ADMIN accounts
+      const activeAdminCount = await prisma.userAccount.count({
+        where: {
+          role: 'ADMIN',
+          is_active: true
+        }
+      })
+
+      if (activeAdminCount >= 1) {
+        return NextResponse.json({ 
+          error: 'Maximum number of active Library Admin accounts (1) has been reached. Please deactivate an existing admin before activating this one.',
+          code: 'ADMIN_LIMIT_REACHED'
+        }, { status: 400 })
+      }
+    }
+
     const updated = await prisma.userAccount.update({
       where: { id: accountId },
       data: {

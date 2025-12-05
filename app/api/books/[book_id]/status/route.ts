@@ -32,7 +32,7 @@ export async function PATCH(
     }
 
     // Validate status value (align with schema BookStatus)
-    const validStatuses = ["AVAILABLE", "BORROWED", "MISSING", "DAMAGED"]
+    const validStatuses = ["AVAILABLE", "BORROWED", "LOST", "DAMAGED"]
     if (!validStatuses.includes(status)) {
       return NextResponse.json({ 
         error: "Invalid status value", 

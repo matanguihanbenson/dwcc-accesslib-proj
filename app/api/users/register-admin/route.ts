@@ -44,6 +44,20 @@ export const POST = withDuplicatePreventionByBody(
         }, { status: 400 })
       }
 
+      // Check admin limit (maximum 1 active ADMIN account)
+      const activeAdminCount = await prisma.userAccount.count({
+        where: {
+          role: UserRole.ADMIN,
+          is_active: true
+        }
+      })
+
+      if (activeAdminCount >= 1) {
+        return NextResponse.json({ 
+          error: 'Maximum number of Library Admin accounts (1) has been reached. Please deactivate an existing admin before creating a new one.' 
+        }, { status: 400 })
+      }
+
       // Check if user exists
       const user = await prisma.user.findUnique({
         where: { user_id: parseInt(user_id) }

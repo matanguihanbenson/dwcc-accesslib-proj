@@ -7,7 +7,7 @@ import { UserRole } from "@/types"
 
 export async function PATCH(
   request: NextRequest,
-  { params }: { params: Promise<{ transaction_id: string }> }
+  context: { params: Promise<{ transaction_id: string }> }
 ) {
   try {
     // Check authentication and authorization
@@ -22,10 +22,10 @@ export async function PATCH(
       return NextResponse.json({ error: "Access denied" }, { status: 403 })
     }
 
-    const resolvedParams = await params
-    const transactionId = parseInt(resolvedParams.transaction_id)
-    const body = await request.json()
-    const { reason } = body
+    const { transaction_id } = await context.params
+    const transactionId = parseInt(transaction_id)
+    const body = await request.json().catch(() => ({}))
+    const { reason } = body || {}
 
     // Get the transaction with related data
     const transaction = await prisma.bookTransaction.findUnique({
@@ -62,7 +62,7 @@ export async function PATCH(
 
     // Determine the transaction type for audit log
     const transactionType = transaction.borrow_date ? "return" : "borrow"
-    const auditDescription = `Rejected ${transactionType} request: "${transaction.book.title}" for user ${transaction.user.full_name} (${transaction.user.email})${reason ? ` - Reason: ${reason}` : ""}`
+    const auditDescription = `Rejected ${transactionType} request: "${transaction.book.title}" for user ${transaction.user?.full_name || 'Unknown'} (${transaction.user?.email || 'N/A'})${reason ? ` - Reason: ${reason}` : ""}`
 
     // Log the audit activity
     const currentUserAccount = await prisma.userAccount.findUnique({

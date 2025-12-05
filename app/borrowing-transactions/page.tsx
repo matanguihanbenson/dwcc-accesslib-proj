@@ -21,6 +21,7 @@ interface BookTransaction {
   condition_on_borrow: string | null
   condition_on_return: string | null
   notes: string | null
+  borrower_representative?: string | null
   book: {
     book_id: number
     title: string
@@ -28,12 +29,20 @@ interface BookTransaction {
     isbn?: string
     category?: { name: string }
   }
-  user: {
+  user?: {
     user_id: number
     account_id: string
     full_name: string
     user_type: string
-  }
+  } | null
+  department?: {
+    department_id: number
+    name: string
+  } | null
+  office?: {
+    office_id: number
+    name: string
+  } | null
   requestedBy?: {
     username: string
     role: string
@@ -455,15 +464,49 @@ export default function BorrowingTransactionsPage() {
                         {!userId && (
                           <td className="px-6 py-4 whitespace-nowrap">
                             <div className="text-sm">
-                              <div className="font-medium text-gray-900">
-                                {transaction.user.full_name}
-                              </div>
-                              <div className="text-gray-500">
-                                {transaction.user.account_id}
-                              </div>
-                              <div className="text-xs text-gray-400">
-                                {transaction.user.user_type}
-                              </div>
+                              {transaction.user ? (
+                                <>
+                                  <div className="font-medium text-gray-900">
+                                    {transaction.user.full_name}
+                                  </div>
+                                  <div className="text-gray-500">
+                                    {transaction.user.account_id}
+                                  </div>
+                                  <div className="text-xs text-gray-400">
+                                    {transaction.user.user_type}
+                                  </div>
+                                </>
+                              ) : transaction.department ? (
+                                <>
+                                  <div className="font-medium text-gray-900">
+                                    {transaction.department.name}
+                                  </div>
+                                  <div className="text-gray-500 text-xs">
+                                    Department
+                                  </div>
+                                  {transaction.borrower_representative && (
+                                    <div className="text-xs text-gray-400">
+                                      Rep: {transaction.borrower_representative}
+                                    </div>
+                                  )}
+                                </>
+                              ) : transaction.office ? (
+                                <>
+                                  <div className="font-medium text-gray-900">
+                                    {transaction.office.name}
+                                  </div>
+                                  <div className="text-gray-500 text-xs">
+                                    Office
+                                  </div>
+                                  {transaction.borrower_representative && (
+                                    <div className="text-xs text-gray-400">
+                                      Rep: {transaction.borrower_representative}
+                                    </div>
+                                  )}
+                                </>
+                              ) : (
+                                <div className="text-gray-400">N/A</div>
+                              )}
                             </div>
                           </td>
                         )}

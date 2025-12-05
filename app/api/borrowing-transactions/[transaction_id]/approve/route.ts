@@ -145,7 +145,7 @@ export const PATCH = withDuplicatePreventionByBody(
         return updated
       })
 
-      auditDescription = `Approved borrow request: "${transaction.book.title}" for user ${transaction.user.full_name} (${transaction.user.account_id})`
+      auditDescription = `Approved borrow request: "${transaction.book.title}" for user ${transaction.user?.full_name || 'Unknown'} (${transaction.user?.account_id || 'N/A'})`
 
     } else {
       // This is a return request
@@ -170,7 +170,7 @@ export const PATCH = withDuplicatePreventionByBody(
         return updated
       })
 
-      auditDescription = `Approved return request: "${transaction.book.title}" from user ${transaction.user.full_name} (${transaction.user.account_id})`
+      auditDescription = `Approved return request: "${transaction.book.title}" from user ${transaction.user?.full_name || 'Unknown'} (${transaction.user?.account_id || 'N/A'})`
     }
 
     // Log the transaction update for debugging

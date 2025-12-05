@@ -10,9 +10,7 @@ const apiPrisma = new PrismaClient()
 
 export const GET = async (req: NextRequest) => {
   try {
-    console.log('=== PROGRAMS API DEBUG ===')
     const filters = getSearchParams(req)
-    console.log('Filters:', filters)
     
     const where: any = {}
     
@@ -36,33 +34,49 @@ export const GET = async (req: NextRequest) => {
       where.is_active = false
     }
     
-    console.log('Where clause:', JSON.stringify(where, null, 2))
-    
-    // First try a simple count with fresh client
-    const totalCount = await apiPrisma.program.count()
-    console.log('Total programs in database:', totalCount)
-    
-    // Try without any filters first
-    const allPrograms = await apiPrisma.program.findMany({
-      take: 5
-    })
-    console.log('Sample programs (no filters):', allPrograms.length)
-    
     const programs = await apiPrisma.program.findMany({
       where,
       include: {
-        department: true
+        department: true,
+        _count: {
+          select: {
+            users: {
+              where: {
+                status: 'ACTIVE',
+                archived_at: null
+              }
+            }
+          }
+        }
       },
       orderBy: {
         created_at: 'desc'
       }
     })
     
-    console.log('Programs found with filters:', programs.length)
-    console.log('First program:', programs[0] || 'None')
-    console.log('=== END DEBUG ===')
+    // Transform to include user count
+    const transformedPrograms = programs.map(program => ({
+      program_id: program.program_id,
+      name: program.name,
+      code: program.code,
+      description: program.description,
+      department_id: program.department_id,
+      is_active: program.is_active,
+      created_at: program.created_at,
+      updated_at: program.updated_at,
+      archived_at: program.archived_at,
+      department: program.department,
+      user_count: program._count.users
+    }))
     
-    return createSuccessResponse(programs)
+    return NextResponse.json(
+      { success: true, data: transformedPrograms },
+      { 
+        headers: {
+          'Cache-Control': 'no-store, max-age=0'
+        }
+      }
+    )
   } catch (error) {
     console.error('Error fetching programs:', error)
     return createErrorResponse('Failed to fetch programs', 500)

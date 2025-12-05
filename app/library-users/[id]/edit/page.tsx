@@ -14,6 +14,7 @@ interface LibraryUser {
   first_name: string
   last_name: string
   middle_name?: string
+  suffix?: string
   full_name: string
   user_type: UserType
   department_id?: number
@@ -62,6 +63,7 @@ export default function EditLibraryUserPage() {
     first_name: '',
     last_name: '',
     middle_name: '',
+    suffix: '',
     account_id: '',
     user_type: 'STUDENT' as UserType,
     department_id: '',
@@ -122,6 +124,7 @@ export default function EditLibraryUserPage() {
           first_name: userData.first_name || '',
           last_name: userData.last_name || '',
           middle_name: userData.middle_name || '',
+          suffix: userData.suffix || '',
           account_id: userData.account_id,
           user_type: userData.user_type,
           department_id: userData.department_id?.toString() || '',
@@ -327,7 +330,7 @@ export default function EditLibraryUserPage() {
           </CardHeader>
           <CardContent>
             <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">
                     First Name *
@@ -358,13 +361,27 @@ export default function EditLibraryUserPage() {
 
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Middle Name <span className="text-gray-500 text-xs">(Optional)</span>
+                    Middle Name (Optional)
                   </label>
                   <input
                     type="text"
                     value={formData.middle_name}
                     onChange={(e) => handleInputChange('middle_name', e.target.value)}
                     placeholder="Enter middle name"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Suffix (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    value={formData.suffix}
+                    onChange={(e) => handleInputChange('suffix', e.target.value)}
+                    placeholder="Jr., Sr., III, etc."
+                    maxLength={10}
                     className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                   />
                 </div>

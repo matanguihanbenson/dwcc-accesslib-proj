@@ -58,6 +58,7 @@ export async function GET(req: NextRequest) {
       account_id: account.user?.account_id || account.username,
       role: account.role,
       status: account.is_active ? 'ACTIVE' : 'INACTIVE' as 'ACTIVE' | 'INACTIVE',
+      rfid_code: account.user?.rfid_code || null,
       user: {
         full_name: account.user?.full_name || 'Unknown',
         user_type: account.user?.user_type || 'UNKNOWN',

@@ -7,6 +7,9 @@ import { Modal } from '@/components/ui'
 import { useApiSWR, useApi } from '@/lib/hooks/useApi'
 import { useCacheManager } from '@/lib/hooks/useCacheManager'
 import { notify } from '@/lib/notification'
+import jsPDF from 'jspdf'
+import autoTable from 'jspdf-autotable'
+import * as XLSX from 'xlsx'
 
 
 interface ActivityLog {
@@ -33,7 +36,7 @@ export default function ActivityLogsPage() {
   const [authReady, setAuthReady] = useState(false)
   const [searchTerm, setSearchTerm] = useState('')
   const [actionFilter, setActionFilter] = useState('')
-  const [userTypeFilter, setUserTypeFilter] = useState('')
+  const [roleFilter, setRoleFilter] = useState('')
   const [currentPage, setCurrentPage] = useState(1)
   const [itemsPerPage, setItemsPerPage] = useState(25)
   const [dateRange, setDateRange] = useState({ start: '', end: '' })
@@ -41,9 +44,13 @@ export default function ActivityLogsPage() {
   const [showModal, setShowModal] = useState(false)
   const [isExportModalOpen, setIsExportModalOpen] = useState(false)
   const [isExporting, setIsExporting] = useState(false)
+  const [exportFormat, setExportFormat] = useState<'csv' | 'pdf' | 'excel'>('csv')
+  const [showExportDropdown, setShowExportDropdown] = useState(false)
   const [exportAction, setExportAction] = useState('')
-  const [exportUserType, setExportUserType] = useState('')
+  const [exportRole, setExportRole] = useState('')
   const [exportDateRange, setExportDateRange] = useState({ start: '', end: '' })
+  const [exportDatePreset, setExportDatePreset] = useState('')
+  const [uniqueActions, setUniqueActions] = useState<string[]>([])
 
   // Cache management
   const { invalidateUserData } = useCacheManager()
@@ -55,14 +62,14 @@ export default function ActivityLogsPage() {
     const params = new URLSearchParams()
     if (searchTerm) params.append('search', searchTerm)
     if (actionFilter) params.append('action', actionFilter)
-    if (userTypeFilter) params.append('userType', userTypeFilter)
+    if (roleFilter) params.append('role', roleFilter)
     if (dateRange.start) params.append('dateFrom', dateRange.start)
     if (dateRange.end) params.append('dateTo', dateRange.end)
     params.append('page', currentPage.toString())
     params.append('limit', itemsPerPage.toString())
     
     return `/api/activity-logs?${params.toString()}`
-  }, [authReady, searchTerm, actionFilter, userTypeFilter, dateRange.start, dateRange.end, currentPage, itemsPerPage])
+  }, [authReady, searchTerm, actionFilter, roleFilter, dateRange.start, dateRange.end, currentPage, itemsPerPage])
 
   // SWR for activity logs data
   const { 
@@ -121,6 +128,17 @@ export default function ActivityLogsPage() {
   useEffect(() => {
     if (authReady) {
       refreshLogs()
+      // Fetch unique actions
+      fetch('/api/activity-logs/actions', {
+        credentials: 'include'
+      })
+        .then(res => res.json())
+        .then(data => {
+          if (data.success && data.actions) {
+            setUniqueActions(data.actions)
+          }
+        })
+        .catch(err => console.error('Failed to fetch unique actions:', err))
     }
   }, [authReady, refreshLogs])
 
@@ -135,7 +153,7 @@ export default function ActivityLogsPage() {
 
   useEffect(() => {
     setCurrentPage(1)
-  }, [searchTerm, actionFilter, userTypeFilter, dateRange])
+  }, [searchTerm, actionFilter, roleFilter, dateRange])
 
   const getActionIcon = (action: string) => {
     switch (action.toLowerCase()) {
@@ -222,16 +240,16 @@ export default function ActivityLogsPage() {
     })
   }
 
-  const exportLogs = async () => {
+  const exportLogs = async (format: 'csv' | 'pdf' | 'excel') => {
     try {
       setIsExporting(true)
       const params = new URLSearchParams()
-      // Map action to query to leverage existing server filtering
-      if (exportAction) params.append('query', exportAction)
-      // Only privileged roles can filter by userType
+      // Use action parameter for filtering
+      if (exportAction) params.append('action', exportAction)
+      // Only privileged roles can filter by role
       const role = session?.user?.role as string | undefined
-      const canFilterUserType = role === 'ADMIN' || role === 'SUPER_ADMIN'
-      if (canFilterUserType && exportUserType) params.append('userType', exportUserType)
+      const canFilterRole = role === 'ADMIN' || role === 'SUPER_ADMIN'
+      if (canFilterRole && exportRole) params.append('role', exportRole)
       if (exportDateRange.start) params.append('dateFrom', exportDateRange.start)
       if (exportDateRange.end) params.append('dateTo', exportDateRange.end)
       // Request a high limit to include all filtered rows
@@ -250,29 +268,167 @@ export default function ActivityLogsPage() {
 
       const data = await response.json()
       const rows: ActivityLog[] = data.logs || data.data || []
+      const timestamp = new Date().toISOString().split('T')[0]
+      const dateRangeLabel = getDateRangeLabel(exportDateRange.start, exportDateRange.end)
+      
+      if (format === 'csv') {
+        const headerLines = [
+          'Divine Word College of Calapan Inc.',
+          'College Library',
+          'Activity Logs',
+          `Date Range: ${dateRangeLabel}`,
+          `Generated: ${new Date().toLocaleString('en-US', { dateStyle: 'long', timeStyle: 'short' })}`,
+          '',
+        ]
+        const headers = ['Date/Time', 'User', 'Account ID', 'Role', 'Action', 'Details', 'IP Address']
+        const csvContent = [
+          ...headerLines,
+          headers.join(','),
+          ...rows.map(log => [
+            formatDateTime(log.created_at),
+            `"${log.user?.full_name || 'Unknown'}"`,
+            log.user?.account_id || 'N/A',
+            log.user?.role || 'Unknown',
+            log.action,
+            `"${log.details || 'No details'}"`,
+            log.ip_address || 'N/A'
+          ].join(','))
+        ].join('\n')
 
-      const headers = ['Date/Time', 'User', 'Action', 'Details', 'IP Address']
-      const csvContent = [
-        headers.join(','),
-        ...rows.map(log => [
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
+        const link = document.createElement('a')
+        link.href = URL.createObjectURL(blob)
+        link.download = `activity_logs_${timestamp}.csv`
+        document.body.appendChild(link)
+        link.click()
+        document.body.removeChild(link)
+      } else if (format === 'excel') {
+        const worksheetData = [
+          ['Divine Word College of Calapan, Inc.'],
+          ['College Library'],
+          ['Activity Logs'],
+          [`Date Range: ${dateRangeLabel}`],
+          [`Generated: ${new Date().toLocaleString('en-US', { dateStyle: 'long', timeStyle: 'short' })}`],
+          [],
+          ['Date/Time', 'User', 'Account ID', 'Role', 'Action', 'Details', 'IP Address'],
+          ...rows.map(log => [
+            formatDateTime(log.created_at),
+            log.user?.full_name || 'Unknown',
+            log.user?.account_id || 'N/A',
+            log.user?.role || 'Unknown',
+            log.action,
+            log.details || 'No details',
+            log.ip_address || 'N/A'
+          ])
+        ]
+
+        const worksheet = XLSX.utils.aoa_to_sheet(worksheetData)
+        
+        // Merge cells for header
+        worksheet['!merges'] = [
+          { s: { r: 0, c: 0 }, e: { r: 0, c: 6 } }, // Divine Word College
+          { s: { r: 1, c: 0 }, e: { r: 1, c: 6 } }, // College Library
+          { s: { r: 2, c: 0 }, e: { r: 2, c: 6 } }, // Activity Logs
+          { s: { r: 3, c: 0 }, e: { r: 3, c: 6 } }, // Date Range
+          { s: { r: 4, c: 0 }, e: { r: 4, c: 6 } }, // Generated
+        ]
+
+        // Style header cells
+        const headerStyle = { alignment: { horizontal: 'center' }, font: { bold: true } }
+        worksheet['A1'].s = { ...headerStyle, font: { bold: true, sz: 16 } }
+        worksheet['A2'].s = { ...headerStyle, font: { bold: true, sz: 14 } }
+        worksheet['A3'].s = { ...headerStyle, font: { bold: true, sz: 12 } }
+        worksheet['A4'].s = { alignment: { horizontal: 'center' } }
+        worksheet['A5'].s = { alignment: { horizontal: 'center' } }
+        
+        worksheet['!cols'] = [
+          { width: 20 },
+          { width: 25 },
+          { width: 15 },
+          { width: 12 },
+          { width: 20 },
+          { width: 40 },
+          { width: 15 }
+        ]
+
+        const workbook = XLSX.utils.book_new()
+        XLSX.utils.book_append_sheet(workbook, worksheet, 'Activity Logs')
+        XLSX.writeFile(workbook, `activity_logs_${timestamp}.xlsx`)
+      } else if (format === 'pdf') {
+        const doc = new jsPDF('p', 'mm', 'a4')
+        const pageWidth = doc.internal.pageSize.getWidth()
+        
+        // Compact header (no logo) with space for fastening
+        doc.setFontSize(14)
+        doc.setFont('helvetica', 'bold')
+        doc.text('Divine Word College of Calapan, Inc.', pageWidth / 2, 18, { align: 'center' })
+        
+        doc.setFontSize(11)
+        doc.text('College Library', pageWidth / 2, 24, { align: 'center' })
+        
+        doc.setFontSize(10)
+        doc.setFont('helvetica', 'normal')
+        doc.text('Activity Logs', pageWidth / 2, 30, { align: 'center' })
+        
+        // Date range and generated info
+        doc.setFontSize(9)
+        doc.text(`Date Range: ${dateRangeLabel}`, pageWidth / 2, 36, { align: 'center' })
+        doc.text(`Generated: ${new Date().toLocaleString('en-US', { dateStyle: 'long', timeStyle: 'short' })}`, pageWidth / 2, 42, { align: 'center' })
+        
+        // Add a line separator
+        doc.setDrawColor(200, 200, 200)
+        doc.line(14, 48, pageWidth - 14, 48)
+        
+        const tableData = rows.map(log => [
           formatDateTime(log.created_at),
-          `"${log.user?.full_name || 'Unknown'} (${log.user?.account_id || 'N/A'})"`,
+          log.user?.full_name || 'Unknown',
+          log.user?.account_id || 'N/A',
+          log.user?.role || 'Unknown',
           log.action,
-          `"${log.details || 'No details'}"`,
-          log.ip_address || 'N/A'
-        ].join(','))
-      ].join('\n')
+          log.details || 'No details',
+        ])
 
-      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
-      const link = document.createElement('a')
-      link.href = URL.createObjectURL(blob)
-      link.download = `activity_logs_${new Date().toISOString().split('T')[0]}.csv`
-      document.body.appendChild(link)
-      link.click()
-      document.body.removeChild(link)
+        autoTable(doc, {
+          startY: 52,
+          head: [['Date/Time', 'User', 'Account ID', 'Role', 'Action', 'Details']],
+          body: tableData,
+          styles: { fontSize: 7, cellPadding: 1.2, overflow: 'linebreak' },
+          headStyles: { fillColor: [37, 99, 235], textColor: 255, fontStyle: 'bold' },
+          alternateRowStyles: { fillColor: [248, 250, 252] },
+          // Generous top margin on first page; smaller on subsequent pages
+          margin: { top: 52, left: 12, right: 12 },
+          didDrawPage: (data) => {
+            if (data.pageNumber > 1) {
+              // Reduce top margin for pages after the first
+              data.settings.margin.top = 20
+            }
+          },
+          columnStyles: {
+            0: { cellWidth: 24 },              // Date/Time
+            1: { cellWidth: 32 },              // User
+            2: { cellWidth: 20 },              // Account ID
+            3: { cellWidth: 18 },              // Role
+            4: { cellWidth: 24 },              // Action
+            5: { cellWidth: 54 },              // Details
+          },
+        })
+
+        // Add footer with page numbers
+        const pageCount = (doc as any).internal.getNumberOfPages()
+        for (let i = 1; i <= pageCount; i++) {
+          doc.setPage(i)
+          doc.setFontSize(8)
+          doc.text(`Page ${i} of ${pageCount}`, pageWidth / 2, doc.internal.pageSize.getHeight() - 10, { align: 'center' })
+        }
+
+        doc.save(`activity_logs_${timestamp}.pdf`)
+      }
+      
       setIsExportModalOpen(false)
+      await notify.success('Success', `Activity logs exported as ${format.toUpperCase()}`)
     } catch (e) {
       console.error('Export error', e)
+      await notify.error('Error', 'Failed to export activity logs')
     } finally {
       setIsExporting(false)
     }
@@ -281,6 +437,54 @@ export default function ActivityLogsPage() {
   const openLogModal = (log: ActivityLog) => {
     setSelectedLog(log)
     setShowModal(true)
+  }
+
+  // Helper function to get date range label
+  const getDateRangeLabel = (start: string, end: string) => {
+    const today = new Date()
+
+    if (!start && !end) return 'All Time'
+
+    // Check for today
+    const todayStr = today.toISOString().split('T')[0]
+    if (start === todayStr && (!end || end === todayStr)) {
+      return `Today (${new Date(start).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })})`
+    }
+
+    // Check for this week
+    const weekStart = new Date(today)
+    weekStart.setDate(today.getDate() - today.getDay())
+    const weekStartStr = weekStart.toISOString().split('T')[0]
+    if (start === weekStartStr && !end) {
+      return 'This Week'
+    }
+
+    // Check for this month
+    const monthStart = new Date(today.getFullYear(), today.getMonth(), 1)
+    const monthStartStr = monthStart.toISOString().split('T')[0]
+    if (start === monthStartStr && !end) {
+      return `${today.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}`
+    }
+
+    // Check for this year
+    const yearStart = new Date(today.getFullYear(), 0, 1)
+    const yearStartStr = yearStart.toISOString().split('T')[0]
+    if (start === yearStartStr && !end) {
+      return `${today.getFullYear()}`
+    }
+
+    // Custom range
+    if (start && end) {
+      return `${new Date(start).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })} - ${new Date(end).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`
+    }
+    if (start) {
+      return `From ${new Date(start).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}`
+    }
+    if (end) {
+      return `Until ${new Date(end).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}`
+    }
+
+    return 'All Time'
   }
 
   const closeLogModal = () => {
@@ -310,13 +514,56 @@ export default function ActivityLogsPage() {
             <h1 className="text-xl font-semibold text-gray-800">
               Activity Logs
             </h1>
-            <button 
-              onClick={() => setIsExportModalOpen(true)}
-              className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-md text-sm font-medium transition-colors"
-            >
-              <i className="fas fa-download mr-2"></i>
-              Export CSV
-            </button>
+            <div className="relative">
+              <button 
+                onClick={() => setShowExportDropdown(!showExportDropdown)}
+                className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-md text-sm font-medium transition-colors flex items-center gap-2"
+              >
+                <i className="fas fa-download"></i>
+                Export
+                <i className="fas fa-chevron-down text-xs"></i>
+              </button>
+              
+              {showExportDropdown && (
+                <div className="absolute right-0 mt-2 w-48 bg-white rounded-md shadow-lg z-10 border border-gray-200">
+                  <div className="py-1">
+                    <button
+                      onClick={() => {
+                        setExportFormat('csv')
+                        setShowExportDropdown(false)
+                        setIsExportModalOpen(true)
+                      }}
+                      className="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 flex items-center gap-2"
+                    >
+                      <i className="fas fa-file-csv text-green-600"></i>
+                      Export as CSV
+                    </button>
+                    <button
+                      onClick={() => {
+                        setExportFormat('excel')
+                        setShowExportDropdown(false)
+                        setIsExportModalOpen(true)
+                      }}
+                      className="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 flex items-center gap-2"
+                    >
+                      <i className="fas fa-file-excel text-green-700"></i>
+                      Export as Excel
+                    </button>
+                    <button
+                      onClick={() => {
+                        setExportFormat('pdf')
+                        setShowExportDropdown(false)
+                        setIsExportModalOpen(true)
+                      }}
+                      className="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 flex items-center gap-2"
+                    >
+                      <i className="fas fa-file-pdf text-red-600"></i>
+                      Export as PDF
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </div>
@@ -336,42 +583,27 @@ export default function ActivityLogsPage() {
                   className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                 >
                   <option value="">All Actions</option>
-                  <option value="LOGIN">Login</option>
-                  <option value="LOGOUT">Logout</option>
-                  <option value="LOGIN_FAILED">Login Failed</option>
-                  <option value="PROFILE_UPDATE">Profile Update</option>
-                  <option value="PASSWORD_CHANGE">Password Change</option>
-                  <option value="PASSWORD_RESET">Password Reset</option>
-                  <option value="STATUS_CHANGE">Status Change</option>
-                  <option value="BOOK_ADD">Book Add</option>
-                  <option value="BOOK_UPDATE">Book Update</option>
-                  <option value="BOOK_DELETE">Book Delete</option>
-                  <option value="BOOK_BORROW">Book Borrow</option>
-                  <option value="BOOK_RETURN">Book Return</option>
-                  <option value="USER_CREATE">User Create</option>
-                  <option value="USER_UPDATE">User Update</option>
-                  <option value="USER_DELETE">User Delete</option>
-                  <option value="USER_ACTIVATE">User Activate</option>
-                  <option value="USER_DEACTIVATE">User Deactivate</option>
-                  <option value="SYSTEM_CONFIG">System Config</option>
-                  <option value="BACKUP_CREATE">Backup Create</option>
-                  <option value="BACKUP_RESTORE">Backup Restore</option>
-                  <option value="MAINTENANCE">Maintenance</option>
+                  {uniqueActions.map(action => (
+                    <option key={action} value={action}>
+                      {action.replace(/_/g, ' ')}
+                    </option>
+                  ))}
                 </select>
               </div>
 
-              {/* User Type Filter */}
+              {/* Role Filter */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">User Type</label>
+                <label className="block text-sm font-medium text-gray-700 mb-1">User Role</label>
                 <select
-                  value={userTypeFilter}
-                  onChange={(e) => setUserTypeFilter(e.target.value)}
+                  value={roleFilter}
+                  onChange={(e) => setRoleFilter(e.target.value)}
                   className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                 >
-                  <option value="">All User Types</option>
-                  <option value="STUDENT">Student</option>
-                  <option value="EMPLOYEE">Employee</option>
-                  <option value="ALUMNI">Alumni</option>
+                  <option value="">All Roles</option>
+                  <option value="SUPER_ADMIN">Super Admin</option>
+                  <option value="ADMIN">Admin</option>
+                  <option value="STAFF">Staff</option>
+                  <option value="USER">User</option>
                 </select>
               </div>
 
@@ -463,7 +695,7 @@ export default function ActivityLogsPage() {
                   {currentLogs.length === 0 ? (
                     <tr>
                       <td colSpan={5} className="px-6 py-8 text-center text-gray-500">
-                        {searchTerm || actionFilter || userTypeFilter ? 'No activity logs found matching your filters.' : 'No activity logs found.'}
+                        {searchTerm || actionFilter || roleFilter ? 'No activity logs found matching your filters.' : 'No activity logs found.'}
                       </td>
                     </tr>
                   ) : (
@@ -766,7 +998,12 @@ export default function ActivityLogsPage() {
       )}
 
       {/* Export Filters Modal */}
-      <Modal isOpen={isExportModalOpen} onClose={() => setIsExportModalOpen(false)} title="Export Activity Logs" size="lg">
+      <Modal 
+        isOpen={isExportModalOpen} 
+        onClose={() => setIsExportModalOpen(false)} 
+        title={`Export Activity Logs as ${exportFormat.toUpperCase()}`}
+        size="lg"
+      >
         <div className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
@@ -777,66 +1014,129 @@ export default function ActivityLogsPage() {
                   className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                 >
                   <option value="">All Actions</option>
-                  <option value="LOGIN">Login</option>
-                  <option value="LOGOUT">Logout</option>
-                  <option value="LOGIN_FAILED">Login Failed</option>
-                  <option value="PROFILE_UPDATE">Profile Update</option>
-                  <option value="PASSWORD_CHANGE">Password Change</option>
-                  <option value="PASSWORD_RESET">Password Reset</option>
-                  <option value="STATUS_CHANGE">Status Change</option>
-                  <option value="BOOK_ADD">Book Add</option>
-                  <option value="BOOK_UPDATE">Book Update</option>
-                  <option value="BOOK_DELETE">Book Delete</option>
-                  <option value="BOOK_BORROW">Book Borrow</option>
-                  <option value="BOOK_RETURN">Book Return</option>
-                  <option value="USER_CREATE">User Create</option>
-                  <option value="USER_UPDATE">User Update</option>
-                  <option value="USER_DELETE">User Delete</option>
-                  <option value="USER_ACTIVATE">User Activate</option>
-                  <option value="USER_DEACTIVATE">User Deactivate</option>
-                  <option value="SYSTEM_CONFIG">System Config</option>
-                  <option value="BACKUP_CREATE">Backup Create</option>
-                  <option value="BACKUP_RESTORE">Backup Restore</option>
-                  <option value="MAINTENANCE">Maintenance</option>
+                  {uniqueActions.map(action => (
+                    <option key={action} value={action}>
+                      {action.replace(/_/g, ' ')}
+                    </option>
+                  ))}
                 </select>
               </div>
 
             {(session?.user?.role === 'ADMIN' || session?.user?.role === 'SUPER_ADMIN') && (
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">User Type</label>
+                <label className="block text-sm font-medium text-gray-700 mb-1">User Role</label>
                 <select
-                  value={exportUserType}
-                  onChange={(e) => setExportUserType(e.target.value)}
+                  value={exportRole}
+                  onChange={(e) => setExportRole(e.target.value)}
                   className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                 >
-                  <option value="">All User Types</option>
-                  <option value="STUDENT">Student</option>
-                  <option value="EMPLOYEE">Employee</option>
-                  <option value="ALUMNI">Alumni</option>
+                  <option value="">All Roles</option>
+                  <option value="SUPER_ADMIN">Super Admin</option>
+                  <option value="ADMIN">Admin</option>
+                  <option value="STAFF">Staff</option>
+                  <option value="USER">User</option>
                 </select>
               </div>
             )}
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Start Date</label>
-              <input
-                type="date"
-                value={exportDateRange.start}
-                onChange={(e) => setExportDateRange(prev => ({ ...prev, start: e.target.value }))}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-              />
+          {/* Date Range Presets */}
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">Quick Date Range</label>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+              <button
+                onClick={() => {
+                  const today = new Date().toISOString().split('T')[0]
+                  setExportDateRange({ start: today, end: today })
+                  setExportDatePreset('today')
+                }}
+                className={`px-3 py-2 text-sm border rounded-md transition-colors ${
+                  exportDatePreset === 'today'
+                    ? 'border-blue-500 bg-blue-50 text-blue-700 font-medium'
+                    : 'border-gray-300 hover:bg-gray-50'
+                }`}
+              >
+                Today
+              </button>
+              <button
+                onClick={() => {
+                  const today = new Date()
+                  const weekStart = new Date(today)
+                  weekStart.setDate(today.getDate() - today.getDay())
+                  setExportDateRange({ start: weekStart.toISOString().split('T')[0], end: '' })
+                  setExportDatePreset('week')
+                }}
+                className={`px-3 py-2 text-sm border rounded-md transition-colors ${
+                  exportDatePreset === 'week'
+                    ? 'border-blue-500 bg-blue-50 text-blue-700 font-medium'
+                    : 'border-gray-300 hover:bg-gray-50'
+                }`}
+              >
+                This Week
+              </button>
+              <button
+                onClick={() => {
+                  const today = new Date()
+                  const monthStart = new Date(today.getFullYear(), today.getMonth(), 1)
+                  setExportDateRange({ start: monthStart.toISOString().split('T')[0], end: '' })
+                  setExportDatePreset('month')
+                }}
+                className={`px-3 py-2 text-sm border rounded-md transition-colors ${
+                  exportDatePreset === 'month'
+                    ? 'border-blue-500 bg-blue-50 text-blue-700 font-medium'
+                    : 'border-gray-300 hover:bg-gray-50'
+                }`}
+              >
+                This Month
+              </button>
+              <button
+                onClick={() => {
+                  const today = new Date()
+                  const yearStart = new Date(today.getFullYear(), 0, 1)
+                  setExportDateRange({ start: yearStart.toISOString().split('T')[0], end: '' })
+                  setExportDatePreset('year')
+                }}
+                className={`px-3 py-2 text-sm border rounded-md transition-colors ${
+                  exportDatePreset === 'year'
+                    ? 'border-blue-500 bg-blue-50 text-blue-700 font-medium'
+                    : 'border-gray-300 hover:bg-gray-50'
+                }`}
+              >
+                This Year
+              </button>
             </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">End Date</label>
-              <input
-                type="date"
-                value={exportDateRange.end}
-                onChange={(e) => setExportDateRange(prev => ({ ...prev, end: e.target.value }))}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-              />
+          </div>
+
+          {/* Custom Date Range */}
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">Custom Date Range</label>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs text-gray-600 mb-1">Start Date</label>
+                <input
+                  type="date"
+                  value={exportDateRange.start}
+                  onChange={(e) => {
+                    setExportDateRange(prev => ({ ...prev, start: e.target.value }))
+                    setExportDatePreset('')
+                  }}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                />
+              </div>
+              <div>
+                <label className="block text-xs text-gray-600 mb-1">End Date</label>
+                <input
+                  type="date"
+                  value={exportDateRange.end}
+                  onChange={(e) => {
+                    setExportDateRange(prev => ({ ...prev, end: e.target.value }))
+                    setExportDatePreset('')
+                  }}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                />
+              </div>
             </div>
+            <p className="text-xs text-gray-500 mt-1">Leave end date empty to include all logs from start date to present</p>
           </div>
 
           <div className="flex justify-end space-x-2 pt-2">
@@ -848,11 +1148,11 @@ export default function ActivityLogsPage() {
               Cancel
             </button>
             <button
-              onClick={exportLogs}
+              onClick={() => exportLogs(exportFormat)}
               className={`px-4 py-2 text-sm rounded-md text-white ${isExporting ? 'bg-green-400' : 'bg-green-600 hover:bg-green-700'}`}
               disabled={isExporting}
             >
-              {isExporting ? 'Exporting...' : 'Export CSV'}
+              {isExporting ? 'Exporting...' : `Export ${exportFormat.toUpperCase()}`}
             </button>
           </div>
         </div>

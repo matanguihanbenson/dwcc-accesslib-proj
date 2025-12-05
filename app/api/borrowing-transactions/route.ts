@@ -161,27 +161,44 @@ export const POST = withAuth(
     async (req: NextRequest, session: any) => {
       try {
         const body = await req.json()
-        const { isbn, book_id, user_id, department_id, office_id, borrower_representative, due_date, condition_on_borrow, notes } = body || {}
+        const { accession_number, user_id, department_id, office_id, borrower_representative, due_date, condition_on_borrow, notes } = body || {}
 
         // Validate that at least one borrower type is specified
         if (!user_id && !department_id && !office_id) {
           return createErrorResponse('At least one of user_id, department_id, or office_id is required', 400, 'VALIDATION_ERROR')
         }
 
-        if (!isbn && !book_id) {
-          return createErrorResponse('Either isbn or book_id is required', 400, 'VALIDATION_ERROR')
+        if (!accession_number) {
+          return createErrorResponse('Accession number is required', 400, 'VALIDATION_ERROR')
         }
 
-        // Find the book first
-        const book = await prisma.book.findFirst({
-          where: isbn ? { isbn } : { book_id: Number(book_id) }
+        // Find the book copy by accession number
+        const bookCopy = await prisma.bookCopy.findUnique({
+          where: { accession_number: accession_number.toUpperCase() },
+          include: { book: true }
         })
 
-        if (!book) {
-          return createErrorResponse(`Book not found`, 404, 'BOOK_NOT_FOUND')
+        if (!bookCopy) {
+          return createErrorResponse(`Book copy not found with this accession number`, 404, 'BOOK_COPY_NOT_FOUND')
         }
 
-        // Check for existing pending or active transaction for this borrower and book
+        // Check if this specific copy is already borrowed
+        const existingCopyTransaction = await prisma.bookTransaction.findFirst({
+          where: {
+            copy_id: bookCopy.copy_id,
+            status: {
+              in: ['PENDING_APPROVAL', 'ACTIVE']
+            }
+          }
+        })
+
+        if (existingCopyTransaction) {
+          return createErrorResponse('This book copy is already borrowed or reserved', 400, 'COPY_ALREADY_BORROWED')
+        }
+
+        const book = bookCopy.book
+
+        // Check for existing pending or active transaction for this borrower and this book title
         const existingWhere: any = {
           book_id: book.book_id,
           status: {
@@ -245,8 +262,9 @@ export const POST = withAuth(
           }
         }
 
-        if (!book) {
-          return createErrorResponse('Book not found', 404, 'NOT_FOUND')
+        // Check if book copy is available
+        if (bookCopy.status !== 'AVAILABLE') {
+          return createErrorResponse(`Book copy is ${bookCopy.status.toLowerCase()} and cannot be borrowed`, 400, 'COPY_NOT_AVAILABLE')
         }
 
         // Check if book is available for borrowing using the status manager
@@ -266,6 +284,7 @@ export const POST = withAuth(
         // Create pending approval transaction
         const transactionData: any = {
           book_id: book.book_id,
+          copy_id: bookCopy.copy_id,
           due_date: due_date ? new Date(due_date) : null,
           status: 'PENDING_APPROVAL',
           requested_by: requestedByUserId,
@@ -342,8 +361,8 @@ export const POST = withAuth(
             let borrowerIdentifier = ''
             
             if (transaction.user) {
-              borrowerName = transaction.user.full_name
-              borrowerIdentifier = transaction.user.account_id
+              borrowerName = transaction.user.full_name || 'Unknown'
+              borrowerIdentifier = transaction.user.account_id || 'N/A'
             } else if (transaction.department) {
               borrowerName = transaction.department.name
               borrowerIdentifier = transaction.department.code
@@ -389,7 +408,7 @@ export const POST = withAuth(
     },
     {
       ttl: 15000, // 15 seconds prevention window for borrowing
-      keyFields: ['book_id', 'isbn', 'user_id', 'department_id', 'office_id'] // Key fields for duplicate detection
+      keyFields: ['accession_number', 'user_id', 'department_id', 'office_id'] // Key fields for duplicate detection
     }
   ),
   [UserRole.STAFF]

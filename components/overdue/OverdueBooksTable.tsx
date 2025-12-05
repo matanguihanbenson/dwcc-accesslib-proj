@@ -21,7 +21,7 @@ interface OverdueBook {
     book_author: string
     category: string
   }
-  user: {
+  user?: {
     full_name: string
     email: string
     user_type: string
@@ -29,7 +29,16 @@ interface OverdueBook {
     department?: string
     contact_number?: string
     account_id: string
+  } | null
+  department?: {
+    department_id: number
+    name: string
   }
+  office?: {
+    office_id: number
+    name: string
+  }
+  borrower_representative?: string
 }
 
 interface OverdueBooksTableProps {
@@ -276,14 +285,23 @@ export default function OverdueBooksTable({ books, onRefresh, userEmail }: Overd
                       <div className="font-semibold text-gray-900 mb-1">{book.book.title}</div>
                       <div className="text-gray-600">by {book.book.book_author}</div>
                       <div className="text-xs text-gray-500 mt-1">
-                        <span className={`inline-flex px-2 py-1 rounded-full text-xs font-medium ${getUserTypeBadge(book.user.user_type)}`}>
-                          {book.user.user_type}
+                        <span className={`inline-flex px-2 py-1 rounded-full text-xs font-medium ${getUserTypeBadge(book.user?.user_type || 'STUDENT')}`}>
+                          {book.user?.user_type || 'N/A'}
                         </span>
                       </div>
                     </div>
                     <div className="mt-2 text-sm text-gray-900">
-                      <div className="font-medium">{book.user.full_name}</div>
-                      <div className="text-xs text-gray-500">ID: {book.user.account_id}</div>
+                      <div className="font-medium">
+                        {book.user?.full_name || 
+                         (book.department ? `${book.department.name}${book.borrower_representative ? ` (${book.borrower_representative})` : ''}` : '') ||
+                         (book.office ? `${book.office.name}${book.borrower_representative ? ` (${book.borrower_representative})` : ''}` : '') ||
+                         'Unknown User'}
+                      </div>
+                      <div className="text-xs text-gray-500">
+                        {book.user ? `ID: ${book.user.account_id}` : 
+                         book.department ? `Department Borrowing` :
+                         book.office ? `Office Borrowing` : 'N/A'}
+                      </div>
                     </div>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
@@ -323,21 +341,21 @@ export default function OverdueBooksTable({ books, onRefresh, userEmail }: Overd
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div className="text-sm text-gray-900">
-                      {book.user.email && (
+                      {book.user?.email && (
                         <div className="truncate max-w-xs" title={book.user.email}>
-                          <i className="fas fa-envelope mr-1"></i>
+                          <i className="fas fa-envelope text-gray-400 mr-2"></i>
                           {book.user.email}
                         </div>
                       )}
-                      {book.user.contact_number && (
+                      {book.user?.contact_number && (
                         <div>
-                          <i className="fas fa-phone mr-1"></i>
+                          <i className="fas fa-phone text-gray-400 mr-2"></i>
                           {book.user.contact_number}
                         </div>
                       )}
-                      {(book.user.course || book.user.department) && (
+                      {(book.user?.course || book.user?.department) && (
                         <div className="text-xs text-gray-500 mt-1">
-                          {book.user.course || book.user.department}
+                          {book.user?.course || book.user?.department}
                         </div>
                       )}
                     </div>
@@ -359,7 +377,7 @@ export default function OverdueBooksTable({ books, onRefresh, userEmail }: Overd
                         </button>
                       )}
                       
-                      {book.user.email && (
+                      {book.user?.email && (
                         <button
                           onClick={() => handleSendReminder(book)}
                           className="text-blue-600 hover:text-blue-900 px-2 py-1 text-sm border border-blue-600 hover:bg-blue-50 rounded transition-colors"
@@ -401,7 +419,12 @@ export default function OverdueBooksTable({ books, onRefresh, userEmail }: Overd
           isOpen={paymentModal.isOpen}
           onClose={() => setPaymentModal({ isOpen: false, item: null })}
           onConfirm={handlePaymentSubmit}
-          userName={paymentModal.item.user.full_name}
+          userName={
+            paymentModal.item.user?.full_name || 
+            (paymentModal.item.department ? `${paymentModal.item.department.name}${paymentModal.item.borrower_representative ? ` (${paymentModal.item.borrower_representative})` : ''}` : '') ||
+            (paymentModal.item.office ? `${paymentModal.item.office.name}${paymentModal.item.borrower_representative ? ` (${paymentModal.item.borrower_representative})` : ''}` : '') ||
+            'Unknown User'
+          }
           penaltyAmount={paymentModal.item.remaining_balance || paymentModal.item.calculated_penalty}
           transactionType="BOOK"
           remainingBalance={paymentModal.item.remaining_balance}
@@ -416,11 +439,11 @@ export default function OverdueBooksTable({ books, onRefresh, userEmail }: Overd
             onRefresh()
           }}
           user={{
-            user_id: notificationModal.book.user.user_id || 0,
-            full_name: notificationModal.book.user.full_name,
-            account_id: notificationModal.book.user.account_id,
-            email: notificationModal.book.user.email,
-            user_type: notificationModal.book.user.user_type
+            user_id: notificationModal.book.user?.user_id || 0,
+            full_name: notificationModal.book.user?.full_name || 'Unknown',
+            account_id: notificationModal.book.user?.account_id || 'N/A',
+            email: notificationModal.book.user?.email || '',
+            user_type: notificationModal.book.user?.user_type || 'STUDENT'
           }}
           overdueType="BOOK"
           itemDetails={{

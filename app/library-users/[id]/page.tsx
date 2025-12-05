@@ -218,13 +218,15 @@ export default function LibraryUserViewPage() {
               </div>
             </div>
             <div className="flex items-center space-x-3">
-              <Button
-                variant="outline"
-                onClick={() => router.push(`/library-users/${userId}/edit`)}
-              >
-                <i className="fas fa-edit mr-2" />
-                Edit User
-              </Button>
+              {session?.user?.role === UserRole.SUPER_ADMIN && (
+                <Button
+                  variant="outline"
+                  onClick={() => router.push(`/library-users/${userId}/edit`)}
+                >
+                  <i className="fas fa-edit mr-2" />
+                  Edit User
+                </Button>
+              )}
             </div>
           </div>
         </div>

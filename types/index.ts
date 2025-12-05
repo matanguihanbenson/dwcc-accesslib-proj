@@ -8,7 +8,9 @@ import {
   PenaltyType,
   ConfigDataType,
   OverdueTransactionType,
-  OverdueSettlementStatus
+  OverdueSettlementStatus,
+  EducationLevel,
+  ExportJobStatus
 } from '@prisma/client'
 
 // Temporary enums until Prisma client includes them after migration
@@ -110,8 +112,13 @@ export interface LibraryUser {
   first_name: string
   last_name: string
   middle_name?: string
+  suffix?: string
   full_name?: string
   user_type: UserType
+  education_level?: EducationLevel
+  grade_level_id?: number
+  section_id?: number
+  strand_id?: number
   course?: string
   department?: string
   office_id?: number
@@ -419,13 +426,46 @@ export interface SystemConfig {
   updated_at: Date
 }
 
+export interface Holiday {
+  holiday_id: number
+  name: string
+  date: Date
+  end_date?: Date | null
+  description?: string
+  is_recurring: boolean
+  start_time?: string
+  end_time?: string
+  is_active: boolean
+  created_at: Date
+  updated_at: Date
+}
+
+export interface CreateHolidayData {
+  name: string
+  date: Date | string
+  end_date?: Date | string
+  description?: string
+  is_recurring?: boolean
+  start_time?: string
+  end_time?: string
+}
+
+export interface UpdateHolidayData extends Partial<CreateHolidayData> {
+  is_active?: boolean
+}
+
 export interface CreateUserData {
   first_name: string
   last_name: string
   middle_name?: string
+  suffix?: string
   full_name?: string
   account_id: string
   user_type: UserType
+  education_level?: EducationLevel
+  grade_level_id?: number
+  section_id?: number
+  strand_id?: number
   department_id?: number
   program_id?: number
   office_id?: number
@@ -447,7 +487,12 @@ export interface UpdateUserData {
   first_name?: string
   last_name?: string
   middle_name?: string
+  suffix?: string
   full_name?: string
+  education_level?: EducationLevel
+  grade_level_id?: number
+  section_id?: number
+  strand_id?: number
   course?: string
   department?: string
   year_level?: string
@@ -623,6 +668,8 @@ export interface SearchFilters {
   category?: string
   status?: string
   userType?: UserType
+  role?: UserRole
+  action?: string
   departmentId?: string
   programId?: string
   department?: string
@@ -726,3 +773,116 @@ export {
   OverdueTransactionType,
   OverdueSettlementStatus
 }
+// Basic Education Types
+export interface Strand {
+  strand_id: number
+  name: string
+  code: string
+  abbreviation: string
+  is_active: boolean
+  created_at: Date
+  updated_at: Date
+  archived_at?: Date
+}
+
+export interface GradeLevel {
+  grade_level_id: number
+  name: string
+  code: string
+  level_number: number
+  education_level: EducationLevel
+  is_active: boolean
+  created_at: Date
+  updated_at: Date
+  archived_at?: Date
+}
+
+export interface Section {
+  section_id: number
+  grade_level_id: number
+  strand_id?: number
+  name: string
+  is_active: boolean
+  created_at: Date
+  updated_at: Date
+  archived_at?: Date
+  grade_level?: GradeLevel
+  strand?: Strand
+}
+
+// Export Types
+export type ExportFormat = 'excel' | 'csv' | 'pdf'
+
+export interface ExportJob {
+  job_id: number
+  user_id: number
+  filters: string
+  columns: string
+  format: string
+  status: ExportJobStatus
+  file_url?: string
+  error_message?: string
+  created_at: Date
+  completed_at?: Date
+}
+
+export interface ExportOptions {
+  filters: Record<string, any>
+  columns: string[]
+  format: ExportFormat
+}
+
+// Entrance/Exit Control Report Types
+export interface EntranceExitTimeRangeData {
+  timeRange: string
+  admin: number
+  faculty: number
+  employee: number
+  guest: number
+  alumni: number
+  basicEducation: number
+  collegeStudents: number
+  total: number
+}
+
+export interface EntranceExitReportData {
+  month: number
+  year: number
+  timeRangeData: EntranceExitTimeRangeData[]
+  summary: {
+    totalEntries: number
+    peakTimeRange: string
+    averagePerHour: number
+  }
+}
+
+// Locker Statistics Report Types
+export interface LockerStatisticsReportData {
+  month: number
+  year: number
+  dailyData: Array<{
+    date: string
+    dayOfWeek: string
+    dayOfMonth: number
+    hours: Record<number, number>
+    total: number
+    uniqueCount?: number
+    holiday?: { name: string; description?: string | null }
+  }>
+  hourlyTotals: Record<number, number>
+  hourlyAverages?: Record<number, number>
+  peakHours?: Array<{ hour: number; count: number }>
+  userTypeStats: Record<string, number>
+  summary: {
+    totalAssignments: number
+    totalDays: number
+    averagePerDay: number
+    maxOccupancy?: number
+    averageOccupancy?: number
+    peakHour?: number
+    totalUniqueUsers?: number
+  }
+}
+
+// Re-export Prisma enums
+export { EducationLevel, ExportJobStatus }

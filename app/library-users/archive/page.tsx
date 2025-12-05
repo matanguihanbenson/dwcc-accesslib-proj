@@ -293,7 +293,7 @@ export default function LibraryUsersArchivePage() {
                           <Button
                             size="sm"
                             variant="outline"
-                            onClick={() => handleUnarchiveUser(user.user_id, user.full_name)}
+                            onClick={() => handleUnarchiveUser(user.user_id, user.full_name || 'Unknown')}
                             className="h-7 w-7 p-0 text-green-600 hover:text-green-900 border-green-600 hover:bg-green-50"
                             title="Restore User"
                             disabled={unarchiveLoading}

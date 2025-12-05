@@ -42,18 +42,33 @@ export class UserService extends BaseService {
       }
 
       // Construct full_name from parts if not provided
-      const full_name = data.full_name || [data.first_name, data.middle_name, data.last_name]
-        .filter(part => part && part.trim())
-        .join(' ')
+      const full_name = data.full_name || (() => {
+        const nameParts = [data.first_name, data.middle_name, data.last_name]
+          .filter(part => part && part.trim())
+          .join(' ')
+        
+        // Append suffix with comma if present
+        return data.suffix && data.suffix.trim() 
+          ? `${nameParts}, ${data.suffix.trim()}` 
+          : nameParts
+      })()
+
+      // Remove UI-only fields that don't exist in the database schema
+      const { student_category, basic_ed_level, ...dbData } = data as any
 
       const user = await this.create<LibraryUser>(prisma.user, {
-        ...data,
+        ...dbData,
         account_id: data.account_id || generateAccountId(data.user_type),
         full_name,
         // Normalize optional empty strings to null to satisfy DB constraints
         middle_name: data.middle_name ? data.middle_name : null,
+        suffix: data.suffix ? data.suffix : null,
         department_id: data.department_id ? data.department_id : null,
         program_id: data.program_id ? data.program_id : null,
+        office_id: (data as any).office_id ? (data as any).office_id : null,
+        grade_level_id: (data as any).grade_level_id ? parseInt((data as any).grade_level_id) : null,
+        section_id: (data as any).section_id ? parseInt((data as any).section_id) : null,
+        strand_id: (data as any).strand_id ? parseInt((data as any).strand_id) : null,
         year_level: data.year_level ? data.year_level : null,
         email: data.email ? data.email : null,
         rfid_code: data.rfid_code ? data.rfid_code : null,

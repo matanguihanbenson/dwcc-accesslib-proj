@@ -30,6 +30,7 @@ function RegisterAdminPage() {
   const [firstName, setFirstName] = useState('')
   const [lastName, setLastName] = useState('')
   const [middleName, setMiddleName] = useState('')
+  const [suffix, setSuffix] = useState('')
   const [email, setEmail] = useState('')
   const [userType, setUserType] = useState('EMPLOYEE')
   const [departmentId, setDepartmentId] = useState('')
@@ -42,10 +43,13 @@ function RegisterAdminPage() {
   const [confirmPassword, setConfirmPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
+  const [passwordError, setPasswordError] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [departments, setDepartments] = useState<Department[]>([])
   const [programs, setPrograms] = useState<Program[]>([])
   const [offices, setOffices] = useState<any[]>([])
+  const [adminCount, setAdminCount] = useState<number | null>(null)
+  const [checkingLimit, setCheckingLimit] = useState(true)
 
   useEffect(() => {
     const checkAuth = async () => {
@@ -74,8 +78,34 @@ function RegisterAdminPage() {
     if (authReady) {
       fetchDepartments()
       fetchOffices()
+      checkAdminLimit()
     }
   }, [authReady])
+
+  const checkAdminLimit = async () => {
+    try {
+      const response = await fetch('/api/admin-accounts', {
+        credentials: 'include',
+      })
+      if (response.ok) {
+        const data = await response.json()
+        const activeAdmins = data.filter((admin: any) => admin.status === 'ACTIVE').length
+        setAdminCount(activeAdmins)
+        
+        if (activeAdmins >= 1) {
+          await notify.error(
+            'Maximum Limit Reached',
+            'Only 1 Library Admin account is allowed. Please deactivate the existing admin before creating a new one.'
+          )
+          router.push('/admin-accounts')
+        }
+      }
+    } catch (error) {
+      console.error('Error checking admin limit:', error)
+    } finally {
+      setCheckingLimit(false)
+    }
+  }
 
   const fetchDepartments = async () => {
     try {
@@ -148,14 +178,25 @@ function RegisterAdminPage() {
       return
     }
 
+    // Final check for admin limit before submission
+    if (adminCount !== null && adminCount >= 1) {
+      await notify.error(
+        'Maximum Limit Reached',
+        'Only 1 Library Admin account is allowed. Cannot create another admin.'
+      )
+      router.push('/admin-accounts')
+      return
+    }
+
     try {
       setSubmitting(true)
       notify.loading('Creating admin account...')
       
       // Construct full_name from name parts
-      const full_name = [firstName, middleName, lastName]
+      const nameParts = [firstName, middleName, lastName]
         .filter(part => part.trim())
         .join(' ')
+      const full_name = suffix.trim() ? `${nameParts}, ${suffix.trim()}` : nameParts
       
       const response = await fetch('/api/admin-accounts', {
         method: 'POST',
@@ -179,7 +220,10 @@ function RegisterAdminPage() {
 
       if (response.ok) {
         await notify.success('Success', 'Admin account created successfully')
-        router.push('/admin-accounts')
+        // Redirect to admin accounts page
+        setTimeout(() => {
+          router.push('/admin-accounts')
+        }, 500)
       } else {
         const errorData = await response.json()
         await notify.error('Error', errorData.error || 'Failed to create admin account')
@@ -193,13 +237,13 @@ function RegisterAdminPage() {
     }
   }
 
-  if (!authReady) {
+  if (!authReady || checkingLimit) {
     return (
       <div className="px-6 py-4">
         <div className="flex items-center justify-center h-64">
           <div className="text-center">
             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-2"></div>
-            <div className="text-sm text-gray-600">Checking authentication...</div>
+            <div className="text-sm text-gray-600">{checkingLimit ? 'Checking admin limit...' : 'Checking authentication...'}</div>
           </div>
         </div>
       </div>
@@ -244,7 +288,7 @@ function RegisterAdminPage() {
           <CardContent>
             <form onSubmit={handleSubmit} className="space-y-4">
               {/* Name Fields */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">
                     First Name *
@@ -286,6 +330,19 @@ function RegisterAdminPage() {
                     disabled={submitting}
                   />
                 </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Suffix (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    value={suffix}
+                    onChange={(e) => setSuffix(e.target.value)}
+                    placeholder="Jr., Sr., III, etc."
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    disabled={submitting}
+                  />
+                </div>
               </div>
 
               {/* Email */}
@@ -315,7 +372,6 @@ function RegisterAdminPage() {
                   disabled={submitting}
                 >
                   <option value="EMPLOYEE">Employee</option>
-                  <option value="STUDENT">Student</option>
                   <option value="ALUMNI">Alumni</option>
                   <option value="GUEST">Guest</option>
                 </select>
@@ -400,7 +456,13 @@ function RegisterAdminPage() {
                   <input
                     type="text"
                     value={contactNumber}
-                    onChange={(e) => setContactNumber(e.target.value)}
+                    onChange={(e) => {
+                      const value = e.target.value
+                      // Allow only numbers
+                      if (value === '' || /^[0-9]+$/.test(value)) {
+                        setContactNumber(value)
+                      }
+                    }}
                     placeholder="Enter contact number"
                     className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                     disabled={submitting}
@@ -444,7 +506,14 @@ function RegisterAdminPage() {
                 <input
                   type={showPassword ? 'text' : 'password'}
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  onChange={(e) => {
+                    setPassword(e.target.value)
+                    if (confirmPassword && e.target.value !== confirmPassword) {
+                      setPasswordError('Passwords do not match')
+                    } else {
+                      setPasswordError('')
+                    }
+                  }}
                   placeholder="Enter password (min 8 characters)"
                   className="w-full px-3 py-2 pr-10 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                   required
@@ -467,7 +536,14 @@ function RegisterAdminPage() {
                 <input
                   type={showConfirmPassword ? 'text' : 'password'}
                   value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  onChange={(e) => {
+                    setConfirmPassword(e.target.value)
+                    if (password && e.target.value !== password) {
+                      setPasswordError('Passwords do not match')
+                    } else {
+                      setPasswordError('')
+                    }
+                  }}
                   placeholder="Confirm password"
                   className="w-full px-3 py-2 pr-10 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                   required
@@ -480,6 +556,11 @@ function RegisterAdminPage() {
                   <i className={`fas ${showConfirmPassword ? 'fa-eye-slash' : 'fa-eye'}`}></i>
                 </button>
               </div>
+              {passwordError && (
+                <p className="text-xs text-red-600 font-medium mt-1">
+                  {passwordError}
+                </p>
+              )}
             </div>
           </div>
 
@@ -508,7 +589,7 @@ function RegisterAdminPage() {
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={submitting}>
+            <Button type="submit" disabled={submitting || !!passwordError}>
               {submitting ? 'Creating...' : 'Create Admin Account'}
             </Button>
           </div>

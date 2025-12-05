@@ -62,7 +62,7 @@ export default function BorrowBooksPage() {
   const [activeTab, setActiveTab] = useState<BorrowerTab>('user')
   
   // Form data
-  const [isbn, setIsbn] = useState('')
+  const [accessionNumber, setAccessionNumber] = useState('')
   const [accountId, setAccountId] = useState('')
   const [departmentId, setDepartmentId] = useState('')
   const [officeId, setOfficeId] = useState('')
@@ -171,42 +171,35 @@ export default function BorrowBooksPage() {
       let result = null
       let response = null
       
-      // Try ISBN lookup first
-      try {
-        response = await fetch(`/api/books/lookup/isbn/${encodeURIComponent(searchValue)}`)
-        result = await response.json()
-        
-        // If ISBN lookup failed and the input looks like it could be a barcode, try barcode lookup
-        if (!response.ok && searchValue.length > 10 && /^[0-9]+$/.test(searchValue)) {
-          response = await fetch(`/api/books/lookup/barcode/${encodeURIComponent(searchValue)}`)
-          result = await response.json()
-        }
-      } catch (err) {
-        // If ISBN lookup fails completely, try barcode as fallback
-        if (searchValue.length > 10 && /^[0-9]+$/.test(searchValue)) {
-          response = await fetch(`/api/books/lookup/barcode/${encodeURIComponent(searchValue)}`)
-          result = await response.json()
-        } else {
-          throw err
-        }
-      }
+      // Try accession number lookup
+      response = await fetch(`/api/books/lookup/accession/${encodeURIComponent(searchValue.toUpperCase())}`)
+      result = await response.json()
 
       if (response?.ok && result?.data) {
-        setSelectedBook(result.data)
+        // Transform bookCopy data to match expected Book interface
+        const bookCopyData = result.data
+        setSelectedBook({
+          ...bookCopyData.book,
+          accession_number: bookCopyData.accession_number,
+          copy_id: bookCopyData.copy_id,
+          copy_status: bookCopyData.status,
+          copy_condition: bookCopyData.condition,
+          current_borrower: bookCopyData.current_borrower
+        })
         
         if (showAlerts) {
-          if (result.data.status !== 'AVAILABLE') {
+          if (bookCopyData.status !== 'AVAILABLE') {
             await Swal.fire({
               icon: 'warning',
-              title: 'Book Not Available',
-              text: `This book is currently ${result.data.status}`,
+              title: 'Book Copy Not Available',
+              text: `This book copy is currently ${bookCopyData.status}`,
               confirmButtonColor: '#f59e0b'
             })
-          } else if (result.data.copies_available <= 0) {
+          } else if (bookCopyData.current_borrower) {
             await Swal.fire({
               icon: 'warning',
-              title: 'No Copies Available',
-              text: 'There are no available copies of this book',
+              title: 'Already Borrowed',
+              text: `This copy is currently borrowed by ${bookCopyData.current_borrower.name}`,
               confirmButtonColor: '#f59e0b'
             })
           }
@@ -216,8 +209,8 @@ export default function BorrowBooksPage() {
         if (showAlerts) {
           await Swal.fire({
             icon: 'error',
-            title: 'Book Not Found',
-            text: result?.error || 'No book found with this ISBN/barcode',
+            title: 'Book Copy Not Found',
+            text: result?.error || 'No book found with this accession number',
             confirmButtonColor: '#ef4444'
           })
         }
@@ -302,10 +295,10 @@ export default function BorrowBooksPage() {
     }
   }
 
-  // Handle ISBN/barcode input change
-  const handleIsbnChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = e.target.value
-    setIsbn(value)
+  // Handle Accession Number input change
+  const handleAccessionNumberChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value.toUpperCase()
+    setAccessionNumber(value)
     
     if (value.length < 3) {
       setSelectedBook(null)
@@ -314,14 +307,14 @@ export default function BorrowBooksPage() {
 
   // Auto-lookup effect with debouncing
   useEffect(() => {
-    if (isbn.length >= 3) {
+    if (accessionNumber.length >= 3) {
       const timeoutId = setTimeout(() => {
-        lookupBook(isbn)
+        lookupBook(accessionNumber)
       }, 500)
       
       return () => clearTimeout(timeoutId)
     }
-  }, [isbn])
+  }, [accessionNumber])
 
   // Handle account ID input change
   const handleAccountIdChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -343,7 +336,7 @@ export default function BorrowBooksPage() {
       await Swal.fire({
         icon: 'warning',
         title: 'No Book Selected',
-        text: 'Please enter a valid ISBN or barcode to select a book',
+        text: 'Please enter a valid accession number to select a book',
         confirmButtonColor: '#f59e0b'
       })
       return
@@ -380,7 +373,7 @@ export default function BorrowBooksPage() {
       return
     }
 
-    if (activeTab === 'user' && selectedUser.status !== 'ACTIVE') {
+    if (activeTab === 'user' && selectedUser?.status !== 'ACTIVE') {
       await Swal.fire({
         icon: 'error',
         title: 'Cannot Process Request',
@@ -390,11 +383,11 @@ export default function BorrowBooksPage() {
       return
     }
 
-    if (selectedBook.status !== 'AVAILABLE' || selectedBook.copies_available <= 0) {
+    if ((selectedBook as any).copy_status !== 'AVAILABLE' || (selectedBook as any).current_borrower) {
       await Swal.fire({
         icon: 'error',
         title: 'Cannot Process Request',
-        text: 'Book is not available for borrowing',
+        text: 'This book copy is not available for borrowing',
         confirmButtonColor: '#ef4444'
       })
       return
@@ -417,7 +410,7 @@ export default function BorrowBooksPage() {
     setLoading(true)
     try {
       const requestBody: any = { 
-        isbn: selectedBook.isbn,
+        accession_number: (selectedBook as any).accession_number,
         due_date: dueDate || null,
         condition_on_borrow: condition,
         notes: notes.trim() || null
@@ -454,7 +447,7 @@ export default function BorrowBooksPage() {
         })
         
         // Reset form
-        setIsbn('')
+        setAccessionNumber('')
         setAccountId('')
         setDepartmentId('')
         setOfficeId('')
@@ -508,7 +501,7 @@ export default function BorrowBooksPage() {
   }
 
   const clearForm = async () => {
-    setIsbn('')
+    setAccessionNumber('')
     setAccountId('')
     setDepartmentId('')
     setOfficeId('')
@@ -585,14 +578,14 @@ export default function BorrowBooksPage() {
               <CardContent className="space-y-3">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
-                    ISBN / Barcode *
+                    Accession Number *
                   </label>
                   <div className="flex gap-2">
                     <Input
-                      value={isbn}
-                      onChange={handleIsbnChange}
-                      onBlur={() => isbn.trim() && lookupBook(isbn, true)}
-                      placeholder="Scan or enter ISBN/barcode"
+                      value={accessionNumber}
+                      onChange={handleAccessionNumberChange}
+                      onBlur={() => accessionNumber.trim() && lookupBook(accessionNumber, true)}
+                      placeholder="Enter accession number (e.g., LIB-000001)"
                       disabled={loading}
                       required
                       className="flex-1"
@@ -600,8 +593,8 @@ export default function BorrowBooksPage() {
                     <Button
                       type="button"
                       variant="outline"
-                      onClick={() => lookupBook(isbn, true)}
-                      disabled={loading || bookLoading || !isbn.trim()}
+                      onClick={() => lookupBook(accessionNumber, true)}
+                      disabled={loading || bookLoading || !accessionNumber.trim()}
                       className="px-3"
                     >
                       {bookLoading ? '...' : 'Search'}
@@ -611,18 +604,19 @@ export default function BorrowBooksPage() {
 
                 {selectedBook && (
                   <div className="bg-green-50 border border-green-200 rounded-lg p-3">
-                    <h4 className="font-semibold text-green-800 mb-2">Selected Book:</h4>
+                    <h4 className="font-semibold text-green-800 mb-2">Selected Book Copy:</h4>
                     <div className="space-y-1 text-sm">
+                      <p><strong>Accession Number:</strong> {(selectedBook as any).accession_number}</p>
                       <p><strong>Title:</strong> {selectedBook.title}</p>
                       <p><strong>Author:</strong> {selectedBook.book_author}</p>
                       <p><strong>ISBN:</strong> {selectedBook.isbn || 'N/A'}</p>
                       <p><strong>Category:</strong> {selectedBook.category?.name || 'N/A'}</p>
-                      <p><strong>Available Copies:</strong> {selectedBook.copies_available}</p>
-                      <p><strong>Status:</strong> 
+                      <p><strong>Copy Condition:</strong> {(selectedBook as any).copy_condition || 'N/A'}</p>
+                      <p><strong>Copy Status:</strong> 
                         <span className={`ml-1 px-2 py-1 rounded text-xs ${
-                          selectedBook.status === 'AVAILABLE' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+                          (selectedBook as any).copy_status === 'AVAILABLE' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
                         }`}>
-                          {selectedBook.status}
+                          {(selectedBook as any).copy_status}
                         </span>
                       </p>
                     </div>
@@ -752,7 +746,7 @@ export default function BorrowBooksPage() {
                         required
                       >
                         <option value="">Select a department</option>
-                        {departments.map((dept) => (
+                        {departments.map((dept: any) => (
                           <option key={dept.department_id} value={dept.department_id}>
                             {dept.name} ({dept.code})
                           </option>
@@ -779,10 +773,10 @@ export default function BorrowBooksPage() {
                       <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
                         <h4 className="font-semibold text-blue-800 mb-2">Selected Department:</h4>
                         <div className="space-y-1 text-sm">
-                          {departments.find(d => d.department_id === Number(departmentId)) && (
+                          {departments.find((d: any) => d.department_id === Number(departmentId)) && (
                             <>
-                              <p><strong>Name:</strong> {departments.find(d => d.department_id === Number(departmentId))!.name}</p>
-                              <p><strong>Code:</strong> {departments.find(d => d.department_id === Number(departmentId))!.code}</p>
+                              <p><strong>Name:</strong> {departments.find((d: any) => d.department_id === Number(departmentId))!.name}</p>
+                              <p><strong>Code:</strong> {departments.find((d: any) => d.department_id === Number(departmentId))!.code}</p>
                               {representative && (
                                 <p><strong>Representative:</strong> {representative}</p>
                               )}
@@ -808,7 +802,7 @@ export default function BorrowBooksPage() {
                         required
                       >
                         <option value="">Select an office</option>
-                        {offices.map((office) => (
+                        {offices.map((office: any) => (
                           <option key={office.office_id} value={office.office_id}>
                             {office.name} ({office.code})
                           </option>
@@ -835,10 +829,10 @@ export default function BorrowBooksPage() {
                       <div className="bg-purple-50 border border-purple-200 rounded-lg p-3">
                         <h4 className="font-semibold text-purple-800 mb-2">Selected Office:</h4>
                         <div className="space-y-1 text-sm">
-                          {offices.find(o => o.office_id === Number(officeId)) && (
+                          {offices.find((o: any) => o.office_id === Number(officeId)) && (
                             <>
-                              <p><strong>Name:</strong> {offices.find(o => o.office_id === Number(officeId))!.name}</p>
-                              <p><strong>Code:</strong> {offices.find(o => o.office_id === Number(officeId))!.code}</p>
+                              <p><strong>Name:</strong> {offices.find((o: any) => o.office_id === Number(officeId))!.name}</p>
+                              <p><strong>Code:</strong> {offices.find((o: any) => o.office_id === Number(officeId))!.code}</p>
                               {representative && (
                                 <p><strong>Representative:</strong> {representative}</p>
                               )}

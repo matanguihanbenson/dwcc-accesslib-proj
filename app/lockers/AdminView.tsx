@@ -14,6 +14,12 @@ function AdminView({ lockers, transactions, onRefresh }: AdminViewProps) {
   const [searchTerm, setSearchTerm] = useState("")
   const [statusFilter, setStatusFilter] = useState<string>("")
   
+  // Date filter states
+  const [dateFilterType, setDateFilterType] = useState<'all' | 'today' | 'week' | 'month' | 'year' | 'custom' | 'date'>('all')
+  const [customStartDate, setCustomStartDate] = useState('')
+  const [customEndDate, setCustomEndDate] = useState('')
+  const [specificDate, setSpecificDate] = useState('')
+  
   // Debug logging
   console.log('AdminView - Lockers count:', lockers.length)
   console.log('AdminView - Transactions count:', transactions.length)
@@ -388,9 +394,50 @@ function AdminView({ lockers, transactions, onRefresh }: AdminViewProps) {
       const matchesSearch = tx.locker.locker_number.toLowerCase().includes(searchTerm.toLowerCase()) ||
                             tx.user.full_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
                             tx.user.account_id.toLowerCase().includes(searchTerm.toLowerCase())
-      return matchesSearch
+      
+      // Date filtering
+      let matchesDate = true
+      const borrowTime = new Date(tx.borrow_time)
+      const now = new Date()
+      
+      if (dateFilterType === 'today') {
+        const today = new Date()
+        today.setHours(0, 0, 0, 0)
+        const tomorrow = new Date(today)
+        tomorrow.setDate(tomorrow.getDate() + 1)
+        matchesDate = borrowTime >= today && borrowTime < tomorrow
+      } else if (dateFilterType === 'week') {
+        const weekAgo = new Date()
+        weekAgo.setDate(weekAgo.getDate() - 7)
+        weekAgo.setHours(0, 0, 0, 0)
+        matchesDate = borrowTime >= weekAgo
+      } else if (dateFilterType === 'month') {
+        const monthAgo = new Date()
+        monthAgo.setMonth(monthAgo.getMonth() - 1)
+        monthAgo.setHours(0, 0, 0, 0)
+        matchesDate = borrowTime >= monthAgo
+      } else if (dateFilterType === 'year') {
+        const yearAgo = new Date()
+        yearAgo.setFullYear(yearAgo.getFullYear() - 1)
+        yearAgo.setHours(0, 0, 0, 0)
+        matchesDate = borrowTime >= yearAgo
+      } else if (dateFilterType === 'custom' && customStartDate && customEndDate) {
+        const startDate = new Date(customStartDate)
+        startDate.setHours(0, 0, 0, 0)
+        const endDate = new Date(customEndDate)
+        endDate.setHours(23, 59, 59, 999)
+        matchesDate = borrowTime >= startDate && borrowTime <= endDate
+      } else if (dateFilterType === 'date' && specificDate) {
+        const targetDate = new Date(specificDate)
+        targetDate.setHours(0, 0, 0, 0)
+        const nextDay = new Date(targetDate)
+        nextDay.setDate(nextDay.getDate() + 1)
+        matchesDate = borrowTime >= targetDate && borrowTime < nextDay
+      }
+      
+      return matchesSearch && matchesDate
     })
-  }, [transactions, searchTerm])
+  }, [transactions, searchTerm, dateFilterType, customStartDate, customEndDate, specificDate])
 
   const renderTabs = () => (
     <div className="border-b border-gray-200 mb-4">
@@ -585,15 +632,160 @@ function AdminView({ lockers, transactions, onRefresh }: AdminViewProps) {
 
   const renderUsageTab = () => (
     <div className="space-y-4">
-      {/* Search */}
-      <div>
+      {/* Filters */}
+      <div className="bg-white p-4 rounded-lg shadow-sm border space-y-4">
+        {/* Search */}
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-2">Search</label>
+          <input
+            type="text"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            placeholder="Search by locker, name, or ID..."
+            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+          />
+        </div>
+
+        {/* Date Filter Type */}
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-2">Filter by Date</label>
+          <div className="flex flex-wrap gap-2">
+            <button
+              onClick={() => setDateFilterType('all')}
+              className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+                dateFilterType === 'all'
+                  ? 'bg-blue-600 text-white'
+                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+              }`}
+            >
+              All Records
+            </button>
+            <button
+              onClick={() => setDateFilterType('today')}
+              className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+                dateFilterType === 'today'
+                  ? 'bg-blue-600 text-white'
+                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+              }`}
+            >
+              Today
+            </button>
+            <button
+              onClick={() => setDateFilterType('week')}
+              className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+                dateFilterType === 'week'
+                  ? 'bg-blue-600 text-white'
+                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+              }`}
+            >
+              This Week
+            </button>
+            <button
+              onClick={() => setDateFilterType('month')}
+              className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+                dateFilterType === 'month'
+                  ? 'bg-blue-600 text-white'
+                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+              }`}
+            >
+              This Month
+            </button>
+            <button
+              onClick={() => setDateFilterType('year')}
+              className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+                dateFilterType === 'year'
+                  ? 'bg-blue-600 text-white'
+                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+              }`}
+            >
+              This Year
+            </button>
+            <button
+              onClick={() => setDateFilterType('date')}
+              className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+                dateFilterType === 'date'
+                  ? 'bg-blue-600 text-white'
+                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+              }`}
+            >
+              Specific Date
+            </button>
+            <button
+              onClick={() => setDateFilterType('custom')}
+              className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+                dateFilterType === 'custom'
+                  ? 'bg-blue-600 text-white'
+                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+              }`}
+            >
+              Custom Range
+            </button>
+          </div>
+        </div>
+
+        {/* Custom Date Range Inputs */}
+        {dateFilterType === 'custom' && (
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Start Date</label>
+              <input
+                type="date"
+                value={customStartDate}
+                onChange={(e) => setCustomStartDate(e.target.value)}
+                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">End Date</label>
+              <input
+                type="date"
+                value={customEndDate}
+                onChange={(e) => setCustomEndDate(e.target.value)}
+                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+          </div>
+        )}
+
+        {/* Specific Date Input */}
+        {dateFilterType === 'date' && (
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Select Date</label>
             <input
-              type="text"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-          placeholder="Search by locker, name, or ID..."
-          className="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-        />
+              type="date"
+              value={specificDate}
+              onChange={(e) => setSpecificDate(e.target.value)}
+              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+          </div>
+        )}
+
+        {/* Active Filter Summary */}
+        {dateFilterType !== 'all' && (
+          <div className="flex items-center gap-2 text-sm text-gray-600 bg-blue-50 border border-blue-200 rounded-md p-2">
+            <i className="fas fa-filter text-blue-600"></i>
+            <span>
+              {dateFilterType === 'today' && 'Showing records from today'}
+              {dateFilterType === 'week' && 'Showing records from the last 7 days'}
+              {dateFilterType === 'month' && 'Showing records from the last 30 days'}
+              {dateFilterType === 'year' && 'Showing records from the last year'}
+              {dateFilterType === 'date' && specificDate && `Showing records from ${new Date(specificDate).toLocaleDateString()}`}
+              {dateFilterType === 'custom' && customStartDate && customEndDate && 
+                `Showing records from ${new Date(customStartDate).toLocaleDateString()} to ${new Date(customEndDate).toLocaleDateString()}`}
+            </span>
+            <button
+              onClick={() => {
+                setDateFilterType('all')
+                setCustomStartDate('')
+                setCustomEndDate('')
+                setSpecificDate('')
+              }}
+              className="ml-auto text-blue-600 hover:text-blue-800 font-medium"
+            >
+              Clear Filter
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Usage Records Table */}
@@ -614,7 +806,7 @@ function AdminView({ lockers, transactions, onRefresh }: AdminViewProps) {
               {filteredTransactions.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="px-6 py-8 text-center text-gray-500">
-                    No usage records found
+                    {dateFilterType !== 'all' ? 'No usage records found for the selected date range' : 'No usage records found'}
                   </td>
                 </tr>
               ) : (

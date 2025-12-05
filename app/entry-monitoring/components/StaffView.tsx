@@ -1,5 +1,5 @@
 "use client";
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useSession } from 'next-auth/react';
 import Link from 'next/link';
 import { Card } from '@/components/ui/card';
@@ -44,6 +44,10 @@ export default function StaffView({ className }: StaffViewProps) {
   const [recentEntries, setRecentEntries] = useState<EntryLog[]>([]);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
   const [lastSuccessfulEntry, setLastSuccessfulEntry] = useState<string | null>(null);
+  
+  // Refs for input fields to manage focus
+  const userIdInputRef = useRef<HTMLInputElement>(null);
+  const rfidInputRef = useRef<HTMLInputElement>(null);
   
   // Form state
   const [formData, setFormData] = useState({
@@ -92,11 +96,8 @@ export default function StaffView({ className }: StaffViewProps) {
       if (e.key === 'Escape' || (e.ctrlKey && e.key === 'r')) {
         e.preventDefault();
         clearForm();
-        // Focus user ID input
-        const userIdInput = document.querySelector('input[placeholder="Enter User ID or Account ID"]') as HTMLInputElement;
-        if (userIdInput) {
-          userIdInput.focus();
-        }
+        // Focus RFID input for scanner workflow
+        rfidInputRef.current?.focus();
       }
     };
     
@@ -107,6 +108,16 @@ export default function StaffView({ className }: StaffViewProps) {
       document.removeEventListener('keydown', handleKeyDown);
     };
   }, [fetchRecentEntries]);
+
+  // Auto-focus RFID field on component mount for scanner-first workflow
+  useEffect(() => {
+    // Delay focus slightly to ensure component is fully mounted
+    const timer = setTimeout(() => {
+      rfidInputRef.current?.focus();
+    }, 100);
+    
+    return () => clearTimeout(timer);
+  }, []);
 
   // Real-time updates via Server-Sent Events (SSE)
   useEffect(() => {
@@ -263,11 +274,8 @@ export default function StaffView({ className }: StaffViewProps) {
         // Refresh recent entries without delay for immediate feedback
         fetchRecentEntries();
         
-        // Focus back to user ID input for fast entry of next student
-        const userIdInput = document.querySelector('input[placeholder="Enter User ID or Account ID"]') as HTMLInputElement;
-        if (userIdInput) {
-          setTimeout(() => userIdInput.focus(), 100);
-        }
+        // Focus back to RFID input for fast scanner workflow
+        setTimeout(() => rfidInputRef.current?.focus(), 100);
       } else {
         // Robust error handling: try JSON first, then plain text
         let message = '';
@@ -308,6 +316,8 @@ export default function StaffView({ className }: StaffViewProps) {
       department: '',
       purpose: ''
     });
+    // Return focus to RFID field after clearing
+    setTimeout(() => rfidInputRef.current?.focus(), 50);
   };
 
   // Auto-fill user info based on ID
@@ -444,9 +454,10 @@ export default function StaffView({ className }: StaffViewProps) {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
-                    User ID <span className="text-red-500">*</span>
+                    User ID <span className="text-gray-400">(Alternative)</span>
                   </label>
                   <Input
+                    ref={userIdInputRef}
                     type="text"
                     value={formData.user_id}
                     onChange={(e) => handleInputChange('user_id', e.target.value)}
@@ -460,9 +471,10 @@ export default function StaffView({ className }: StaffViewProps) {
 
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
-                    RFID Code <span className="text-gray-400">(Alternative)</span>
+                    RFID Code <span className="text-red-500">*</span>
                   </label>
                   <Input
+                    ref={rfidInputRef}
                     type="text"
                     value={formData.rfid_code}
                     onChange={(e) => handleInputChange('rfid_code', e.target.value)}

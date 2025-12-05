@@ -1,8 +1,8 @@
 'use client'
 
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import { useSession } from 'next-auth/react'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -19,13 +19,26 @@ import { useCacheManager } from '@/lib/hooks/useCacheManager'
 export default function LibraryUsersPage() {
   const { data: session, status } = useSession()
   const router = useRouter()
+  const searchParams = useSearchParams()
+  
   const [searchQuery, setSearchQuery] = useState('')
   const [userTypeFilter, setUserTypeFilter] = useState('')
   const [selectedUser, setSelectedUser] = useState<LibraryUser | null>(null)
   const [showUserModal, setShowUserModal] = useState(false)
+  const [showRfidBindModal, setShowRfidBindModal] = useState(false)
+  const [rfidBindUser, setRfidBindUser] = useState<{id: number, name: string, currentRfid: string | null} | null>(null)
+  const [rfidInput, setRfidInput] = useState('')
   const [currentPage, setCurrentPage] = useState(1)
   const [itemsPerPage, setItemsPerPage] = useState(25)
   const [refreshCounter, setRefreshCounter] = useState(0)
+
+  // Parse URL filters
+  const sectionIdFilter = searchParams.get('section_id')
+  const programIdFilter = searchParams.get('program_id')
+  const departmentIdFilter = searchParams.get('department_id')
+  const officeIdFilter = searchParams.get('office_id')
+  const strandIdFilter = searchParams.get('strand_id')
+  const gradeLevelIdFilter = searchParams.get('grade_level_id')
 
   // Cache management
   const { invalidateUserData } = useCacheManager()
@@ -35,8 +48,14 @@ export default function LibraryUsersPage() {
     const params = new URLSearchParams()
     if (searchQuery) params.append('query', searchQuery)
     if (userTypeFilter) params.append('userType', userTypeFilter)
+    if (sectionIdFilter) params.append('section_id', sectionIdFilter)
+    if (programIdFilter) params.append('program_id', programIdFilter)
+    if (departmentIdFilter) params.append('department_id', departmentIdFilter)
+    if (officeIdFilter) params.append('office_id', officeIdFilter)
+    if (strandIdFilter) params.append('strand_id', strandIdFilter)
+    if (gradeLevelIdFilter) params.append('grade_level_id', gradeLevelIdFilter)
     return params.toString()
-  }, [searchQuery, userTypeFilter])
+  }, [searchQuery, userTypeFilter, sectionIdFilter, programIdFilter, departmentIdFilter, officeIdFilter, strandIdFilter, gradeLevelIdFilter])
 
   // Use SWR for real-time data fetching
   const { 
@@ -110,6 +129,94 @@ export default function LibraryUsersPage() {
     }
   }
 
+  // RFID Handlers
+  const handleOpenRfidBindModal = (userId: number, fullName: string, currentRfid: string | null) => {
+    setRfidBindUser({ id: userId, name: fullName, currentRfid })
+    setRfidInput('')
+    setShowRfidBindModal(true)
+  }
+
+  const handleCloseRfidBindModal = () => {
+    setShowRfidBindModal(false)
+    setRfidBindUser(null)
+    setRfidInput('')
+  }
+
+  const handleBindRfid = async (userId: number, fullName: string, newRfid: string) => {
+    try {
+      const response = await fetch(`/api/users/${userId}/bind-rfid`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include',
+        body: JSON.stringify({ rfidCode: newRfid.trim() })
+      })
+
+      const data = await response.json()
+
+      if (response.ok) {
+        await notify.success(
+          'RFID Bound Successfully',
+          `RFID code has been bound to ${fullName}`
+        )
+        handleCloseRfidBindModal()
+        setTimeout(async () => {
+          await refreshUsers()
+          invalidateUserData()
+        }, 300)
+      } else if (response.status === 409) {
+        await notify.error(
+          'RFID Already Bound',
+          data.message || data.error || `This RFID is already assigned to another user. Please use a different RFID.`
+        )
+      } else {
+        await notify.error('Error', data.error || 'Failed to bind RFID')
+      }
+    } catch (error) {
+      console.error('Error binding RFID:', error)
+      await notify.error('Error', 'Network error occurred')
+    }
+  }
+
+  const handleUnbindRfid = async (userId: number, fullName: string) => {
+    const confirmed = await notify.confirm(
+      'Unbind RFID?',
+      `Are you sure you want to remove RFID binding from ${fullName}? This action cannot be undone.`
+    )
+
+    if (!confirmed) return
+
+    try {
+      const response = await fetch(`/api/users/${userId}/unbind-rfid`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include'
+      })
+
+      if (response.ok) {
+        const data = await response.json()
+        await notify.success(
+          'RFID Unbound',
+          `RFID has been removed from ${fullName}`
+        )
+        handleCloseRfidBindModal()
+        setTimeout(async () => {
+          await refreshUsers()
+          invalidateUserData()
+        }, 300)
+      } else {
+        const errorData = await response.json()
+        await notify.error('Error', errorData.error || 'Failed to unbind RFID')
+      }
+    } catch (error) {
+      console.error('Error unbinding RFID:', error)
+      await notify.error('Error', 'Network error occurred')
+    }
+  }
+
   // Client-side filtering and pagination (for better performance with real-time updates)
   const filteredUsers = useMemo(() => {
     return users.filter(user => {
@@ -156,6 +263,21 @@ export default function LibraryUsersPage() {
   setRefreshCounter(c => c + 1)
     notify.info('Refreshing', 'Updating user list...')
   }
+
+  // Remove filter function
+  const removeFilter = (filterKey: string) => {
+    const params = new URLSearchParams(searchParams.toString())
+    params.delete(filterKey)
+    router.push(`/library-users?${params.toString()}`)
+  }
+
+  // Clear all filters
+  const clearAllFilters = () => {
+    router.push('/library-users')
+  }
+
+  // Check if any filters are active
+  const hasActiveFilters = sectionIdFilter || programIdFilter || departmentIdFilter || officeIdFilter || strandIdFilter || gradeLevelIdFilter
 
   if (status === 'loading') {
     return <LoadingScreen />
@@ -213,6 +335,13 @@ export default function LibraryUsersPage() {
           <div className="flex items-center space-x-2">
             <Button 
               variant="outline" 
+              onClick={() => router.push('/library-users/categories')}
+            >
+              <i className="fas fa-th-large mr-2" />
+              View Categories
+            </Button>
+            <Button 
+              variant="outline" 
               onClick={() => router.push('/library-users/archive')}
             >
               <i className="fas fa-archive mr-2" />
@@ -225,6 +354,87 @@ export default function LibraryUsersPage() {
           </div>
         )}
       </div>
+
+      {/* Filter Chips */}
+      {hasActiveFilters && (
+        <div className="flex items-center gap-2 flex-wrap">
+          <span className="text-sm font-medium text-gray-700">Active Filters:</span>
+          {sectionIdFilter && (
+            <Badge variant="outline" className="px-3 py-1">
+              Section: {sectionIdFilter}
+              <button 
+                onClick={() => removeFilter('section_id')}
+                className="ml-2 hover:text-red-600"
+              >
+                <i className="fas fa-times text-xs"></i>
+              </button>
+            </Badge>
+          )}
+          {programIdFilter && (
+            <Badge variant="outline" className="px-3 py-1">
+              Program: {programIdFilter}
+              <button 
+                onClick={() => removeFilter('program_id')}
+                className="ml-2 hover:text-red-600"
+              >
+                <i className="fas fa-times text-xs"></i>
+              </button>
+            </Badge>
+          )}
+          {departmentIdFilter && (
+            <Badge variant="outline" className="px-3 py-1">
+              Department: {departmentIdFilter}
+              <button 
+                onClick={() => removeFilter('department_id')}
+                className="ml-2 hover:text-red-600"
+              >
+                <i className="fas fa-times text-xs"></i>
+              </button>
+            </Badge>
+          )}
+          {officeIdFilter && (
+            <Badge variant="outline" className="px-3 py-1">
+              Office: {officeIdFilter}
+              <button 
+                onClick={() => removeFilter('office_id')}
+                className="ml-2 hover:text-red-600"
+              >
+                <i className="fas fa-times text-xs"></i>
+              </button>
+            </Badge>
+          )}
+          {strandIdFilter && (
+            <Badge variant="outline" className="px-3 py-1">
+              Strand: {strandIdFilter}
+              <button 
+                onClick={() => removeFilter('strand_id')}
+                className="ml-2 hover:text-red-600"
+              >
+                <i className="fas fa-times text-xs"></i>
+              </button>
+            </Badge>
+          )}
+          {gradeLevelIdFilter && (
+            <Badge variant="outline" className="px-3 py-1">
+              Grade Level: {gradeLevelIdFilter}
+              <button 
+                onClick={() => removeFilter('grade_level_id')}
+                className="ml-2 hover:text-red-600"
+              >
+                <i className="fas fa-times text-xs"></i>
+              </button>
+            </Badge>
+          )}
+          <Button 
+            variant="outline" 
+            size="sm"
+            onClick={clearAllFilters}
+            className="h-7"
+          >
+            Clear All
+          </Button>
+        </div>
+      )}
 
       <Card>
         <CardHeader className="pb-3">
@@ -272,7 +482,7 @@ export default function LibraryUsersPage() {
             </div>
           ) : error ? (
             <div className="text-center py-8">
-              <p className="text-red-600">Error loading users: {error.message}</p>
+              <p className="text-red-600">Error loading users: {error?.message || 'Unknown error'}</p>
               <Button onClick={handleRefresh} className="mt-2">
                 <i className="fas fa-retry mr-2" />
                 Retry
@@ -305,7 +515,16 @@ export default function LibraryUsersPage() {
                   ) : (
                     paginatedUsers.map((user) => (
                       <TableRow key={user.user_id} className="hover:bg-gray-50">
-                        <TableCell className="py-2 font-medium">{user.full_name}</TableCell>
+                        <TableCell className="py-2 font-medium">
+                          <div className="flex items-center gap-2">
+                            {user.full_name}
+                            {user.rfid_code ? (
+                              <i className="fas fa-check-circle text-green-600 text-xs" title={`RFID: ${user.rfid_code}`}></i>
+                            ) : (
+                              <i className="fas fa-id-card text-gray-400 text-xs" title="No RFID"></i>
+                            )}
+                          </div>
+                        </TableCell>
                         <TableCell className="py-2">{user.account_id}</TableCell>
                         <TableCell className="py-2">{getUserTypeBadge(user.user_type)}</TableCell>
                         <TableCell className="py-2">{user.department || '-'}</TableCell>
@@ -352,7 +571,16 @@ export default function LibraryUsersPage() {
                                 <Button
                                   size="sm"
                                   variant="outline"
-                                  onClick={() => handleArchiveUser(user.user_id, user.full_name)}
+                                  onClick={() => handleOpenRfidBindModal(user.user_id, user.full_name || 'User', user.rfid_code || null)}
+                                  className="h-7 w-7 p-0 text-blue-600 hover:text-blue-900 border-blue-600 hover:bg-blue-50"
+                                  title={user.rfid_code ? 'Update RFID' : 'Bind RFID'}
+                                >
+                                  <i className="fas fa-id-card text-xs"></i>
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={() => handleArchiveUser(user.user_id, user.full_name || 'Unknown')}
                                   className="h-7 w-7 p-0 text-gray-600 hover:text-gray-900 border-gray-600 hover:bg-gray-50"
                                   title="Archive User"
                                   disabled={archiveLoading}
@@ -459,6 +687,146 @@ export default function LibraryUsersPage() {
               >
                 Close
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* RFID Bind/Unbind Modal */}
+      {showRfidBindModal && rfidBindUser && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-lg shadow-xl w-full max-w-md mx-4">
+            <div className="px-6 py-4 border-b border-gray-200">
+              <div className="flex items-center justify-between">
+                <h3 className="text-lg font-semibold text-gray-900">
+                  {rfidBindUser.currentRfid ? 'Update RFID' : 'Bind RFID'}
+                </h3>
+                <button
+                  onClick={handleCloseRfidBindModal}
+                  className="text-gray-400 hover:text-gray-600"
+                >
+                  <i className="fas fa-times"></i>
+                </button>
+              </div>
+            </div>
+
+            <div className="px-6 py-4">
+              <div className="mb-4">
+                <p className="text-sm text-gray-600 mb-2">
+                  User: <span className="font-semibold text-gray-900">{rfidBindUser.name}</span>
+                </p>
+                {rfidBindUser.currentRfid && (
+                  <div className="bg-blue-50 border border-blue-200 rounded-md p-3 mb-4">
+                    <p className="text-xs text-blue-600 font-medium mb-1">Current RFID Code:</p>
+                    <p className="font-mono font-bold text-blue-900 text-lg">{rfidBindUser.currentRfid}</p>
+                  </div>
+                )}
+              </div>
+
+              {rfidBindUser.currentRfid ? (
+                // User already has RFID - show unbind option
+                <div className="space-y-4">
+                  <div className="border-t pt-4">
+                    <p className="text-sm text-gray-600 mb-3">
+                      This user already has an RFID assigned. You can:
+                    </p>
+                  </div>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleUnbindRfid(rfidBindUser.id, rfidBindUser.name)}
+                      className="flex-1 bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-md text-sm font-medium transition-colors"
+                    >
+                      <i className="fas fa-unlink mr-2"></i>
+                      Unbind RFID
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleCloseRfidBindModal}
+                      className="bg-gray-200 hover:bg-gray-300 text-gray-700 px-4 py-2 rounded-md text-sm font-medium transition-colors"
+                    >
+                      Close
+                    </button>
+                  </div>
+                  <div className="border-t pt-4">
+                    <details className="text-sm">
+                      <summary className="cursor-pointer text-blue-600 hover:text-blue-800 font-medium">
+                        Or update to a different RFID code
+                      </summary>
+                      <form onSubmit={(e) => {
+                        e.preventDefault()
+                        if (rfidInput.trim()) {
+                          handleBindRfid(rfidBindUser.id, rfidBindUser.name, rfidInput)
+                        }
+                      }} className="mt-3">
+                        <div className="mb-3">
+                          <label className="block text-sm font-medium text-gray-700 mb-2">
+                            New RFID Code <span className="text-red-600">*</span>
+                          </label>
+                          <input
+                            type="text"
+                            value={rfidInput}
+                            onChange={(e) => setRfidInput(e.target.value)}
+                            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                            placeholder="Scan new RFID card..."
+                            maxLength={50}
+                          />
+                        </div>
+                        <button
+                          type="submit"
+                          disabled={!rfidInput.trim()}
+                          className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-gray-400 text-white px-4 py-2 rounded-md text-sm font-medium transition-colors disabled:cursor-not-allowed"
+                        >
+                          Update RFID
+                        </button>
+                      </form>
+                    </details>
+                  </div>
+                </div>
+              ) : (
+                // User doesn't have RFID - show bind form
+                <form onSubmit={(e) => {
+                  e.preventDefault()
+                  if (rfidInput.trim()) {
+                    handleBindRfid(rfidBindUser.id, rfidBindUser.name, rfidInput)
+                  }
+                }}>
+                  <div className="mb-4">
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      RFID Code <span className="text-red-600">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={rfidInput}
+                      onChange={(e) => setRfidInput(e.target.value)}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      placeholder="Scan RFID card..."
+                      autoFocus
+                      maxLength={50}
+                    />
+                    <p className="mt-1 text-xs text-gray-500">
+                      Scan the RFID card or manually enter the code
+                    </p>
+                  </div>
+
+                  <div className="flex gap-2">
+                    <button
+                      type="submit"
+                      disabled={!rfidInput.trim()}
+                      className="flex-1 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-400 text-white px-4 py-2 rounded-md text-sm font-medium transition-colors disabled:cursor-not-allowed"
+                    >
+                      Bind RFID
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleCloseRfidBindModal}
+                      className="bg-gray-200 hover:bg-gray-300 text-gray-700 px-4 py-2 rounded-md text-sm font-medium transition-colors"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </form>
+              )}
             </div>
           </div>
         </div>

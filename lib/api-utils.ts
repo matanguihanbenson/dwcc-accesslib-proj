@@ -156,6 +156,8 @@ export function getSearchParams(req: NextRequest) {
     date_to: searchParams.get('date_to') || '',
     include_user: searchParams.get('include_user') || '',
     searchType: searchParams.get('searchType') || '',
+    action: searchParams.get('action') || '',
+    role: searchParams.get('role') || '',
     dateFrom: searchParams.get('dateFrom') ? new Date(searchParams.get('dateFrom')!) : undefined,
     dateTo: searchParams.get('dateTo') ? new Date(searchParams.get('dateTo')!) : undefined,
   }

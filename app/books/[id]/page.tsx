@@ -10,7 +10,7 @@ interface Book {
   book_id: number
   title: string
   book_author: string
-  status: 'AVAILABLE' | 'BORROWED' | 'MISSING' | 'DAMAGED'
+  status: 'AVAILABLE' | 'BORROWED' | 'LOST' | 'DAMAGED'
   category?: { name: string } | string
   created_at?: string
   updated_at?: string
@@ -89,7 +89,7 @@ export default function BookDetailsPage() {
         return 'bg-green-100 text-green-800'
       case 'BORROWED':
         return 'bg-blue-100 text-blue-800'
-      case 'MISSING':
+      case 'LOST':
         return 'bg-red-100 text-red-800'
       case 'DAMAGED':
         return 'bg-orange-100 text-orange-800'

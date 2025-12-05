@@ -29,6 +29,10 @@ async function createAdmin() {
     const user = await prisma.user.create({
       data: {
         account_id: 'ADMIN001',
+        first_name: 'System',
+        middle_name: '',
+        last_name: 'Administrator',
+        suffix: null,
         full_name: 'System Administrator',
         user_type: 'EMPLOYEE',
         email: 'admin@dwcc.edu.ph',

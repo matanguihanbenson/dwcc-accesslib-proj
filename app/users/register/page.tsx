@@ -28,6 +28,7 @@ function AddStaffPage() {
   const [firstName, setFirstName] = useState('')
   const [lastName, setLastName] = useState('')
   const [middleName, setMiddleName] = useState('')
+  const [suffix, setSuffix] = useState('')
   const [email, setEmail] = useState('')
   const [userType, setUserType] = useState('EMPLOYEE')
   const [departmentId, setDepartmentId] = useState('')
@@ -40,6 +41,7 @@ function AddStaffPage() {
   const [confirmPassword, setConfirmPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
+  const [passwordError, setPasswordError] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [departments, setDepartments] = useState<Department[]>([])
   const [programs, setPrograms] = useState<Program[]>([])
@@ -161,9 +163,10 @@ function AddStaffPage() {
 
     try {
       // Construct full_name from name parts
-      const full_name = [firstName, middleName, lastName]
+      const nameParts = [firstName, middleName, lastName]
         .filter(part => part.trim())
         .join(' ')
+      const full_name = suffix.trim() ? `${nameParts}, ${suffix.trim()}` : nameParts
       
       const response = await fetch('/api/staff-accounts', {
         method: 'POST',
@@ -261,7 +264,7 @@ function AddStaffPage() {
           <CardContent>
             <form onSubmit={handleSubmit} className="space-y-4">
               {/* Name Fields */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">
                     First Name *
@@ -299,6 +302,19 @@ function AddStaffPage() {
                     value={middleName}
                     onChange={(e) => setMiddleName(e.target.value)}
                     placeholder="Enter middle name"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    disabled={submitting}
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Suffix (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    value={suffix}
+                    onChange={(e) => setSuffix(e.target.value)}
+                    placeholder="Jr., Sr., III, etc."
                     className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                     disabled={submitting}
                   />
@@ -417,7 +433,13 @@ function AddStaffPage() {
                   <input
                     type="text"
                     value={contactNumber}
-                    onChange={(e) => setContactNumber(e.target.value)}
+                    onChange={(e) => {
+                      const value = e.target.value
+                      // Allow only numbers
+                      if (value === '' || /^[0-9]+$/.test(value)) {
+                        setContactNumber(value)
+                      }
+                    }}
                     placeholder="Enter contact number"
                     className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                     disabled={submitting}
@@ -476,7 +498,14 @@ function AddStaffPage() {
                     <input
                       type={showPassword ? 'text' : 'password'}
                       value={password}
-                      onChange={(e) => setPassword(e.target.value)}
+                      onChange={(e) => {
+                        setPassword(e.target.value)
+                        if (confirmPassword && e.target.value !== confirmPassword) {
+                          setPasswordError('Passwords do not match')
+                        } else {
+                          setPasswordError('')
+                        }
+                      }}
                       className="w-full px-3 py-2 pr-10 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                       placeholder="Enter password (min 4 characters)"
                       required
@@ -499,7 +528,14 @@ function AddStaffPage() {
                     <input
                       type={showConfirmPassword ? 'text' : 'password'}
                       value={confirmPassword}
-                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      onChange={(e) => {
+                        setConfirmPassword(e.target.value)
+                        if (password && e.target.value !== password) {
+                          setPasswordError('Passwords do not match')
+                        } else {
+                          setPasswordError('')
+                        }
+                      }}
                       className="w-full px-3 py-2 pr-10 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                       placeholder="Confirm password"
                       required
@@ -512,6 +548,11 @@ function AddStaffPage() {
                       <i className={`fas ${showConfirmPassword ? 'fa-eye-slash' : 'fa-eye'} text-gray-400 hover:text-gray-600`}></i>
                     </button>
                   </div>
+                  {passwordError && (
+                    <p className="text-xs text-red-600 font-medium mt-1">
+                      {passwordError}
+                    </p>
+                  )}
                 </div>
               </div>
 
@@ -525,7 +566,7 @@ function AddStaffPage() {
                 >
                   Cancel
                 </Button>
-                <Button type="submit" disabled={submitting}>
+                <Button type="submit" disabled={submitting || !!passwordError}>
                   {submitting ? 'Creating...' : 'Create Staff Account'}
                 </Button>
               </div>
