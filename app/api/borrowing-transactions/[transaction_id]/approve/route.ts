@@ -38,6 +38,7 @@ export const PATCH = withDuplicatePreventionByBody(
         return_date: true,
         due_date: true,
         book_id: true,
+        copy_id: true,
         user_id: true,
         book: {
           select: {
@@ -139,6 +140,14 @@ export const PATCH = withDuplicatePreventionByBody(
           }
         })
 
+        // Update the specific book copy status to BORROWED
+        if (transaction.copy_id) {
+          await tx.bookCopy.update({
+            where: { copy_id: transaction.copy_id },
+            data: { status: 'BORROWED' }
+          })
+        }
+
         // Update book status and decrement available copies using status manager
         await BookStatusManager.updateBookStatusAfterBorrow(transaction.book_id, tx)
 
@@ -163,6 +172,14 @@ export const PATCH = withDuplicatePreventionByBody(
             user: true
           }
         })
+
+        // Update the specific book copy status back to AVAILABLE
+        if (transaction.copy_id) {
+          await tx.bookCopy.update({
+            where: { copy_id: transaction.copy_id },
+            data: { status: 'AVAILABLE' }
+          })
+        }
 
         // Update book status and increment available copies using status manager
         await BookStatusManager.updateBookStatusAfterReturn(transaction.book_id, tx)

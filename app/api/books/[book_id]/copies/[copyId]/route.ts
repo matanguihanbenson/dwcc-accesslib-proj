@@ -122,5 +122,5 @@ export const DELETE = withAuth(
       return createErrorResponse('Failed to delete copy', 500)
     }
   },
-  [UserRole.SUPER_ADMIN, UserRole.ADMIN]
+  [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.STAFF, UserRole.LIBRARY_ADMIN, UserRole.LIBRARY_STAFF]
 )

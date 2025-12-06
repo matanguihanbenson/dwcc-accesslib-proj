@@ -868,7 +868,7 @@ export default function BooksPage() {
                                     {book.title}
                                   </div>
                                   <div className="text-sm text-gray-500">
-                                    ID: {book.book_id}
+                                    ISBN: {book.isbn || 'No ISBN'}
                                   </div>
                                 </div>
                               </div>

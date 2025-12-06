@@ -568,15 +568,17 @@ export default function LibraryUsersPage() {
                                 >
                                   <i className={`fas ${user.status === 'ACTIVE' ? 'fa-user-slash' : 'fa-user-check'} text-xs`}></i>
                                 </Button>
-                                <Button
-                                  size="sm"
-                                  variant="outline"
-                                  onClick={() => handleOpenRfidBindModal(user.user_id, user.full_name || 'User', user.rfid_code || null)}
-                                  className="h-7 w-7 p-0 text-blue-600 hover:text-blue-900 border-blue-600 hover:bg-blue-50"
-                                  title={user.rfid_code ? 'Update RFID' : 'Bind RFID'}
-                                >
-                                  <i className="fas fa-id-card text-xs"></i>
-                                </Button>
+                                {[UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.STAFF].includes(userRole) && (
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={() => handleOpenRfidBindModal(user.user_id, user.full_name || 'User', user.rfid_code || null)}
+                                    className="h-7 w-7 p-0 text-blue-600 hover:text-blue-900 border-blue-600 hover:bg-blue-50"
+                                    title={user.rfid_code ? 'Update RFID' : 'Bind RFID'}
+                                  >
+                                    <i className="fas fa-id-card text-xs"></i>
+                                  </Button>
+                                )}
                                 <Button
                                   size="sm"
                                   variant="outline"

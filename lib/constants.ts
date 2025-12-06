@@ -169,7 +169,7 @@ export const NAVIGATION_ITEMS: NavigationItem[] = [
         name: 'Library Users',
         href: '/library-users',
         icon: 'fa-id-card',
-        roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN]
+        roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.STAFF]
       },
       {
         name: 'Staff Accounts',

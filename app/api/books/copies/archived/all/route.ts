@@ -16,8 +16,15 @@ export const GET = withAuth(
             select: {
               book_id: true,
               title: true,
-              book_author: true,
               isbn: true,
+              authors: {
+                select: {
+                  name: true
+                },
+                orderBy: {
+                  display_order: 'asc'
+                }
+              },
               category: {
                 select: {
                   name: true
@@ -31,7 +38,17 @@ export const GET = withAuth(
         }
       })
 
-      return createSuccessResponse(archivedCopies)
+      // Map to include book_author as a string
+      const copiesWithAuthors = archivedCopies.map(copy => ({
+        ...copy,
+        book: {
+          ...copy.book,
+          book_author: copy.book.authors.map(a => a.name).join(', ') || 'Unknown Author',
+          authors: copy.book.authors.map(a => a.name)
+        }
+      }))
+
+      return createSuccessResponse(copiesWithAuthors)
     } catch (error) {
       console.error('Error fetching all archived copies:', error)
       return createErrorResponse('Failed to fetch archived copies', 500)

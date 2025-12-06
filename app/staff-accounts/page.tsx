@@ -492,7 +492,7 @@ function StaffAccounts() {
                             
                             <button
                               onClick={() => handleOpenRfidBindModal(user.user.user_id, user.user.full_name || 'Staff', user.user.rfid_code || null)}
-                              className="text-indigo-600 hover:text-indigo-900 px-2 py-1 text-sm border border-indigo-600 hover:bg-indigo-50 rounded transition-colors"
+                              className="text-blue-600 hover:text-blue-900 px-2 py-1 text-sm border border-blue-600 hover:bg-blue-50 rounded transition-colors"
                               title="Bind RFID Code"
                             >
                               <i className="fas fa-id-card"></i>

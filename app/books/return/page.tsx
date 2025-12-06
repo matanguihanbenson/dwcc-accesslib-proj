@@ -14,6 +14,9 @@ interface BorrowTransaction {
   borrow_date: string
   due_date: string
   penalty: number
+  copy?: {
+    accession_number: string
+  } | null
   book: {
     book_id: number
     title: string
@@ -21,12 +24,23 @@ interface BorrowTransaction {
     isbn?: string
     category?: { name: string }
   }
-  user: {
+  user?: {
     user_id: number
     account_id: string
     full_name: string
     user_type: string
-  }
+  } | null
+  department?: {
+    department_id: number
+    name: string
+    code: string
+  } | null
+  office?: {
+    office_id: number
+    name: string
+    code: string
+  } | null
+  borrower_representative?: string | null
   status: 'ACTIVE' | 'OVERDUE'
 }
 
@@ -36,16 +50,16 @@ export default function ReturnBooksPage() {
   const searchParams = useSearchParams()
   const preSelectedTxnId = searchParams.get('transaction_id')
   const [searchTerm, setSearchTerm] = useState('')
-  const [searchType, setSearchType] = useState('all') // all, isbn, title, user, account_id
+  const [searchType, setSearchType] = useState('all') // all, accession, title, user, account_id
   const [condition, setCondition] = useState('GOOD')
   const [notes, setNotes] = useState('')
   const [selectedTransaction, setSelectedTransaction] = useState<BorrowTransaction | null>(null)
   const [searching, setSearching] = useState(false)
   const [authReady, setAuthReady] = useState(false)
   
-  // Quick ISBN lookup (similar to borrow page)
-  const [quickIsbn, setQuickIsbn] = useState('')
-  const [isbnLookupLoading, setIsbnLookupLoading] = useState(false)
+  // Quick Accession Number lookup
+  const [quickAccession, setQuickAccession] = useState('')
+  const [accessionLookupLoading, setAccessionLookupLoading] = useState(false)
   const [activeTab, setActiveTab] = useState<'quick' | 'advanced'>('quick')
   
   // Control auto-select behavior with debouncing
@@ -105,7 +119,8 @@ export default function ReturnBooksPage() {
       if (txn) {
         setSelectedTransaction(txn)
         setActiveTab('advanced')
-        notify.info('Transaction Selected', `Book: ${txn.book.title} - Borrower: ${txn.user.full_name}`)
+        const borrowerName = txn.user?.full_name || txn.department?.name || txn.office?.name || 'Unknown borrower'
+        notify.info('Transaction Selected', `Book: ${txn.book.title} - Borrower: ${borrowerName}`)
       }
     }
   }, [preSelectedTxnId, activeTransactions, selectedTransaction])
@@ -170,13 +185,13 @@ export default function ReturnBooksPage() {
   refreshTransactions()
   }
 
-  // Quick ISBN lookup function (similar to borrow page)
-  const lookupTransactionByIsbn = async (isbn: string) => {
-    if (!isbn.trim()) return
+  // Quick Accession Number lookup
+  const lookupTransactionByAccession = async (accession: string) => {
+    if (!accession.trim()) return
     
-    setIsbnLookupLoading(true)
+    setAccessionLookupLoading(true)
     try {
-      const response = await fetch(`/api/borrowing-transactions?status=ACTIVE&search=${encodeURIComponent(isbn.trim())}&searchType=isbn`)
+      const response = await fetch(`/api/borrowing-transactions?status=ACTIVE&search=${encodeURIComponent(accession.trim())}&searchType=accession`)
       const result = await response.json()
       
       if (response.ok && result.success) {
@@ -184,12 +199,12 @@ export default function ReturnBooksPage() {
         
         if (transactions.length === 1) {
           setSelectedTransaction(transactions[0])
-          notify.success('Transaction Found', `Found active transaction for ISBN: ${isbn}`)
+          notify.success('Transaction Found', `Found active transaction for Accession: ${accession}`)
         } else if (transactions.length === 0) {
-          notify.info('No Transaction Found', `No active transaction found for ISBN: ${isbn}`)
+          notify.info('No Transaction Found', `No active transaction found for Accession: ${accession}`)
           setSelectedTransaction(null)
         } else {
-          notify.warning('Multiple Transactions', `Found ${transactions.length} transactions for this ISBN. Please select one from the list below.`)
+          notify.warning('Multiple Transactions', `Found ${transactions.length} transactions for this accession. Please select one from the list below.`)
           setSelectedTransaction(null)
         }
       } else {
@@ -197,27 +212,27 @@ export default function ReturnBooksPage() {
         setSelectedTransaction(null)
       }
     } catch (error) {
-      console.error('ISBN lookup error:', error)
+      console.error('Accession lookup error:', error)
       notify.error('Error', 'Network error during lookup')
       setSelectedTransaction(null)
     } finally {
-      setIsbnLookupLoading(false)
+      setAccessionLookupLoading(false)
     }
   }
 
-  // Auto-lookup effect for quick ISBN with debouncing
+  // Auto-lookup effect for quick accession number with debouncing
   useEffect(() => {
-    if (quickIsbn.length >= 3) {
+    if (quickAccession.length >= 3) {
       const timeoutId = setTimeout(() => {
-        lookupTransactionByIsbn(quickIsbn)
+        lookupTransactionByAccession(quickAccession)
       }, 500)
       
       return () => clearTimeout(timeoutId)
-    } else if (quickIsbn.length === 0) {
-      // Clear selection when ISBN is cleared
+    } else if (quickAccession.length === 0) {
+      // Clear selection when accession is cleared
       setSelectedTransaction(null)
     }
-  }, [quickIsbn])
+  }, [quickAccession])
 
   // Handle transaction selection when searching
   // Handle search with debouncing and better auto-select logic
@@ -269,7 +284,7 @@ export default function ReturnBooksPage() {
       if (response.ok) {
         await notify.success('Success', 'Book return processed successfully')
         setSelectedTransaction(null)
-        setQuickIsbn('')
+        setQuickAccession('')
         setSearchTerm('')
         setNotes('')
         setCondition('GOOD')
@@ -347,7 +362,7 @@ export default function ReturnBooksPage() {
                 }`}
               >
                 <i className="fas fa-qrcode mr-2"></i>
-                Quick ISBN Lookup
+                Quick Accession Lookup
               </button>
               <button
                 onClick={() => setActiveTab('advanced')}
@@ -368,34 +383,34 @@ export default function ReturnBooksPage() {
             <Card>
               <CardHeader>
                 <CardTitle>
-                  Quick ISBN Lookup
+                  Quick Accession Lookup
                 </CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Scan or Enter ISBN
+                      Scan or Enter Accession Number
                     </label>
                     <div className="flex gap-2">
                       <Input
-                        value={quickIsbn}
-                        onChange={(e) => setQuickIsbn(e.target.value)}
-                        placeholder="Scan barcode or enter ISBN..."
+                        value={quickAccession}
+                        onChange={(e) => setQuickAccession(e.target.value.toUpperCase())}
+                        placeholder="Scan barcode or enter accession number (e.g., LIB-000001)..."
                         className="font-mono"
-                        disabled={isbnLookupLoading}
+                        disabled={accessionLookupLoading}
                         onKeyPress={(e) => {
-                          if (e.key === 'Enter' && quickIsbn.trim()) {
-                            lookupTransactionByIsbn(quickIsbn.trim())
+                          if (e.key === 'Enter' && quickAccession.trim()) {
+                            lookupTransactionByAccession(quickAccession.trim())
                           }
                         }}
                       />
                       <Button
-                        onClick={() => lookupTransactionByIsbn(quickIsbn.trim())}
-                        disabled={isbnLookupLoading || !quickIsbn.trim()}
+                        onClick={() => lookupTransactionByAccession(quickAccession.trim())}
+                        disabled={accessionLookupLoading || !quickAccession.trim()}
                         className="px-6"
                       >
-                        {isbnLookupLoading ? (
+                        {accessionLookupLoading ? (
                           <>
                             <i className="fas fa-spinner fa-spin mr-2"></i>
                             Looking up...
@@ -407,15 +422,15 @@ export default function ReturnBooksPage() {
                           </>
                         )}
                       </Button>
-                      {quickIsbn && (
+                      {quickAccession && (
                         <Button
                           onClick={() => {
-                            setQuickIsbn('')
+                            setQuickAccession('')
                             setSelectedTransaction(null)
                           }}
                           variant="outline"
                           className="px-3"
-                          title="Clear ISBN"
+                          title="Clear Accession"
                         >
                           <i className="fas fa-times"></i>
                         </Button>
@@ -441,9 +456,24 @@ export default function ReturnBooksPage() {
                           </span>
                         </div>
                         <div className="space-y-1 text-sm text-gray-600">
+                          <p><strong>Accession:</strong> {selectedTransaction.copy?.accession_number || 'N/A'}</p>
                           <p><strong>ISBN:</strong> {selectedTransaction.book.isbn || 'N/A'}</p>
                           <p><strong>Author:</strong> {selectedTransaction.book.book_author}</p>
-                          <p><strong>Borrower:</strong> {selectedTransaction.user.full_name} ({selectedTransaction.user.account_id})</p>
+                          <p><strong>Borrower:</strong> {
+                            selectedTransaction.user?.full_name ||
+                            selectedTransaction.department?.name ||
+                            selectedTransaction.office?.name ||
+                            'Unknown borrower'
+                          }</p>
+                          <p><strong>ID:</strong> {
+                            selectedTransaction.user?.account_id ||
+                            selectedTransaction.department?.code ||
+                            selectedTransaction.office?.code ||
+                            'N/A'
+                          }</p>
+                          {selectedTransaction.borrower_representative && (
+                            <p><strong>Representative:</strong> {selectedTransaction.borrower_representative}</p>
+                          )}
                           <p><strong>Borrowed:</strong> {new Date(selectedTransaction.borrow_date).toLocaleDateString()}</p>
                           <p><strong>Due:</strong> {new Date(selectedTransaction.due_date).toLocaleDateString()}</p>
                           {calculateDaysOverdue(selectedTransaction.due_date) > 0 && (
@@ -458,7 +488,7 @@ export default function ReturnBooksPage() {
                       <div className="border border-gray-200 bg-gray-50 rounded-lg p-4 text-center text-gray-500">
                         <i className="fas fa-qrcode text-2xl mb-2 text-gray-300"></i>
                         <p>No transaction found</p>
-                        <p className="text-sm">Scan or enter an ISBN to find the transaction</p>
+                        <p className="text-sm">Scan or enter an accession number to find the transaction</p>
                       </div>
                     )}
                   </div>
@@ -546,7 +576,7 @@ export default function ReturnBooksPage() {
                         className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
                       >
                         <option value="all">All Fields</option>
-                        <option value="isbn">ISBN Only</option>
+                        <option value="accession">Accession Number</option>
                         <option value="title">Book Title</option>
                         <option value="author">Book Author</option>
                         <option value="user">User Name</option>
@@ -556,8 +586,8 @@ export default function ReturnBooksPage() {
 
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-2">
-                        {searchType === 'all' ? 'Search by ISBN, Title, Author, User Name, or ID Number' :
-                         searchType === 'isbn' ? 'Search by ISBN' :
+                        {searchType === 'all' ? 'Search by Accession, Title, Author, User Name, or ID Number' :
+                         searchType === 'accession' ? 'Search by Accession Number' :
                          searchType === 'title' ? 'Search by Book Title' :
                          searchType === 'author' ? 'Search by Book Author' :
                          searchType === 'user' ? 'Search by User Name' :
@@ -566,10 +596,10 @@ export default function ReturnBooksPage() {
                       <div className="flex gap-2">
                         <Input
                           value={searchTerm}
-                          onChange={(e) => setSearchTerm(e.target.value)}
+                          onChange={(e) => setSearchTerm(searchType === 'accession' ? e.target.value.toUpperCase() : e.target.value)}
                           placeholder={
-                            searchType === 'all' ? 'Scan ISBN or enter any search term...' :
-                            searchType === 'isbn' ? 'Scan or enter ISBN...' :
+                            searchType === 'all' ? 'Scan accession or enter any search term...' :
+                            searchType === 'accession' ? 'Scan or enter accession number...' :
                             searchType === 'title' ? 'Enter book title...' :
                             searchType === 'author' ? 'Enter author name...' :
                             searchType === 'user' ? 'Enter user full name...' :
@@ -609,7 +639,7 @@ export default function ReturnBooksPage() {
                       </div>
                       {searchType !== 'all' && (
                         <p className="text-xs text-gray-500 mt-1">
-                          Filtering by {searchType === 'isbn' ? 'ISBN' :
+                          Filtering by {searchType === 'accession' ? 'accession number' :
                                       searchType === 'title' ? 'book title' :
                                       searchType === 'author' ? 'book author' :
                                       searchType === 'user' ? 'user name' : 'ID number'} only
@@ -632,8 +662,23 @@ export default function ReturnBooksPage() {
                           </button>
                         </div>
                         <div className="space-y-1 text-sm text-gray-600">
+                          <p><strong>Accession:</strong> {selectedTransaction.copy?.accession_number || 'N/A'}</p>
                           <p><strong>Author:</strong> {selectedTransaction.book.book_author}</p>
-                          <p><strong>Borrower:</strong> {selectedTransaction.user.full_name} ({selectedTransaction.user.account_id})</p>
+                          <p><strong>Borrower:</strong> {
+                            selectedTransaction.user?.full_name ||
+                            selectedTransaction.department?.name ||
+                            selectedTransaction.office?.name ||
+                            'Unknown borrower'
+                          }</p>
+                          <p><strong>ID:</strong> {
+                            selectedTransaction.user?.account_id ||
+                            selectedTransaction.department?.code ||
+                            selectedTransaction.office?.code ||
+                            'N/A'
+                          }</p>
+                          {selectedTransaction.borrower_representative && (
+                            <p><strong>Representative:</strong> {selectedTransaction.borrower_representative}</p>
+                          )}
                           <p><strong>Borrowed:</strong> {new Date(selectedTransaction.borrow_date).toLocaleDateString()}</p>
                           <p><strong>Due:</strong> {new Date(selectedTransaction.due_date).toLocaleDateString()}</p>
                           {calculateDaysOverdue(selectedTransaction.due_date) > 0 && (
@@ -831,11 +876,29 @@ export default function ReturnBooksPage() {
                             <div className="ml-14 space-y-1">
                               <div className="grid grid-cols-2 gap-4 text-sm text-gray-600">
                                 <div>
-                                  <strong>Borrower:</strong> {transaction.user.full_name}
+                                  <strong>Accession:</strong> {transaction.copy?.accession_number || 'N/A'}
                                 </div>
                                 <div>
-                                  <strong>ID:</strong> {transaction.user.account_id}
+                                  <strong>Borrower:</strong> {
+                                    transaction.user?.full_name ||
+                                    transaction.department?.name ||
+                                    transaction.office?.name ||
+                                    'Unknown borrower'
+                                  }
                                 </div>
+                                <div>
+                                  <strong>ID:</strong> {
+                                    transaction.user?.account_id ||
+                                    transaction.department?.code ||
+                                    transaction.office?.code ||
+                                    'N/A'
+                                  }
+                                </div>
+                                {transaction.borrower_representative && (
+                                  <div className="col-span-2">
+                                    <strong>Representative:</strong> {transaction.borrower_representative}
+                                  </div>
+                                )}
                                 <div>
                                   <strong>Borrowed:</strong> {new Date(transaction.borrow_date).toLocaleDateString()}
                                 </div>

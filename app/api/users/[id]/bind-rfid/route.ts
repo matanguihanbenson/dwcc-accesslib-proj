@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
 import { UserRole } from '@/types'
+import { AuditLogger } from '@/lib/audit-logger'
 
 export async function POST(
   request: NextRequest,
@@ -18,7 +19,7 @@ export async function POST(
       )
     }
 
-    // Check if user is SUPER_ADMIN
+    // Check if user has permission (SUPER_ADMIN, ADMIN, or STAFF)
     const userAccount = await prisma.userAccount.findUnique({
       where: {
         username: session.user.username,
@@ -26,9 +27,9 @@ export async function POST(
       }
     })
 
-    if (!userAccount || userAccount.role !== UserRole.SUPER_ADMIN) {
+    if (!userAccount || ![UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.STAFF].includes(userAccount.role)) {
       return NextResponse.json(
-        { error: 'Forbidden: Only Super Admins can bind RFID codes' },
+        { error: 'Forbidden: Insufficient permissions to bind RFID codes' },
         { status: 403 }
       )
     }
@@ -121,6 +122,14 @@ export async function POST(
         rfid_code: true
       }
     })
+
+    // Log the action
+    await AuditService.logAction(
+      userAccount.user_account_id,
+      userAccount.role as UserRole,
+      'BIND_RFID_USER',
+      `Bound RFID ${trimmedRfidCode} to user ${updatedUser.full_name} (${updatedUser.account_id})`
+    )
 
     return NextResponse.json({
       success: true,

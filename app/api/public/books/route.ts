@@ -144,7 +144,7 @@ export async function GET(request: NextRequest) {
         orderBy = { title: 'asc' }
     }
 
-    
+    console.log('Public books query conditions:', JSON.stringify(whereConditions, null, 2))
 
     // Fetch available books from the book table
     const booksRaw = await prisma.book.findMany({
@@ -318,8 +318,13 @@ export async function GET(request: NextRequest) {
     })
 
   } catch (error) {
+    console.error('Public books API error:', error)
     return NextResponse.json(
-      { error: "Internal server error", details: error instanceof Error ? error.message : String(error) },
+      { 
+        error: "Internal server error", 
+        details: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined
+      },
       { status: 500 }
     )
   }

@@ -40,7 +40,11 @@ export const GET = withAuth(
       }
 
       // Build search criteria based on search type
-      if (searchType === 'isbn') {
+      if (searchType === 'accession') {
+        where.copy = {
+          accession_number: { equals: searchTerm.toUpperCase() }
+        }
+      } else if (searchType === 'isbn') {
         where.book = {
           // Exact match for ISBN (remove mode: 'insensitive' because not supported with equals in Prisma)
           isbn: { equals: searchTerm }
@@ -65,6 +69,12 @@ export const GET = withAuth(
       } else {
         // Multi-field search for 'all' type
         where.OR = [
+          // Search by accession number (exact match)
+          {
+            copy: {
+              accession_number: { equals: searchTerm.toUpperCase() }
+            }
+          },
           // Search by ISBN (exact match)
           {
             book: {
@@ -101,6 +111,11 @@ export const GET = withAuth(
       const transactions = await prisma.bookTransaction.findMany({
         where,
         include: {
+          copy: {
+            select: {
+              accession_number: true
+            }
+          },
           book: {
             select: {
               book_id: true,
@@ -122,6 +137,20 @@ export const GET = withAuth(
               account_id: true,
               full_name: true,
               user_type: true
+            }
+          },
+          department: {
+            select: {
+              department_id: true,
+              name: true,
+              code: true
+            }
+          },
+          office: {
+            select: {
+              office_id: true,
+              name: true,
+              code: true
             }
           }
         },

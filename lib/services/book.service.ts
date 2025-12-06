@@ -498,7 +498,7 @@ export class BookService extends BaseService {
       }
 
       const result = await this.executeTransaction(async (tx) => {
-        await tx.bookTransaction.update({
+        const updatedTransaction = await tx.bookTransaction.update({
           where: { transaction_id: validatedId },
           data: {
             return_date: returnDate,
@@ -509,6 +509,22 @@ export class BookService extends BaseService {
             notes: notes !== undefined ? (transaction.notes ? `${transaction.notes} | ${notes}` : notes) : undefined,
           }
         })
+
+        // Update the specific book copy status back to AVAILABLE (or condition-based status)
+        if (transaction.copy_id) {
+          let copyStatus: 'AVAILABLE' | 'DAMAGED' | 'MISSING' = 'AVAILABLE'
+          if (conditionOnReturn === 'DAMAGED') {
+            copyStatus = 'DAMAGED'
+          } else if (conditionOnReturn === 'POOR') {
+            // Mark as DAMAGED if condition is POOR
+            copyStatus = 'DAMAGED'
+          }
+          
+          await tx.bookCopy.update({
+            where: { copy_id: transaction.copy_id },
+            data: { status: copyStatus }
+          })
+        }
 
         // Update book status using the status manager
         await BookStatusManager.updateBookStatusAfterReturn(transaction.book_id, tx)
@@ -563,6 +579,11 @@ export class BookService extends BaseService {
         prisma.bookTransaction,
         filters,
         {
+          copy: {
+            select: {
+              accession_number: true
+            }
+          },
           book: { 
             include: { 
               category: true,
@@ -639,6 +660,11 @@ export class BookService extends BaseService {
         prisma.bookTransaction,
         filters,
         {
+          copy: {
+            select: {
+              accession_number: true
+            }
+          },
           book: { 
             include: { 
               category: true,
