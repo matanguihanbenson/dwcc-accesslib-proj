@@ -13,6 +13,7 @@ interface Book {
   book_id: number
   title: string
   book_author: string
+  isbn?: string
   category: string | { category_id: number; name: string; description?: string; created_at?: string }
   status: 'AVAILABLE' | 'BORROWED' | 'LOST' | 'DAMAGED' | 'UNAVAILABLE'
   copies_total?: number
@@ -260,6 +261,7 @@ export default function BooksPage() {
           book_id: b.book_id,
           title: b.title,
           book_author: b.book_author,
+          isbn: b.isbn,
           category: b.category?.name || b.category || '',
           status: b.copies_available === 0 ? 'UNAVAILABLE' : (b.status || 'AVAILABLE'),
           copies_total: b.copies_total || 0,
