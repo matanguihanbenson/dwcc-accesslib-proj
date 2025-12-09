@@ -33,100 +33,73 @@ export const GET = withAuth(
     if (filters.search && filters.search.trim()) {
       const searchTerm = filters.search.trim()
       const searchType = filters.searchType || 'all'
-      
+
       // Build where clause for flexible search
       const where: any = {
-        status: filters.status ? { in: Array.isArray(filters.status) ? filters.status : [filters.status] } : undefined
+        status: filters.status
+          ? { in: Array.isArray(filters.status) ? filters.status : [filters.status] }
+          : undefined,
       }
 
       // Build search criteria based on search type
       if (searchType === 'accession') {
         where.copy = {
           is: {
-            accession_number: { equals: searchTerm.toUpperCase() }
-          }
+            accession_number: { equals: searchTerm.toUpperCase() },
+          },
         }
       } else if (searchType === 'isbn') {
         where.book = {
           is: {
-            isbn: { equals: searchTerm }
-          }
+            isbn: { equals: searchTerm },
+          },
         }
       } else if (searchType === 'title') {
         where.book = {
           is: {
-            title: { contains: searchTerm, mode: 'insensitive' }
-          }
+            title: { contains: searchTerm },
+          },
         }
       } else if (searchType === 'author') {
         where.book = {
           is: {
-            authors: { some: { name: { contains: searchTerm, mode: 'insensitive' } } }
-          }
+            authors: { some: { name: { contains: searchTerm } } },
+          },
         }
       } else if (searchType === 'user') {
         where.user = {
           is: {
-            full_name: { contains: searchTerm, mode: 'insensitive' }
-          }
+            full_name: { contains: searchTerm },
+          },
         }
       } else if (searchType === 'account_id') {
         where.user = {
           is: {
-            account_id: { equals: searchTerm }
-          }
+            account_id: { equals: searchTerm },
+          },
         }
       } else {
-        // Multi-field search for 'all' type
+        // Generic search across title, author, and user name
         where.OR = [
-          // Search by accession number (exact match)
-          {
-            copy: {
-              is: {
-                accession_number: { equals: searchTerm.toUpperCase() }
-              }
-            }
-          },
-          // Search by ISBN (exact match)
           {
             book: {
-              is: {
-                isbn: { equals: searchTerm }
-              }
-            }
+              title: { contains: searchTerm },
+            },
           },
-          // Search by book title (partial match)
           {
             book: {
-              is: {
-                title: { contains: searchTerm, mode: 'insensitive' }
-              }
-            }
+              authors: {
+                some: {
+                  name: { contains: searchTerm },
+                },
+              },
+            },
           },
-          // Search by book author (partial match)
-          {
-            book: {
-              is: {
-                authors: { some: { name: { contains: searchTerm, mode: 'insensitive' } } }
-              }
-            }
-          },
-          // Search by user full name (partial match)
           {
             user: {
-              is: {
-                full_name: { contains: searchTerm, mode: 'insensitive' }
-              }
-            }
+              full_name: { contains: searchTerm },
+            },
           },
-          // Search by user account ID (exact match)
-          {
-            user: {
-              is: {
-                account_id: { equals: searchTerm }
-              }
-            }
-          }
         ]
       }
 
@@ -135,8 +108,8 @@ export const GET = withAuth(
         include: {
           copy: {
             select: {
-              accession_number: true
-            }
+              accession_number: true,
+            },
           },
           book: {
             select: {
@@ -144,52 +117,53 @@ export const GET = withAuth(
               title: true,
               isbn: true,
               category: {
-                select: { name: true }
+                select: { name: true },
               },
               authors: {
                 select: { name: true },
                 orderBy: { display_order: 'asc' },
-                take: 1
-              }
-            }
+                take: 1,
+              },
+            },
           },
           user: {
             select: {
               user_id: true,
               account_id: true,
               full_name: true,
-              user_type: true
-            }
+              user_type: true,
+            },
           },
           department: {
             select: {
               department_id: true,
               name: true,
-              code: true
-            }
+              code: true,
+            },
           },
           office: {
             select: {
               office_id: true,
               name: true,
-              code: true
-            }
-          }
+              code: true,
+            },
+          },
         },
         orderBy: {
-          created_at: 'desc'
-        }
+          created_at: 'desc',
+        },
       })
 
       // Transform authors array to book_author string
-      const transformedTransactions = transactions.map(tx => ({
+      const transformedTransactions = transactions.map((tx) => ({
         ...tx,
         book: {
           ...tx.book,
-          book_author: tx.book.authors && tx.book.authors.length > 0
-            ? tx.book.authors[0].name
-            : 'Unknown Author'
-        }
+          book_author:
+            tx.book.authors && tx.book.authors.length > 0
+              ? tx.book.authors[0].name
+              : 'Unknown Author',
+        },
       }))
 
       return createSuccessResponse(transformedTransactions)

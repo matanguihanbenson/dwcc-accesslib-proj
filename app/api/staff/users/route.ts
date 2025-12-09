@@ -17,10 +17,10 @@ export const GET = withAuth(
       // Search filter
       if (filters.search) {
         where.OR = [
-          { full_name: { contains: filters.search, mode: 'insensitive' } },
-          { account_id: { contains: filters.search, mode: 'insensitive' } },
-          { email: { contains: filters.search, mode: 'insensitive' } },
-          { department_ref: { name: { contains: filters.search, mode: 'insensitive' } } }
+          { full_name: { contains: filters.search } },
+          { account_id: { contains: filters.search } },
+          { email: { contains: filters.search } },
+          { department_ref: { name: { contains: filters.search } } }
         ]
       }
       
@@ -32,14 +32,14 @@ export const GET = withAuth(
       // Department filter
       if (filters.department) {
         where.department_ref = {
-          name: { contains: filters.department, mode: 'insensitive' }
+          name: { contains: filters.department }
         }
       }
       
       // Year level filter
       if (filters.year_level || filters.yearLevel) {
         const yearLevel = filters.year_level || filters.yearLevel
-        where.year_level = { contains: yearLevel, mode: 'insensitive' }
+        where.year_level = { contains: yearLevel }
       }
       
       // Pagination

@@ -41,7 +41,6 @@ export const GET = withAuth(
             book: {
               title: {
                 contains: search,
-                mode: 'insensitive'
               }
             }
           },
@@ -51,7 +50,6 @@ export const GET = withAuth(
                 some: {
                   name: {
                     contains: search,
-                    mode: 'insensitive'
                   }
                 }
               }
@@ -61,7 +59,6 @@ export const GET = withAuth(
             user: {
               full_name: {
                 contains: search,
-                mode: 'insensitive'
               }
             }
           },
@@ -69,7 +66,6 @@ export const GET = withAuth(
             user: {
               account_id: {
                 contains: search,
-                mode: 'insensitive'
               }
             }
           }

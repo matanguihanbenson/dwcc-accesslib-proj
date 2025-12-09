@@ -40,7 +40,7 @@ export async function GET(req: NextRequest) {
     }
 
     if (search) {
-      where.name = { contains: search, mode: 'insensitive' }
+      where.name = { contains: search }
     }
 
     if (isActive !== null && isActive !== undefined && isActive !== '') {

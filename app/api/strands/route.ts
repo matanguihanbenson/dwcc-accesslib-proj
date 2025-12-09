@@ -31,9 +31,9 @@ export async function GET(req: NextRequest) {
 
     if (search) {
       where.OR = [
-        { name: { contains: search, mode: 'insensitive' } },
-        { code: { contains: search, mode: 'insensitive' } },
-        { abbreviation: { contains: search, mode: 'insensitive' } }
+        { name: { contains: search } },
+        { code: { contains: search } },
+        { abbreviation: { contains: search } }
       ]
     }
 

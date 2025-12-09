@@ -15,12 +15,12 @@ export const GET = async (req: NextRequest) => {
     const where: any = {}
     
     // Only apply filters if they exist
-    if (filters.query && filters.query.trim()) {
-      where.OR = [
-        { name: { contains: filters.query, mode: 'insensitive' } },
-        { code: { contains: filters.query, mode: 'insensitive' } },
-        { description: { contains: filters.query, mode: 'insensitive' } },
-      ]
+        if (filters.query && filters.query.trim()) {
+          where.OR = [
+            { name: { contains: filters.query } },
+            { code: { contains: filters.query } },
+            { description: { contains: filters.query } },
+          ]
     }
     
     if (filters.departmentId && filters.departmentId.trim()) {

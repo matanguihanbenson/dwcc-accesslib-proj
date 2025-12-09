@@ -279,9 +279,9 @@ export class AuditService extends BaseService {
     
     if (filters.query) {
       where.OR = [
-        { action: { contains: filters.query, mode: 'insensitive' } },
-        { description: { contains: filters.query, mode: 'insensitive' } },
-        { user: { full_name: { contains: filters.query, mode: 'insensitive' } } },
+        { action: { contains: filters.query } },
+        { description: { contains: filters.query } },
+        { user: { full_name: { contains: filters.query } } },
       ]
     }
     

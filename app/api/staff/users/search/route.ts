@@ -24,11 +24,11 @@ export const GET = withAuth(
       // Build where clause
       const where: any = {
         // Fetch all users regardless of status (ACTIVE, INACTIVE, SUSPENDED, ARCHIVED)
-        OR: [
-          { full_name: { contains: searchTerm, mode: 'insensitive' } },
-          { account_id: { contains: searchTerm, mode: 'insensitive' } },
-          { email: { contains: searchTerm, mode: 'insensitive' } }
-        ]
+          OR: [
+            { full_name: { contains: searchTerm } },
+            { account_id: { contains: searchTerm } },
+            { email: { contains: searchTerm } }
+          ]
       }
       
       // Add filters
@@ -37,9 +37,9 @@ export const GET = withAuth(
       }
       
       if (department) {
-        where.department_ref = {
-          name: { contains: department, mode: 'insensitive' }
-        }
+          where.department_ref = {
+            name: { contains: department }
+          }
       }
       
       console.log('Staff user search query:', searchTerm, 'filters:', { userType, department })

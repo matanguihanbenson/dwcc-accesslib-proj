@@ -749,14 +749,14 @@ export class BookService extends BaseService {
     
     if (filters.query) {
       where.OR = [
-        { title: { contains: filters.query, mode: 'insensitive' } },
-        { isbn: { contains: filters.query, mode: 'insensitive' } },
-        { authors: { some: { name: { contains: filters.query, mode: 'insensitive' } } } },
+        { title: { contains: filters.query } },
+        { isbn: { contains: filters.query } },
+        { authors: { some: { name: { contains: filters.query } } } },
       ]
     }
     
     if (filters.category) {
-      where.category = { name: { contains: filters.category, mode: 'insensitive' } }
+      where.category = { name: { contains: filters.category } }
     }
     
     if (filters.status) {

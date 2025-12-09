@@ -15,9 +15,9 @@ export const GET = async (req: NextRequest) => {
     
     if (filters.query && filters.query.trim()) {
       where.OR = [
-        { name: { contains: filters.query, mode: 'insensitive' } },
-        { code: { contains: filters.query, mode: 'insensitive' } },
-        { description: { contains: filters.query, mode: 'insensitive' } },
+          { name: { contains: filters.query } },
+          { code: { contains: filters.query } },
+          { description: { contains: filters.query } },
       ]
     }
     

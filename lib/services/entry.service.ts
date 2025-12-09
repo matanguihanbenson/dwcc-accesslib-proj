@@ -379,11 +379,11 @@ export class EntryService extends BaseService {
     const searchTerm = filters.search || filters.query
     if (searchTerm) {
       where.OR = [
-        { user: { full_name: { contains: searchTerm, mode: 'insensitive' } } },
-        { user: { account_id: { contains: searchTerm, mode: 'insensitive' } } },
-        { user: { department_ref: { name: { contains: searchTerm, mode: 'insensitive' } } } },
-        { rfid_code: { contains: searchTerm, mode: 'insensitive' } },
-        { purpose: { contains: searchTerm, mode: 'insensitive' } },
+        { user: { full_name: { contains: searchTerm } } },
+        { user: { account_id: { contains: searchTerm } } },
+        { user: { department_ref: { name: { contains: searchTerm } } } },
+        { rfid_code: { contains: searchTerm } },
+        { purpose: { contains: searchTerm } },
       ]
     }
     
@@ -394,10 +394,10 @@ export class EntryService extends BaseService {
     
     // Department filter
     if (filters.department) {
-      where.user = { 
+      where.user = {
         ...where.user,
-        department_ref: { 
-          name: { contains: filters.department, mode: 'insensitive' }
+        department_ref: {
+          name: { contains: filters.department }
         }
       }
     }
@@ -407,7 +407,7 @@ export class EntryService extends BaseService {
       const yearLevel = filters.year_level || filters.yearLevel
       where.user = {
         ...where.user,
-        year_level: { contains: yearLevel, mode: 'insensitive' }
+        year_level: { contains: yearLevel }
       }
     }
     
