@@ -410,7 +410,12 @@ export default function EditLibraryUserPage() {
                   <input
                     type="text"
                     value={formData.account_id}
-                    onChange={(e) => handleInputChange('account_id', e.target.value)}
+                    onChange={(e) => {
+                      const val = e.target.value
+                      if (val === '' || /^[a-zA-Z0-9-]+$/.test(val)) {
+                        handleInputChange('account_id', val)
+                      }
+                    }}
                     placeholder="Enter ID number"
                     className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                     required
@@ -424,9 +429,10 @@ export default function EditLibraryUserPage() {
                     User Type *
                   </label>
                   <select 
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-gray-100"
                     value={formData.user_type}
                     onChange={(e) => handleInputChange('user_type', e.target.value)}
+                    disabled
                     required
                   >
                     <option value="STUDENT">Student</option>

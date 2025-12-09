@@ -5,6 +5,7 @@ import { createSuccessResponse, createErrorResponse } from '@/lib/api-utils'
 import { prisma } from '@/lib/prisma'
 import { auditLogger } from '@/lib/audit-logger'
 import { authOptions } from '@/lib/auth'
+import { validateAccountId, validateName } from '@/lib/validations'
 
 export async function GET(
   req: NextRequest,
@@ -113,10 +114,36 @@ export async function PUT(
     }
 
     const data = await req.json()
-    
-    // Validate required fields
-    if (!data.full_name || !data.account_id) {
-      return createErrorResponse('Full name and ID number are required', 400)
+
+    const validationErrors: string[] = []
+
+    const accountIdError = validateAccountId(data.account_id)
+    if (accountIdError) validationErrors.push(accountIdError)
+
+    if (data.full_name) {
+      const fullNameError = validateName(data.full_name)
+      if (fullNameError) validationErrors.push(fullNameError)
+    } else {
+      const firstName = (data.first_name || '').trim()
+      const lastName = (data.last_name || '').trim()
+      if (!firstName) validationErrors.push('First name is required')
+      if (!lastName) validationErrors.push('Last name is required')
+      if (firstName) {
+        const firstErr = validateName(firstName)
+        if (firstErr) validationErrors.push(`First name: ${firstErr}`)
+      }
+      if (lastName) {
+        const lastErr = validateName(lastName)
+        if (lastErr) validationErrors.push(`Last name: ${lastErr}`)
+      }
+      if (data.middle_name) {
+        const middleErr = validateName(data.middle_name)
+        if (middleErr) validationErrors.push(`Middle name: ${middleErr}`)
+      }
+    }
+
+    if (validationErrors.length > 0) {
+      return createErrorResponse(validationErrors.join(', '), 400)
     }
 
     // Check if user exists
@@ -175,10 +202,22 @@ export async function PUT(
       }
     }
 
+    const nameParts = [
+      (data.first_name || '').trim(),
+      (data.middle_name || '').trim(),
+      (data.last_name || '').trim(),
+    ].filter(Boolean)
+    const computedFullName = data.full_name && data.full_name.trim()
+      ? data.full_name.trim()
+      : nameParts.join(' ')
+    const finalFullName = data.suffix && String(data.suffix).trim()
+      ? `${computedFullName}, ${String(data.suffix).trim()}`
+      : computedFullName
+
     const updatedUser = await prisma.user.update({
       where: { user_id: userId },
       data: {
-        full_name: data.full_name,
+        full_name: finalFullName,
         account_id: data.account_id,
         user_type: data.user_type,
         department_id: data.department_id || null,
