@@ -349,8 +349,8 @@ export class LockerService extends BaseService {
     
     if (filters.query) {
       where.OR = [
-        { locker_number: { contains: filters.query, mode: 'insensitive' } },
-        { location: { contains: filters.query, mode: 'insensitive' } },
+        { locker_number: { contains: filters.query } },
+        { location: { contains: filters.query } },
       ]
     }
     

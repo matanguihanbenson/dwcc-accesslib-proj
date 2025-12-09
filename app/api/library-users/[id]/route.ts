@@ -202,6 +202,15 @@ export async function PUT(
       }
     }
 
+    if (data.office_id) {
+      const office = await prisma.office.findUnique({
+        where: { office_id: data.office_id }
+      })
+      if (!office) {
+        return createErrorResponse('Office not found', 400)
+      }
+    }
+
     const nameParts = [
       (data.first_name || '').trim(),
       (data.middle_name || '').trim(),
@@ -222,6 +231,7 @@ export async function PUT(
         user_type: data.user_type,
         department_id: data.department_id || null,
         program_id: data.program_id || null,
+        office_id: data.office_id || null,
         year_level: data.year_level || null,
         email: data.email || null,
         contact_number: data.contact_number || null,

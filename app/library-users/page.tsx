@@ -102,12 +102,12 @@ export default function LibraryUsersPage() {
   // Handle user status toggle with real-time updates
   const handleToggleStatus = async (userId: number, currentStatus: UserStatus) => {
     const action = currentStatus === 'ACTIVE' ? 'deactivate' : 'activate'
-    const confirmed = await notify.confirm(
+    const result = await notify.confirm(
       `${action.charAt(0).toUpperCase() + action.slice(1)} User`,
       `Are you sure you want to ${action} this user?`
     )
 
-    if (confirmed) {
+    if (result.isConfirmed) {
       await toggleUserStatus(`/api/library-users/${userId}/toggle-status`, {
         method: 'PATCH',
       })
@@ -116,12 +116,12 @@ export default function LibraryUsersPage() {
 
   // Handle archive user
   const handleArchiveUser = async (userId: number, fullName: string) => {
-    const confirmed = await notify.confirm(
+    const result = await notify.confirm(
       'Archive User',
       `Are you sure you want to archive ${fullName}? Archived users can be restored from the archive.`
     )
 
-    if (confirmed) {
+    if (result.isConfirmed) {
       await archiveUser(`/api/library-users/${userId}/archive`, {
         method: 'PATCH',
         body: JSON.stringify({ archive: true })

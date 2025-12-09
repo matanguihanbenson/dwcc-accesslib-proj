@@ -19,6 +19,7 @@ interface LibraryUser {
   user_type: UserType
   department_id?: number
   program_id?: number
+  office_id?: number
   year_level?: string
   email?: string
   contact_number?: string
@@ -42,6 +43,13 @@ interface Program {
   is_active: boolean
 }
 
+interface Office {
+  office_id: number
+  name: string
+  code: string
+  is_active: boolean
+}
+
 // SweetAlert2 wrappers
 const showErrorAlert = (title: string, message: string) => notify.error(title, message)
 const showSuccessAlert = (title: string, message: string) => notify.success(title, message)
@@ -56,6 +64,7 @@ export default function EditLibraryUserPage() {
   const [user, setUser] = useState<LibraryUser | null>(null)
   const [departments, setDepartments] = useState<Department[]>([])
   const [programs, setPrograms] = useState<Program[]>([])
+  const [offices, setOffices] = useState<Office[]>([])
   const [loading, setLoading] = useState(true)
   const [authReady, setAuthReady] = useState(false)
   const [submitting, setSubmitting] = useState(false)
@@ -68,6 +77,7 @@ export default function EditLibraryUserPage() {
     user_type: 'STUDENT' as UserType,
     department_id: '',
     program_id: '',
+    office_id: '',
     year_level: '',
     email: '',
     contact_number: '',
@@ -102,6 +112,7 @@ export default function EditLibraryUserPage() {
     if (authReady && userId) {
       fetchUser()
       fetchDepartments()
+      fetchOffices()
     }
   }, [authReady, userId])
 
@@ -129,6 +140,7 @@ export default function EditLibraryUserPage() {
           user_type: userData.user_type,
           department_id: userData.department_id?.toString() || '',
           program_id: userData.program_id?.toString() || '',
+          office_id: (userData as any).office_id?.toString() || '',
           year_level: userData.year_level || '',
           email: userData.email || '',
           contact_number: userData.contact_number || '',
@@ -186,6 +198,23 @@ export default function EditLibraryUserPage() {
     }
   }
 
+  const fetchOffices = async () => {
+    try {
+      const response = await fetch('/api/offices', {
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      })
+      if (response.ok) {
+        const data = await response.json()
+        setOffices(data.data || [])
+      }
+    } catch (error) {
+      console.error('Error fetching offices:', error)
+    }
+  }
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     
@@ -207,7 +236,8 @@ export default function EditLibraryUserPage() {
         body: JSON.stringify({
           ...formData,
           department_id: formData.department_id ? parseInt(formData.department_id) : null,
-          program_id: formData.program_id ? parseInt(formData.program_id) : null
+          program_id: formData.program_id ? parseInt(formData.program_id) : null,
+          office_id: formData.office_id ? parseInt(formData.office_id) : null
         }),
       })
 
@@ -498,10 +528,31 @@ export default function EditLibraryUserPage() {
                         ))}
                       </select>
                     </div>
-                  )}
-                </div>
               )}
+            </div>
+          )}
 
+          {formData.user_type === 'EMPLOYEE' && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Office
+                </label>
+                <select 
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  value={formData.office_id}
+                  onChange={(e) => handleInputChange('office_id', e.target.value)}
+                >
+                  <option value="">Select Office</option>
+                  {offices.map((office) => (
+                    <option key={office.office_id} value={office.office_id}>
+                      {office.name} ({office.code})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          )}
               {(formData.user_type === 'STUDENT') && (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>

@@ -10,10 +10,10 @@ import { withDuplicatePreventionByBody, withDatabaseDuplicateCheck } from '@/lib
 export const GET = withAuth(
   async (req: NextRequest, session) => {
     const filters = getSearchParams(req)
-    // Cast userType to correct enum type
     const typedFilters = {
       ...filters,
-      userType: filters.userType as UserType | undefined
+      userType: filters.userType as UserType | undefined,
+      query: (filters as any).search || (filters as any).query
     }
     
     // Handle user_id filtering for individual user transaction history
@@ -42,29 +42,39 @@ export const GET = withAuth(
       // Build search criteria based on search type
       if (searchType === 'accession') {
         where.copy = {
-          accession_number: { equals: searchTerm.toUpperCase() }
+          is: {
+            accession_number: { equals: searchTerm.toUpperCase() }
+          }
         }
       } else if (searchType === 'isbn') {
         where.book = {
-          // Exact match for ISBN (remove mode: 'insensitive' because not supported with equals in Prisma)
-          isbn: { equals: searchTerm }
+          is: {
+            isbn: { equals: searchTerm }
+          }
         }
       } else if (searchType === 'title') {
         where.book = {
-          title: { contains: searchTerm, mode: 'insensitive' }
+          is: {
+            title: { contains: searchTerm, mode: 'insensitive' }
+          }
         }
       } else if (searchType === 'author') {
         where.book = {
-          authors: { some: { name: { contains: searchTerm, mode: 'insensitive' } } }
+          is: {
+            authors: { some: { name: { contains: searchTerm, mode: 'insensitive' } } }
+          }
         }
       } else if (searchType === 'user') {
         where.user = {
-          full_name: { contains: searchTerm, mode: 'insensitive' }
+          is: {
+            full_name: { contains: searchTerm, mode: 'insensitive' }
+          }
         }
       } else if (searchType === 'account_id') {
         where.user = {
-          // Exact match for account ID
-          account_id: { equals: searchTerm }
+          is: {
+            account_id: { equals: searchTerm }
+          }
         }
       } else {
         // Multi-field search for 'all' type
@@ -72,37 +82,49 @@ export const GET = withAuth(
           // Search by accession number (exact match)
           {
             copy: {
-              accession_number: { equals: searchTerm.toUpperCase() }
+              is: {
+                accession_number: { equals: searchTerm.toUpperCase() }
+              }
             }
           },
           // Search by ISBN (exact match)
           {
             book: {
-              isbn: { equals: searchTerm }
+              is: {
+                isbn: { equals: searchTerm }
+              }
             }
           },
           // Search by book title (partial match)
           {
             book: {
-              title: { contains: searchTerm, mode: 'insensitive' }
+              is: {
+                title: { contains: searchTerm, mode: 'insensitive' }
+              }
             }
           },
           // Search by book author (partial match)
           {
             book: {
-              authors: { some: { name: { contains: searchTerm, mode: 'insensitive' } } }
+              is: {
+                authors: { some: { name: { contains: searchTerm, mode: 'insensitive' } } }
+              }
             }
           },
           // Search by user full name (partial match)
           {
             user: {
-              full_name: { contains: searchTerm, mode: 'insensitive' }
+              is: {
+                full_name: { contains: searchTerm, mode: 'insensitive' }
+              }
             }
           },
           // Search by user account ID (exact match)
           {
             user: {
-              account_id: { equals: searchTerm }
+              is: {
+                account_id: { equals: searchTerm }
+              }
             }
           }
         ]

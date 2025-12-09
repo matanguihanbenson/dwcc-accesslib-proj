@@ -215,12 +215,12 @@ export class UserService extends BaseService {
     
     if (filters.query) {
       where.OR = [
-        { first_name: { contains: filters.query, mode: 'insensitive' } },
-        { last_name: { contains: filters.query, mode: 'insensitive' } },
-        { middle_name: { contains: filters.query, mode: 'insensitive' } },
-        { full_name: { contains: filters.query, mode: 'insensitive' } },
-        { account_id: { contains: filters.query, mode: 'insensitive' } },
-        { email: { contains: filters.query, mode: 'insensitive' } },
+        { first_name: { contains: filters.query } },
+        { last_name: { contains: filters.query } },
+        { middle_name: { contains: filters.query } },
+        { full_name: { contains: filters.query } },
+        { account_id: { contains: filters.query } },
+        { email: { contains: filters.query } },
       ]
     }
     

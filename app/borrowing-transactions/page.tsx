@@ -63,6 +63,7 @@ export default function BorrowingTransactionsPage() {
   
   const [authReady, setAuthReady] = useState(false)
   const [searchTerm, setSearchTerm] = useState('')
+  const [searchType, setSearchType] = useState<'all' | 'accession' | 'isbn' | 'title' | 'author' | 'user' | 'account_id'>('all')
   const [statusFilter, setStatusFilter] = useState('')
   const [dateFilter, setDateFilter] = useState('')
   const [currentPage, setCurrentPage] = useState(1)
@@ -78,6 +79,7 @@ export default function BorrowingTransactionsPage() {
     
     const params = new URLSearchParams()
     if (searchTerm) params.append('search', searchTerm)
+    if (searchType) params.append('searchType', searchType)
     if (statusFilter) params.append('status', statusFilter)
     if (dateFilter) params.append('date', dateFilter)
     if (userId) params.append('user_id', userId) // Changed from 'user' to 'user_id'
@@ -333,15 +335,41 @@ export default function BorrowingTransactionsPage() {
             <CardTitle>Filters</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Search</label>
                 <Input
                   type="text"
-                  placeholder="Search by book title, author, or user..."
+                  placeholder={(() => {
+                    switch (searchType) {
+                      case 'accession': return 'Search by accession number'
+                      case 'isbn': return 'Search by ISBN'
+                      case 'title': return 'Search by book title'
+                      case 'author': return 'Search by author name'
+                      case 'user': return 'Search by user name'
+                      case 'account_id': return 'Search by account ID'
+                      default: return 'Search by title, author, name, account ID, or accession'
+                    }
+                  })()}
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                 />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Search Type</label>
+                <select
+                  value={searchType}
+                  onChange={(e) => setSearchType(e.target.value as any)}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                >
+                  <option value="all">All</option>
+                  <option value="accession">Accession No.</option>
+                  <option value="isbn">ISBN</option>
+                  <option value="title">Title</option>
+                  <option value="author">Author</option>
+                  <option value="user">User Name</option>
+                  <option value="account_id">Account ID</option>
+                </select>
               </div>
               
               <div>
@@ -427,7 +455,7 @@ export default function BorrowingTransactionsPage() {
                         Status
                       </th>
                       <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                        Details
+                        Condition
                       </th>
                     </tr>
                   </thead>
@@ -545,7 +573,7 @@ export default function BorrowingTransactionsPage() {
                           <div className="space-y-1">
                             {transaction.condition_on_borrow && (
                               <div>
-                                <span className="font-medium">Condition:</span> {transaction.condition_on_borrow}
+                                {transaction.condition_on_borrow}
                               </div>
                             )}
                             {transaction.notes && (
