@@ -87,7 +87,7 @@ export default function BorrowingTransactionsPage() {
     params.append('limit', itemsPerPage.toString())
     
     return `/api/borrowing-transactions?${params.toString()}`
-  }, [authReady, searchTerm, statusFilter, dateFilter, userId, currentPage, itemsPerPage])
+  }, [authReady, searchTerm, searchType, statusFilter, dateFilter, userId, currentPage, itemsPerPage])
 
   // SWR for transactions data with real-time updates
   const { 
@@ -206,6 +206,11 @@ export default function BorrowingTransactionsPage() {
 
     checkAuth()
   }, [session, status, router])
+
+  // Reset to first page when filters change so results stay in range
+  useEffect(() => {
+    setCurrentPage(1)
+  }, [searchTerm, searchType, statusFilter, dateFilter])
 
   useEffect(() => {
     if (authReady) {
