@@ -111,6 +111,25 @@ export async function POST(
       )
     }
 
+    const duplicateLocker = await prisma.locker.findFirst({
+      where: { rfid_code: trimmedRfidCode, archived_at: null },
+      select: { locker_id: true, locker_number: true }
+    })
+
+    if (duplicateLocker) {
+      return NextResponse.json(
+        {
+          error: 'RFID already bound',
+          message: `This RFID code is already assigned to locker ${duplicateLocker.locker_number}`,
+          existingLocker: {
+            id: duplicateLocker.locker_id,
+            lockerNumber: duplicateLocker.locker_number
+          }
+        },
+        { status: 409 }
+      )
+    }
+
     // Update user's RFID code
     const updatedUser = await prisma.user.update({
       where: { user_id: userId },

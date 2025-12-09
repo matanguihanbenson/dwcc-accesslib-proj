@@ -47,8 +47,44 @@ export const PATCH = withAuth(
       if (location) updateData.location = location
       if (status) updateData.status = status
       
-      // Handle unarchiving
       if (unarchive === true) {
+        if (existing.rfid_code) {
+          const conflictingLocker = await prisma.locker.findFirst({
+            where: {
+              archived_at: null,
+              rfid_code: existing.rfid_code,
+              locker_id: { not: lockerId }
+            },
+            select: { locker_id: true, locker_number: true }
+          })
+
+          const conflictingUser = await prisma.user.findFirst({
+            where: { rfid_code: existing.rfid_code },
+            select: { user_id: true, full_name: true, account_id: true }
+          })
+
+          const shouldUnbind = body?.unbind_rfid === true || body?.resolve_conflict === 'unbind'
+          if ((conflictingLocker || conflictingUser) && !shouldUnbind) {
+            return NextResponse.json({
+              success: false,
+              error: 'RFID_CONFLICT',
+              message: conflictingLocker
+                ? `RFID is already bound to locker ${conflictingLocker.locker_number}. Unbind to proceed.`
+                : `RFID is already bound to ${conflictingUser!.full_name} (${conflictingUser!.account_id}). Unbind to proceed.`,
+              conflict: {
+                type: conflictingLocker ? 'locker' : 'user',
+                locker: conflictingLocker || null,
+                user: conflictingUser || null,
+                rfid_code: existing.rfid_code
+              }
+            }, { status: 409 })
+          }
+
+          if (shouldUnbind) {
+            updateData.rfid_code = null
+          }
+        }
+
         updateData.archived_at = null
         if (!status) updateData.status = 'AVAILABLE'
       }

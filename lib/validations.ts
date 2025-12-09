@@ -77,8 +77,8 @@ export function validateAccountId(accountId: string): string | null {
     return `ID Number must be less than ${VALIDATION.ACCOUNT_ID_MAX_LENGTH} characters`
   }
   
-  if (!/^[a-zA-Z0-9]+$/.test(accountId)) {
-    return 'ID Number can only contain letters and numbers'
+  if (!/^[a-zA-Z0-9-]+$/.test(accountId)) {
+    return 'ID Number can only contain letters, numbers, and hyphens'
   }
   
   return null

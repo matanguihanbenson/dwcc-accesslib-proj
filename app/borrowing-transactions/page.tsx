@@ -308,12 +308,12 @@ export default function BorrowingTransactionsPage() {
           <div className="flex items-center justify-between">
             <div>
               <h1 className="text-3xl font-bold text-gray-900">
-                {userId && userInfo ? `${userInfo.full_name}'s Borrowing History` : 'Borrowing Transactions'}
+                {userId && userInfo ? `${userInfo.full_name}'s Book Transaction History` : 'Book Transaction History'}
               </h1>
               <p className="mt-1 text-gray-600">
                 {userId && userInfo 
-                  ? `All book borrowing transactions for ${userInfo.account_id}`
-                  : 'View all book borrowing and return transactions'
+                  ? `All book transactions for ${userInfo.account_id}`
+                  : 'Book Transaction History'
                 }
               </p>
             </div>

@@ -660,6 +660,75 @@ export class PDFReportGenerator {
     }
   }
 
+  generateStudentVisitsByDeptGrade(data: {
+    byDepartment: Array<{ name: string; code?: string; count: number }>
+    byGradeLevel: Array<{ name: string; education_level?: string; count: number }>
+    totals?: { totalVisits: number }
+  }, preparedBy: string = '', dateRangeTitle?: string): void {
+    const pageWidth = this.doc.internal.pageSize.getWidth()
+    const centerX = pageWidth / 2
+
+    this.doc.setFontSize(11)
+    this.doc.setFont('helvetica', 'bold')
+    this.doc.text('Divine Word College of Calapan', centerX, 15, { align: 'center' })
+    this.doc.setFontSize(9)
+    this.doc.text('College Library', centerX, 21, { align: 'center' })
+    this.doc.setFontSize(8)
+    this.doc.setFont('helvetica', 'normal')
+    this.doc.text('Student Visits Report', centerX, 27, { align: 'center' })
+    if (dateRangeTitle) {
+      this.doc.text(`for ${dateRangeTitle}`, centerX, 32, { align: 'center' })
+    }
+
+    const totalVisits = data.totals?.totalVisits || data.byDepartment.reduce((s, d) => s + (d.count || 0), 0)
+
+    const deptHead = [['Department', 'Code', 'Visits', 'Percentage']]
+    const deptBody = data.byDepartment.map(d => [
+      d.name,
+      d.code || '',
+      d.count,
+      totalVisits > 0 ? `${((d.count / totalVisits) * 100).toFixed(1)}%` : '0.0%'
+    ])
+
+    autoTable(this.doc, {
+      startY: 38,
+      head: deptHead,
+      body: deptBody,
+      theme: 'grid',
+      styles: { fontSize: 7, cellPadding: 1.2 },
+      headStyles: { fillColor: [200, 200, 200], textColor: [0, 0, 0], fontStyle: 'bold' },
+    })
+
+    const nextY = (this.doc as any).lastAutoTable.finalY + 8
+    const gradeHead = [['Grade Level', 'Education Level', 'Visits', 'Percentage']]
+    const totalGradeVisits = data.byGradeLevel.reduce((s, g) => s + (g.count || 0), 0)
+    const gradeBody = data.byGradeLevel.map(g => [
+      g.name,
+      g.education_level || '',
+      g.count,
+      totalGradeVisits > 0 ? `${((g.count / totalGradeVisits) * 100).toFixed(1)}%` : '0.0%'
+    ])
+
+    autoTable(this.doc, {
+      startY: nextY,
+      head: gradeHead,
+      body: gradeBody,
+      theme: 'grid',
+      styles: { fontSize: 7, cellPadding: 1.2 },
+      headStyles: { fillColor: [200, 200, 200], textColor: [0, 0, 0], fontStyle: 'bold' },
+    })
+
+    const finalY = (this.doc as any).lastAutoTable.finalY + 10
+    this.doc.setFontSize(8)
+    this.doc.setFont('helvetica', 'normal')
+    this.doc.text(`Total Visits (logs): ${totalVisits}`, 20, finalY)
+    if (preparedBy) {
+      this.doc.text('Prepared by:', pageWidth - 70, finalY)
+      this.doc.setFont('helvetica', 'bold')
+      this.doc.text(preparedBy, pageWidth - 70, finalY + 6)
+    }
+  }
+
   generateUserTypeStatistics(data: ReportData, preparedBy: string = ''): void {
     const { month, year, userTypeStats, gradeLevelStats, summary } = data
 

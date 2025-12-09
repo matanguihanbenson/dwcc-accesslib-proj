@@ -380,12 +380,13 @@ function AdminView({ lockers, transactions, onRefresh }: AdminViewProps) {
 
   // Filter lockers
   const filteredLockers = useMemo(() => {
-    return lockers.filter(locker => {
+    const list = lockers.filter(locker => {
       const matchesSearch = locker.locker_number.toLowerCase().includes(searchTerm.toLowerCase()) ||
                             locker.location.toLowerCase().includes(searchTerm.toLowerCase())
       const matchesStatus = !statusFilter || locker.status === statusFilter
       return matchesSearch && matchesStatus
     })
+    return list.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
   }, [lockers, searchTerm, statusFilter])
 
   // Filter transactions

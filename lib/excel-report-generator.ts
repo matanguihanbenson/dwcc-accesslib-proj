@@ -515,6 +515,55 @@ export class ExcelReportGenerator {
     return workbook
   }
 
+  generateStudentVisitsByDeptGrade(data: {
+    byDepartment: Array<{ name: string; code?: string; count: number }>
+    byGradeLevel: Array<{ name: string; education_level?: string; count: number }>
+    totals?: { totalVisits: number }
+  }, dateRangeTitle: string): XLSX.WorkBook {
+    const workbook = XLSX.utils.book_new()
+
+    const deptData: any[][] = []
+    deptData.push(['Divine Word College of Calapan - College Library'])
+    deptData.push([`Student Visits by Department for ${dateRangeTitle}`])
+    deptData.push([])
+    deptData.push(['Department', 'Code', 'Visits', 'Percentage'])
+
+    const totalVisits = data.totals?.totalVisits || data.byDepartment.reduce((s, d) => s + (d.count || 0), 0)
+    data.byDepartment.forEach(d => {
+      const pct = totalVisits > 0 ? `${((d.count / totalVisits) * 100).toFixed(1)}%` : '0.0%'
+      deptData.push([d.name, d.code || '', d.count, pct])
+    })
+
+    const deptSheet = XLSX.utils.aoa_to_sheet(deptData)
+    XLSX.utils.book_append_sheet(workbook, deptSheet, 'By Department')
+
+    const gradeData: any[][] = []
+    gradeData.push(['Divine Word College of Calapan - College Library'])
+    gradeData.push([`Student Visits by Grade Level for ${dateRangeTitle}`])
+    gradeData.push([])
+    gradeData.push(['Grade Level', 'Education Level', 'Visits', 'Percentage'])
+
+    const totalGradeVisits = data.byGradeLevel.reduce((s, g) => s + (g.count || 0), 0)
+    data.byGradeLevel.forEach(g => {
+      const pct = totalGradeVisits > 0 ? `${((g.count / totalGradeVisits) * 100).toFixed(1)}%` : '0.0%'
+      gradeData.push([g.name, g.education_level || '', g.count, pct])
+    })
+
+    const gradeSheet = XLSX.utils.aoa_to_sheet(gradeData)
+    XLSX.utils.book_append_sheet(workbook, gradeSheet, 'By Grade Level')
+
+    const summaryData: any[][] = []
+    summaryData.push(['Summary'])
+    summaryData.push(['Total Visits (logs)', totalVisits])
+    summaryData.push(['Departments Counted', data.byDepartment.length])
+    summaryData.push(['Grade Levels Counted', data.byGradeLevel.length])
+
+    const summarySheet = XLSX.utils.aoa_to_sheet(summaryData)
+    XLSX.utils.book_append_sheet(workbook, summarySheet, 'Summary')
+
+    return workbook
+  }
+
   // Entrance/Exit Control Report
   generateEntranceExitReport(data: any, dateRangeTitle: string): XLSX.WorkBook {
     const workbook = XLSX.utils.book_new()

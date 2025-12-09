@@ -47,6 +47,24 @@ export const POST = withAuth(
         )
       }
 
+      const existingUser = await prisma.user.findFirst({
+        where: {
+          rfid_code: rfid_code.trim()
+        },
+        select: {
+          user_id: true,
+          full_name: true,
+          account_id: true
+        }
+      })
+
+      if (existingUser) {
+        return createErrorResponse(
+          `RFID code is already bound to ${existingUser.full_name} (${existingUser.account_id})`,
+          409
+        )
+      }
+
       // Bind RFID to locker
       const updated = await prisma.locker.update({
         where: { locker_id: lockerId },

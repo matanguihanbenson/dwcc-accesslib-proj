@@ -78,7 +78,33 @@ export default function LockersArchivePage() {
         fetchArchivedLockers()
       } else {
         const error = await response.json()
-        notify.error('Error', error.error || 'Failed to restore locker')
+        if (error?.error === 'RFID_CONFLICT') {
+          const proceed = await notify.confirm(
+            'RFID Conflict',
+            `${error.message} Do you want to unbind the RFID from this archived locker and proceed?`
+          )
+          if (proceed) {
+            const retry = await fetch(`/api/lockers/${locker.locker_id}`, {
+              method: 'PATCH',
+              credentials: 'include',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                status: 'AVAILABLE',
+                unarchive: true,
+                unbind_rfid: true
+              })
+            })
+            const retryResult = await retry.json()
+            if (retry.ok) {
+              notify.success('Success', 'RFID unbound and locker restored')
+              fetchArchivedLockers()
+            } else {
+              notify.error('Error', retryResult.error || 'Failed to restore locker')
+            }
+          }
+        } else {
+          notify.error('Error', error.error || 'Failed to restore locker')
+        }
       }
     } catch (error) {
       notify.error('Error', 'Failed to restore locker')

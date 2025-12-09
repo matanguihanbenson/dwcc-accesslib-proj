@@ -57,7 +57,7 @@ export default function ReportsPage() {
   
   // Form state
   const currentDate = new Date()
-  const [reportType, setReportType] = useState<'users-concurrent' | 'users-per-transaction' | 'individual' | 'locker-concurrent' | 'locker-per-transaction' | 'entrance-exit'>('entrance-exit')
+  const [reportType, setReportType] = useState<'users-concurrent' | 'users-per-transaction' | 'individual' | 'locker-concurrent' | 'locker-per-transaction' | 'entrance-exit' | 'student-visits-dept-grade'>('entrance-exit')
   const [dateFrom, setDateFrom] = useState('')
   const [dateTo, setDateTo] = useState('')
   const [datePreset, setDatePreset] = useState<DatePreset>('month')
@@ -85,6 +85,7 @@ export default function ReportsPage() {
   const [individualReportData, setIndividualReportData] = useState<any>(null)
   const [lockerConcurrentData, setLockerConcurrentData] = useState<any>(null)
   const [lockerPerTransactionData, setLockerPerTransactionData] = useState<any>(null)
+  const [studentVisitsDeptGradeData, setStudentVisitsDeptGradeData] = useState<any>(null)
   const [loading, setLoading] = useState(false)
   const [activeTab, setActiveTab] = useState('monthly')
 
@@ -257,6 +258,36 @@ export default function ReportsPage() {
           }
         } else {
           await notify.error('Error', 'Failed to fetch user\'s per-transaction statistics')
+        }
+      } else if (reportType === 'student-visits-dept-grade') {
+        if (!dateFrom || !dateTo || dateFrom === '' || dateTo === '') {
+          await notify.error('Error', 'Please select a date range')
+          setLoading(false)
+          return
+        }
+
+        const params = new URLSearchParams({
+          date_from: dateFrom,
+          date_to: dateTo
+        })
+
+        const response = await fetch(`/api/reports/student-visits-by-dept-grade?${params}`, {
+          credentials: 'include',
+          headers: {
+            'Content-Type': 'application/json',
+          }
+        })
+
+        if (response.ok) {
+          const result = await response.json()
+          if (result.success) {
+            setStudentVisitsDeptGradeData(result.data)
+            await notify.success('Success', 'Student visits by department/grade statistics loaded successfully')
+          } else {
+            await notify.error('Error', result.error || 'Failed to fetch student visits statistics')
+          }
+        } else {
+          await notify.error('Error', 'Failed to fetch student visits statistics')
         }
       } else if (reportType === 'individual') {
         if (!selectedUser) {
@@ -691,6 +722,28 @@ export default function ReportsPage() {
         generator.generateLockerUsageStatistics(lockerPerTransactionData, preparedBy, dateRangeTitle)
         
         const filename = `Locker_PerTransaction_Statistics_${formatDateRangeForFilename(dateFrom, dateTo, datePreset)}.pdf`
+      generator.save(filename)
+      notify.success('Success', 'PDF exported successfully')
+    } catch (error) {
+      console.error('PDF export error:', error)
+      notify.error('Error', 'Failed to export PDF')
+    }
+    return
+    }
+
+    if (reportType === 'student-visits-dept-grade') {
+      if (!studentVisitsDeptGradeData) {
+        notify.error('Error', 'No data to export. Please generate a report first.')
+        return
+      }
+      try {
+        const generator = new PDFReportGenerator(paperSize)
+        const preparedBy = (session?.user as any)?.name || 'Library Staff'
+        const dateRangeTitle = formatDateRangeForTitle(dateFrom, dateTo, datePreset)
+
+        generator.generateStudentVisitsByDeptGrade(studentVisitsDeptGradeData, preparedBy, dateRangeTitle)
+
+        const filename = `Student_Visits_Department_Grade_${formatDateRangeForFilename(dateFrom, dateTo, datePreset)}.pdf`
         generator.save(filename)
         notify.success('Success', 'PDF exported successfully')
       } catch (error) {
@@ -778,6 +831,13 @@ export default function ReportsPage() {
         }
         workbook = generator.generateLockerPerTransactionReport(lockerPerTransactionData, dateRangeTitle)
         filename = `Locker_PerTransaction_Statistics_${formatDateRangeForFilename(dateFrom, dateTo, datePreset)}.xlsx`
+      } else if (reportType === 'student-visits-dept-grade') {
+        if (!studentVisitsDeptGradeData) {
+          notify.error('Error', 'No data to export. Please generate a report first.')
+          return
+        }
+        workbook = generator.generateStudentVisitsByDeptGrade(studentVisitsDeptGradeData, dateRangeTitle)
+        filename = `Student_Visits_Department_Grade_${formatDateRangeForFilename(dateFrom, dateTo, datePreset)}.xlsx`
       } else if (reportType === 'users-concurrent') {
         if (!usersConcurrentData) {
           notify.error('Error', 'No data to export. Please generate a report first.')
@@ -973,6 +1033,32 @@ export default function ReportsPage() {
         csvContent += `Average Per Day,${avgPerDay}\n`
         
         filename = `Locker_PerTransaction_Statistics_${formatDateRangeForFilename(dateFrom, dateTo, datePreset)}.csv`
+      } else if (reportType === 'student-visits-dept-grade') {
+        if (!studentVisitsDeptGradeData) {
+          notify.error('Error', 'No data to export. Please generate a report first.')
+          return
+        }
+        csvContent = `Divine Word College of Calapan - College Library\n`
+        csvContent += `Student Visits by Department/Grade Level for ${dateRangeTitle}\n\n`
+        csvContent += `By Department\n`
+        csvContent += `Department,Code,Visits,Percentage\n`
+        const totalDeptVisits = (studentVisitsDeptGradeData.totals?.totalVisits || studentVisitsDeptGradeData.byDepartment.reduce((s: number, d: any) => s + (d.count || 0), 0))
+        studentVisitsDeptGradeData.byDepartment.forEach((d: any) => {
+          const pct = totalDeptVisits > 0 ? ((d.count / totalDeptVisits) * 100).toFixed(1) + '%' : '0.0%'
+          csvContent += `${d.name},${d.code || ''},${d.count},${pct}\n`
+        })
+        csvContent += `\nBy Grade Level\n`
+        csvContent += `Grade Level,Education Level,Visits,Percentage\n`
+        const totalGradeVisits = studentVisitsDeptGradeData.byGradeLevel.reduce((s: number, g: any) => s + (g.count || 0), 0)
+        studentVisitsDeptGradeData.byGradeLevel.forEach((g: any) => {
+          const pct = totalGradeVisits > 0 ? ((g.count / totalGradeVisits) * 100).toFixed(1) + '%' : '0.0%'
+          csvContent += `${g.name},${g.education_level || ''},${g.count},${pct}\n`
+        })
+        csvContent += `\nSummary\n`
+        csvContent += `Total Visits (logs),${totalDeptVisits}\n`
+        csvContent += `Departments Counted,${studentVisitsDeptGradeData.byDepartment.length}\n`
+        csvContent += `Grade Levels Counted,${studentVisitsDeptGradeData.byGradeLevel.length}\n`
+        filename = `Student_Visits_Department_Grade_${formatDateRangeForFilename(dateFrom, dateTo, datePreset)}.csv`
       } else if (reportType === 'users-concurrent') {
         if (!usersConcurrentData) {
           notify.error('Error', 'No data to export. Please generate a report first.')
@@ -1183,7 +1269,7 @@ export default function ReportsPage() {
                 onExportExcel={exportToExcel}
                 onExportPDF={exportToPDF}
                 onExportCSV={exportToCSV}
-                disabled={!reportData && !usersConcurrentData && !usersPerTransactionData && !entranceExitData && !lockerConcurrentData && !lockerPerTransactionData && !individualReportData}
+                disabled={!reportData && !usersConcurrentData && !usersPerTransactionData && !entranceExitData && !lockerConcurrentData && !lockerPerTransactionData && !individualReportData && !studentVisitsDeptGradeData}
                 variant="colored"
               />
             </div>
@@ -1214,6 +1300,7 @@ export default function ReportsPage() {
                   <optgroup label="User Statistics">
                     <option value="users-concurrent">User's Statistics (Concurrent)</option>
                     <option value="users-per-transaction">User's Statistics (Per Transaction)</option>
+                    <option value="student-visits-dept-grade">Student Visits by Department/Grade Level</option>
                   </optgroup>
                   <optgroup label="Locker Statistics">
                     <option value="locker-concurrent">Locker Usage (Concurrent)</option>
@@ -1225,6 +1312,7 @@ export default function ReportsPage() {
                   {reportType === 'entrance-exit' && 'View hourly entrance/exit control with user type breakdown'}
                   {reportType === 'users-concurrent' && 'View count of library users present per hour (concurrent occupancy)'}
                   {reportType === 'users-per-transaction' && 'View count of library entry transactions per hour'}
+                  {reportType === 'student-visits-dept-grade' && 'View total student visits grouped by department and grade level'}
                   {reportType === 'locker-concurrent' && 'View count of active locker assignments per hour (concurrent usage)'}
                   {reportType === 'locker-per-transaction' && 'View locker assignment transactions per hour'}
                   {reportType === 'individual' && 'View detailed statistics for a specific student/user (borrowing, penalties, visits)'}
@@ -2515,6 +2603,134 @@ export default function ReportsPage() {
             </CardContent>
           </Card>
         )}
+
+        {/* Student Visits by Department/Grade Level */}
+        {reportType === 'student-visits-dept-grade' && studentVisitsDeptGradeData && (
+          <div className="space-y-6">
+            <div className="flex justify-between items-center">
+              <h2 className="text-lg font-semibold">
+                Student Visits by Department/Grade Level for {formatDateRangeForTitle(dateFrom, dateTo, datePreset)}
+              </h2>
+              <div className="flex gap-2">
+                <Button variant="outline" size="sm" onClick={exportToPDF}>
+                  <i className="fas fa-file-pdf mr-2"></i>
+                  Export PDF
+                </Button>
+                <Button variant="outline" size="sm" onClick={exportToExcel}>
+                  <i className="fas fa-file-excel mr-2"></i>
+                  Export Excel
+                </Button>
+                <Button variant="outline" size="sm" onClick={exportToCSV}>
+                  <i className="fas fa-file-csv mr-2"></i>
+                  Export CSV
+                </Button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <Card>
+                <CardContent className="pt-6">
+                  <div className="text-sm text-gray-600">Total Visits (logs)</div>
+                  <div className="text-2xl font-bold text-blue-600">
+                    {studentVisitsDeptGradeData.totals?.totalVisits || studentVisitsDeptGradeData.byDepartment.reduce((s: number, d: any) => s + (d.count || 0), 0)}
+                  </div>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardContent className="pt-6">
+                  <div className="text-sm text-gray-600">Departments Counted</div>
+                  <div className="text-2xl font-bold text-green-600">
+                    {studentVisitsDeptGradeData.byDepartment.length}
+                  </div>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardContent className="pt-6">
+                  <div className="text-sm text-gray-600">Grade Levels Counted</div>
+                  <div className="text-2xl font-bold text-purple-600">
+                    {studentVisitsDeptGradeData.byGradeLevel.length}
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>By Department</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="overflow-x-auto">
+                  <table className="min-w-full border-collapse border border-gray-300">
+                    <thead>
+                      <tr className="bg-gray-100">
+                        <th className="border border-gray-300 px-4 py-3 text-sm font-semibold text-gray-700">Department</th>
+                        <th className="border border-gray-300 px-4 py-3 text-sm font-semibold text-gray-700">Code</th>
+                        <th className="border border-gray-300 px-4 py-3 text-sm font-semibold text-gray-700 text-right">Visits</th>
+                        <th className="border border-gray-300 px-4 py-3 text-sm font-semibold text-gray-700 text-right">Percentage</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {studentVisitsDeptGradeData.byDepartment.map((d: any, idx: number) => {
+                        const total = studentVisitsDeptGradeData.totals?.totalVisits || studentVisitsDeptGradeData.byDepartment.reduce((s: number, x: any) => s + (x.count || 0), 0)
+                        const pct = total > 0 ? ((d.count / total) * 100).toFixed(1) + '%' : '0.0%'
+                        return (
+                          <tr key={idx} className="hover:bg-gray-50">
+                            <td className="border border-gray-300 px-4 py-3 text-sm text-gray-900">{d.name}</td>
+                            <td className="border border-gray-300 px-4 py-3 text-sm text-gray-700">{d.code || ''}</td>
+                            <td className="border border-gray-300 px-4 py-3 text-sm text-right text-gray-900">{d.count}</td>
+                            <td className="border border-gray-300 px-4 py-3 text-sm text-right text-gray-900">{pct}</td>
+                          </tr>
+                        )
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>By Grade Level</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="overflow-x-auto">
+                  <table className="min-w-full border-collapse border border-gray-300">
+                    <thead>
+                      <tr className="bg-gray-100">
+                        <th className="border border-gray-300 px-4 py-3 text-sm font-semibold text-gray-700">Grade Level</th>
+                        <th className="border border-gray-300 px-4 py-3 text-sm font-semibold text-gray-700">Education Level</th>
+                        <th className="border border-gray-300 px-4 py-3 text-sm font-semibold text-gray-700 text-right">Visits</th>
+                        <th className="border border-gray-300 px-4 py-3 text-sm font-semibold text-gray-700 text-right">Percentage</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {studentVisitsDeptGradeData.byGradeLevel.map((g: any, idx: number) => {
+                        const total = studentVisitsDeptGradeData.byGradeLevel.reduce((s: number, x: any) => s + (x.count || 0), 0)
+                        const pct = total > 0 ? ((g.count / total) * 100).toFixed(1) + '%' : '0.0%'
+                        return (
+                          <tr key={idx} className="hover:bg-gray-50">
+                            <td className="border border-gray-300 px-4 py-3 text-sm text-gray-900">{g.name}</td>
+                            <td className="border border-gray-300 px-4 py-3 text-sm text-gray-700">{g.education_level || ''}</td>
+                            <td className="border border-gray-300 px-4 py-3 text-sm text-right text-gray-900">{g.count}</td>
+                            <td className="border border-gray-300 px-4 py-3 text-sm text-right text-gray-900">{pct}</td>
+                          </tr>
+                        )
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        )}
+
+        {reportType === 'student-visits-dept-grade' && !studentVisitsDeptGradeData && !loading && (
+          <NoDataState
+            icon="fas fa-building"
+            message='Click "Generate Report" to view student visits grouped by department and grade level'
+          />
+        )}
+
 
         {/* Individual Student Statistics Report */}
         {reportType === 'individual' && individualReportData && (
