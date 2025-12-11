@@ -66,11 +66,27 @@ export const POST = withAuth(
             parseInt(session.user.id),
             session.user.role as UserRole
           )
-          
+
           if (!result.success) {
-            throw new Error(result.error)
+            const code = result.code || 'SERVER_ERROR'
+            const statusMap: Record<string, number> = {
+              VALIDATION_ERROR: 400,
+              DUPLICATE_ENTRY: 409,
+              NOT_FOUND: 404,
+              FORBIDDEN: 403,
+            }
+            const status = statusMap[code] ?? 500
+
+            return NextResponse.json(
+              {
+                success: false,
+                error: result.error,
+                code,
+              },
+              { status }
+            )
           }
-          
+
           return createSuccessResponse(result.data, result.message, 201)
         }
       )

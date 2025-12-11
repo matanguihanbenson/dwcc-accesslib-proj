@@ -37,8 +37,27 @@ export class UserService extends BaseService {
         throw new DuplicateError('Email already exists')
       }
 
-      if (data.rfid_code && await this.exists(prisma.user, { rfid_code: data.rfid_code })) {
-        throw new DuplicateError('RFID code already exists')
+      if (data.rfid_code) {
+        if (await this.exists(prisma.user, { rfid_code: data.rfid_code })) {
+          throw new DuplicateError('RFID code already exists')
+        }
+
+        const existingLocker = await prisma.locker.findFirst({
+          where: {
+            rfid_code: data.rfid_code,
+            archived_at: null,
+          },
+          select: {
+            locker_id: true,
+            locker_number: true,
+          },
+        })
+
+        if (existingLocker) {
+          throw new DuplicateError(
+            `RFID code is already bound to locker ${existingLocker.locker_number}`
+          )
+        }
       }
 
       // Construct full_name from parts if not provided
