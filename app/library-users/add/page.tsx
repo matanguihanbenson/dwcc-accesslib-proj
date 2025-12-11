@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { useSession } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -44,6 +44,65 @@ export default function AddLibraryUserPage() {
   const [authReady, setAuthReady] = useState(false)
   const [accountIdStatus, setAccountIdStatus] = useState<'idle' | 'checking' | 'available' | 'taken'>('idle')
   const [checkingTimer, setCheckingTimer] = useState<NodeJS.Timeout | null>(null)
+  const isFormValid = useMemo(() => {
+    const hasBasicFields =
+      formData.first_name.trim() !== '' &&
+      formData.last_name.trim() !== '' &&
+      formData.account_id.trim() !== '' &&
+      formData.user_type.trim() !== '' &&
+      formData.status.trim() !== ''
+
+    if (!hasBasicFields) return false
+
+    if (formData.user_type === 'STUDENT') {
+      if (formData.student_category === 'COLLEGE') {
+        return (
+          formData.department_id?.toString().trim() !== '' &&
+          formData.program_id?.toString().trim() !== '' &&
+          formData.year_level.trim() !== ''
+        )
+      }
+
+      if (formData.student_category === 'BASIC_EDUCATION') {
+        const hasBase =
+          formData.basic_ed_level.trim() !== '' &&
+          formData.grade_level_id?.toString().trim() !== ''
+
+        if (!hasBase) return false
+
+        const selectedGrade = gradeLevels.find(
+          (g) => g.grade_level_id === formData.grade_level_id
+        )
+
+        const isSeniorHigh = selectedGrade?.education_level === 'SENIOR_HIGH'
+
+        if (isSeniorHigh) {
+          return (
+            formData.strand_id?.toString().trim() !== '' &&
+            formData.section_id?.toString().trim() !== ''
+          )
+        }
+
+        return formData.section_id?.toString().trim() !== ''
+      }
+    }
+
+    if (formData.user_type === 'EMPLOYEE') {
+      return (
+        (formData.department_id?.toString().trim() || '').length > 0 ||
+        (formData.office_id?.toString().trim() || '').length > 0
+      )
+    }
+
+    if (formData.user_type === 'ALUMNI') {
+      return (
+        formData.department_id?.toString().trim() !== '' &&
+        formData.program_id?.toString().trim() !== ''
+      )
+    }
+
+    return true
+  }, [formData, gradeLevels])
 
   useEffect(() => {
     const checkAuth = async () => {
@@ -914,7 +973,12 @@ export default function AddLibraryUserPage() {
                   </Button>
                   <Button 
                     type="submit" 
-                    disabled={submitting || accountIdStatus === 'taken' || accountIdStatus === 'checking'}
+                    disabled={
+                      submitting ||
+                      !isFormValid ||
+                      accountIdStatus === 'taken' ||
+                      accountIdStatus === 'checking'
+                    }
                   >
                     {submitting ? 'Adding...' : 'Add User'}
                   </Button>

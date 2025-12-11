@@ -401,6 +401,33 @@ export class EntryService extends BaseService {
         }
       }
     }
+
+    // Office filter by office_id
+    if (filters.office_id) {
+      const officeId = typeof filters.office_id === 'string'
+        ? parseInt(filters.office_id)
+        : filters.office_id
+
+      if (!isNaN(officeId)) {
+        where.user = {
+          ...where.user,
+          office_id: officeId
+        }
+      }
+    }
+
+    if (filters.grade_level_id) {
+      const gradeLevelId = typeof filters.grade_level_id === 'string'
+        ? parseInt(filters.grade_level_id)
+        : filters.grade_level_id
+
+      if (!isNaN(gradeLevelId)) {
+        where.user = {
+          ...where.user,
+          grade_level_id: gradeLevelId
+        }
+      }
+    }
     
     // Year level filter
     if (filters.year_level || filters.yearLevel) {

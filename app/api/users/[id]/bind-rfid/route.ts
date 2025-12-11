@@ -3,7 +3,7 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
 import { UserRole } from '@/types'
-import { AuditLogger } from '@/lib/audit-logger'
+import { auditLogger } from '@/lib/audit-logger'
 
 export async function POST(
   request: NextRequest,
@@ -143,11 +143,12 @@ export async function POST(
     })
 
     // Log the action
-    await AuditService.logAction(
+    await auditLogger.logAction(
       userAccount.user_account_id,
       userAccount.role as UserRole,
       'BIND_RFID_USER',
-      `Bound RFID ${trimmedRfidCode} to user ${updatedUser.full_name} (${updatedUser.account_id})`
+      `Bound RFID ${trimmedRfidCode} to user ${updatedUser.full_name} (${updatedUser.account_id})`,
+      request
     )
 
     return NextResponse.json({

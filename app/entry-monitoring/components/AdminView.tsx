@@ -60,6 +60,7 @@ export default function AdminView({ className }: AdminViewProps) {
     search: '',
     department: '',
     office: '',
+    gradeLevelId: '',
     yearLevel: '',
     dateFrom: '',
     dateTo: '',
@@ -68,7 +69,7 @@ export default function AdminView({ className }: AdminViewProps) {
 
   // Pagination
   const [currentPage, setCurrentPage] = useState(1);
-  const logsPerPage = 20;
+  const [logsPerPage, setLogsPerPage] = useState(20);
 
   // Tabs
   const [activeTab, setActiveTab] = useState<'monitoring' | 'analytics'>('monitoring');
@@ -95,7 +96,9 @@ export default function AdminView({ className }: AdminViewProps) {
     
     if (filters.search) queryParams.append('search', filters.search);
     if (filters.department) queryParams.append('department', filters.department);
-    if (filters.office) queryParams.append('office', filters.office);
+    // Office filter: send office_id so backend can filter by user.office_id
+    if (filters.office) queryParams.append('office_id', filters.office);
+    if (filters.gradeLevelId) queryParams.append('grade_level_id', filters.gradeLevelId);
     if (filters.yearLevel) queryParams.append('year_level', filters.yearLevel);
     if (filters.dateFrom) queryParams.append('date_from', filters.dateFrom);
     if (filters.dateTo) queryParams.append('date_to', filters.dateTo);
@@ -187,6 +190,7 @@ export default function AdminView({ className }: AdminViewProps) {
       search: '',
       department: '',
       office: '',
+      gradeLevelId: '',
       yearLevel: '',
       dateFrom: '',
       dateTo: '',
@@ -317,7 +321,7 @@ export default function AdminView({ className }: AdminViewProps) {
                   <SelectContent>
                     <SelectItem value="">All Offices</SelectItem>
                     {offices.map((office: any) => (
-                      <SelectItem key={office.office_id} value={office.name}>
+                      <SelectItem key={office.office_id} value={String(office.office_id)}>
                         {office.name}
                       </SelectItem>
                     ))}
@@ -325,6 +329,36 @@ export default function AdminView({ className }: AdminViewProps) {
                 </Select>
               </div>
               
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Grade Level
+                </label>
+                <Select
+                  value={filters.gradeLevelId}
+                  onValueChange={(value) => handleFilterChange('gradeLevelId', value)}
+                >
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="All Grades" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="">All Grades</SelectItem>
+                    <SelectItem value="1">Kindergarten</SelectItem>
+                    <SelectItem value="2">Grade 1</SelectItem>
+                    <SelectItem value="3">Grade 2</SelectItem>
+                    <SelectItem value="4">Grade 3</SelectItem>
+                    <SelectItem value="5">Grade 4</SelectItem>
+                    <SelectItem value="6">Grade 5</SelectItem>
+                    <SelectItem value="7">Grade 6</SelectItem>
+                    <SelectItem value="8">Grade 7</SelectItem>
+                    <SelectItem value="9">Grade 8</SelectItem>
+                    <SelectItem value="10">Grade 9</SelectItem>
+                    <SelectItem value="11">Grade 10</SelectItem>
+                    <SelectItem value="12">Grade 11</SelectItem>
+                    <SelectItem value="13">Grade 12</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
                   Year Level
@@ -338,11 +372,18 @@ export default function AdminView({ className }: AdminViewProps) {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="">All Years</SelectItem>
+                    {/* College */}
                     <SelectItem value="1st Year">1st Year</SelectItem>
                     <SelectItem value="2nd Year">2nd Year</SelectItem>
                     <SelectItem value="3rd Year">3rd Year</SelectItem>
                     <SelectItem value="4th Year">4th Year</SelectItem>
                     <SelectItem value="5th Year">5th Year</SelectItem>
+                    {/* Graduate School */}
+                    <SelectItem value="1st Year Graduate">1st Year Graduate</SelectItem>
+                    <SelectItem value="2nd Year Graduate">2nd Year Graduate</SelectItem>
+                    <SelectItem value="3rd Year Graduate">3rd Year Graduate</SelectItem>
+                    <SelectItem value="Thesis Writing">Thesis Writing</SelectItem>
+                    <SelectItem value="Dissertation Writing">Dissertation Writing</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -422,12 +463,34 @@ export default function AdminView({ className }: AdminViewProps) {
                     {entryLogs.length} entries • Page {currentPage} of {totalPages || 1}
                   </p>
                 </div>
-                {logsLoading && (
+                <div className="flex items-center gap-4">
                   <div className="flex items-center gap-2 text-sm text-gray-600">
-                    <LoadingSpinner size="sm" />
-                    <span>Loading...</span>
+                    <span>Rows per page:</span>
+                    <Select
+                      value={String(logsPerPage)}
+                      onValueChange={(value) => {
+                        setLogsPerPage(Number(value));
+                        setCurrentPage(1);
+                      }}
+                    >
+                      <SelectTrigger className="h-8 w-[90px]">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="10">10</SelectItem>
+                        <SelectItem value="20">20</SelectItem>
+                        <SelectItem value="50">50</SelectItem>
+                        <SelectItem value="100">100</SelectItem>
+                      </SelectContent>
+                    </Select>
                   </div>
-                )}
+                  {logsLoading && (
+                    <div className="flex items-center gap-2 text-sm text-gray-600">
+                      <LoadingSpinner size="sm" />
+                      <span>Loading...</span>
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
 
