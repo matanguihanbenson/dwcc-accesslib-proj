@@ -163,8 +163,12 @@ export function validateYear(year: number): string | null {
 export function validatePhone(phone: string): string | null {
   if (!phone) return null
   
-  const phoneRegex = /^[\+]?[1-9][\d]{0,15}$/
-  if (!phoneRegex.test(phone.replace(/[\s\-\(\)]/g, ''))) {
+  const cleanPhone = phone.replace(/[\s\-\(\)]/g, '')
+
+  // Allow local numbers that may start with 0 (e.g. 09xxxxxxxxx)
+  // Enforce only that it is all digits and has a reasonable length
+  const phoneRegex = /^\d{7,15}$/
+  if (!phoneRegex.test(cleanPhone)) {
     return 'Please enter a valid phone number'
   }
   
