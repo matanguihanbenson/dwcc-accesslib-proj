@@ -53,7 +53,12 @@ export default function DashboardPage() {
     const fetchRecentActivities = async () => {
       try {
         setLoadingActivities(true)
-        const response = await fetch('/api/activity-logs?limit=3&action=SYSTEM_CONFIG,USER_CREATE,USER_UPDATE,BOOK_ADD,BOOK_UPDATE,DEPARTMENT_CREATE,PROGRAM_CREATE')
+        const role = session?.user?.role as UserRole
+        const url = role === UserRole.STAFF
+          ? '/api/activity-logs?limit=3'
+          : '/api/activity-logs?limit=3&action=SYSTEM_CONFIG,USER_CREATE,USER_UPDATE,BOOK_ADD,BOOK_UPDATE,DEPARTMENT_CREATE,PROGRAM_CREATE'
+
+        const response = await fetch(url)
         if (response.ok) {
           const data = await response.json()
           setRecentActivities(data.logs || [])

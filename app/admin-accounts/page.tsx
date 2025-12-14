@@ -16,6 +16,7 @@ interface User {
   status: 'ACTIVE' | 'INACTIVE'
   rfid_code?: string | null
   user: {
+    user_id?: number
     full_name: string
     user_type: string
     email?: string
@@ -569,7 +570,18 @@ function AdminAccounts() {
                               <i className="fas fa-key"></i>
                             </button>
                             <button
-                              onClick={() => handleOpenRfidBindModal(user.id, user.user.full_name || 'Admin', user.rfid_code || null)}
+                              onClick={() => {
+                                const targetUserId = user.user?.user_id
+                                if (!targetUserId) {
+                                  notify.error('Error', 'This admin record is missing a user id.')
+                                  return
+                                }
+                                if (user.status !== 'ACTIVE') {
+                                  notify.error('Unavailable', 'Activate this account before binding/unbinding RFID.')
+                                  return
+                                }
+                                handleOpenRfidBindModal(targetUserId, user.user.full_name || 'Admin', user.rfid_code || null)
+                              }}
                               className="text-blue-600 hover:text-blue-900 px-2 py-1 text-sm border border-blue-600 hover:bg-blue-50 rounded transition-colors"
                               title={user.rfid_code ? 'Update RFID' : 'Bind RFID'}
                             >

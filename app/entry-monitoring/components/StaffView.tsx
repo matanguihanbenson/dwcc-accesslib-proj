@@ -42,6 +42,7 @@ export default function StaffView({ className }: StaffViewProps) {
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [recentEntries, setRecentEntries] = useState<EntryLog[]>([]);
+  const [recentEntriesSearch, setRecentEntriesSearch] = useState('');
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
   const [lastSuccessfulEntry, setLastSuccessfulEntry] = useState<string | null>(null);
   
@@ -118,6 +119,25 @@ export default function StaffView({ className }: StaffViewProps) {
     
     return () => clearTimeout(timer);
   }, []);
+
+  const normalizedRecentEntriesSearch = recentEntriesSearch.trim().toLowerCase();
+  const filteredRecentEntries = normalizedRecentEntriesSearch
+    ? recentEntries.filter((entry) => {
+        const searchableParts = [
+          entry.user?.full_name,
+          entry.user?.account_id,
+          entry.user_id?.toString?.(),
+          entry.rfid_code ?? undefined,
+          entry.user?.department_ref?.name,
+          entry.user?.program?.name,
+          entry.purpose ?? undefined,
+        ]
+          .filter(Boolean)
+          .map((value) => String(value).toLowerCase());
+
+        return searchableParts.some((part) => part.includes(normalizedRecentEntriesSearch));
+      })
+    : recentEntries;
 
   // Real-time updates via Server-Sent Events (SSE)
   useEffect(() => {
@@ -630,6 +650,15 @@ export default function StaffView({ className }: StaffViewProps) {
               </button>
             </div>
 
+            <div className="px-4 py-3 border-b border-gray-200">
+              <Input
+                value={recentEntriesSearch}
+                onChange={(e) => setRecentEntriesSearch(e.target.value)}
+                placeholder="Search recent entries..."
+                className="h-9"
+              />
+            </div>
+
             <div className="flex-1 p-4 overflow-y-auto max-h-[600px]">
               <div className="space-y-3">
                 {recentEntries.length === 0 ? (
@@ -637,8 +666,13 @@ export default function StaffView({ className }: StaffViewProps) {
                     <p className="text-sm">No recent entries found</p>
                     <p className="text-xs mt-1">Entries will appear here as they are logged</p>
                   </div>
+                ) : filteredRecentEntries.length === 0 ? (
+                  <div className="text-center py-8 text-gray-500">
+                    <p className="text-sm">No matching entries</p>
+                    <p className="text-xs mt-1">Try a different search term</p>
+                  </div>
                 ) : (
-                  recentEntries.map((entry) => (
+                  filteredRecentEntries.map((entry) => (
                     <div
                       key={entry.entry_id}
                       className="bg-gray-50 rounded-lg p-3 border border-gray-100 hover:bg-gray-100 transition-colors"

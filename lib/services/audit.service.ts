@@ -15,7 +15,7 @@ export class AuditService extends BaseService {
     try {
       // For failed login attempts with non-existent users (userAccountId = 0), 
       // we need to handle this differently to avoid foreign key constraint violations
-      if (userAccountId === 0) {
+      if (!userAccountId || Number.isNaN(userAccountId) || userAccountId === 0) {
         // Log to console instead of database to avoid foreign key constraint violations
         console.log(`AUDIT: ${action} - ${description} (IP: ${ipAddress})`)
         return
@@ -23,7 +23,9 @@ export class AuditService extends BaseService {
       
       await prisma.auditLog.create({
         data: {
-          user_account_id: userAccountId,
+          user_account: {
+            connect: { id: userAccountId }
+          },
           role,
           action,
           description,
@@ -281,13 +283,20 @@ export class AuditService extends BaseService {
       where.OR = [
         { action: { contains: filters.query } },
         { description: { contains: filters.query } },
-        { user: { full_name: { contains: filters.query } } },
+        { user_account: { is: { username: { contains: filters.query } } } },
+        { user_account: { is: { user: { is: { full_name: { contains: filters.query } } } } } },
+        { user_account: { is: { user: { is: { account_id: { contains: filters.query } } } } } },
       ]
     }
     
     // Filter by specific action (exact match on stored enum/string)
     if (filters.action) {
-      where.action = filters.action
+      const actions = String(filters.action)
+        .split(',')
+        .map(s => s.trim())
+        .filter(Boolean)
+
+      where.action = actions.length > 1 ? { in: actions } : actions[0]
     }
     
     // Filter by user role

@@ -549,14 +549,50 @@ export class BookService extends BaseService {
       const customWhere: any = {}
 
       // Add search functionality for book transactions
-      if (filters.query) {
-        customWhere.OR = [
-          { book: { title: { contains: filters.query } } },
-          { book: { isbn: { contains: filters.query } } },
-          { book: { authors: { some: { name: { contains: filters.query } } } } },
-          { user: { full_name: { contains: filters.query } } },
-          { user: { account_id: { contains: filters.query } } },
-        ]
+      const query = (filters.query || '').trim()
+      const searchType = (filters.searchType || 'all').trim() || 'all'
+
+      if (query) {
+        if (searchType === 'accession') {
+          customWhere.copy = {
+            is: {
+              accession_number: { equals: query.toUpperCase() },
+            },
+          }
+        } else if (searchType === 'isbn') {
+          customWhere.book = {
+            isbn: { contains: query },
+          }
+        } else if (searchType === 'title') {
+          customWhere.book = {
+            title: { contains: query },
+          }
+        } else if (searchType === 'author') {
+          customWhere.book = {
+            authors: { some: { name: { contains: query } } },
+          }
+        } else if (searchType === 'user') {
+          customWhere.user = {
+            is: {
+              full_name: { contains: query },
+            },
+          }
+        } else if (searchType === 'account_id') {
+          customWhere.user = {
+            is: {
+              account_id: { contains: query },
+            },
+          }
+        } else {
+          customWhere.OR = [
+            { book: { title: { contains: query } } },
+            { book: { isbn: { contains: query } } },
+            { book: { authors: { some: { name: { contains: query } } } } },
+            { user: { is: { full_name: { contains: query } } } },
+            { user: { is: { account_id: { contains: query } } } },
+            { copy: { is: { accession_number: { contains: query.toUpperCase() } } } },
+          ]
+        }
       }
 
       // Add status filter
@@ -638,12 +674,36 @@ export class BookService extends BaseService {
         customWhere.status = filters.status
       }
 
-      if (filters.query) {
-        customWhere.OR = [
-          { book: { title: { contains: filters.query } } },
-          { book: { isbn: { contains: filters.query } } },
-          { book: { authors: { some: { name: { contains: filters.query } } } } },
-        ]
+      const query = (filters.query || '').trim()
+      const searchType = (filters.searchType || 'all').trim() || 'all'
+
+      if (query) {
+        if (searchType === 'accession') {
+          customWhere.copy = {
+            is: {
+              accession_number: { equals: query.toUpperCase() },
+            },
+          }
+        } else if (searchType === 'isbn') {
+          customWhere.book = {
+            isbn: { contains: query },
+          }
+        } else if (searchType === 'title') {
+          customWhere.book = {
+            title: { contains: query },
+          }
+        } else if (searchType === 'author') {
+          customWhere.book = {
+            authors: { some: { name: { contains: query } } },
+          }
+        } else {
+          customWhere.OR = [
+            { book: { title: { contains: query } } },
+            { book: { isbn: { contains: query } } },
+            { book: { authors: { some: { name: { contains: query } } } } },
+            { copy: { is: { accession_number: { contains: query.toUpperCase() } } } },
+          ]
+        }
       }
 
       if (filters.dateFrom || filters.dateTo) {

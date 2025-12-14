@@ -20,7 +20,7 @@ export async function POST(
     }
 
     // Check if user has permission (SUPER_ADMIN, ADMIN, or STAFF)
-    const userAccount = await prisma.userAccount.findUnique({
+    const userAccount = await prisma.userAccount.findFirst({
       where: {
         username: session.user.username,
         is_active: true
@@ -75,7 +75,8 @@ export async function POST(
       select: {
         user_id: true,
         full_name: true,
-        rfid_code: true
+        rfid_code: true,
+        status: true
       }
     })
 
@@ -83,6 +84,13 @@ export async function POST(
       return NextResponse.json(
         { error: 'User not found' },
         { status: 404 }
+      )
+    }
+
+    if (existingUser.status && existingUser.status !== 'ACTIVE') {
+      return NextResponse.json(
+        { error: 'Cannot bind RFID to an inactive or archived user' },
+        { status: 400 }
       )
     }
 
@@ -144,7 +152,7 @@ export async function POST(
 
     // Log the action
     await auditLogger.logAction(
-      userAccount.user_account_id,
+      userAccount.id,
       userAccount.role as UserRole,
       'BIND_RFID_USER',
       `Bound RFID ${trimmedRfidCode} to user ${updatedUser.full_name} (${updatedUser.account_id})`,

@@ -16,6 +16,7 @@ export default function LoginPage() {
     username: '',
     password: '',
   })
+  const [showPassword, setShowPassword] = useState(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [loading, setLoading] = useState(false)
   const [isRedirecting, setIsRedirecting] = useState(false)
@@ -143,17 +144,42 @@ export default function LoginPage() {
               inputSize="md"
             />
             
-            <Input
-              name="password"
-              type="password"
-              label="Password"
-              placeholder="Enter your password"
-              value={formData.password}
-              onChange={handleChange}
-              error={errors.password}
-              icon={<i className="fas fa-lock text-gray-400" />}
-              inputSize="md"
-            />
+            <div className="space-y-2">
+              <label className="block text-sm font-medium text-gray-700">
+                Password
+              </label>
+              <div className="relative">
+                <div className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400">
+                  <i className="fas fa-lock" />
+                </div>
+                <input
+                  name="password"
+                  type={showPassword ? 'text' : 'password'}
+                  placeholder="Enter your password"
+                  value={formData.password}
+                  onChange={handleChange}
+                  className={
+                    'block w-full border rounded-md shadow-sm transition-colors focus:outline-none focus:ring-2 focus:ring-offset-0 px-3 py-2 text-sm ' +
+                    (errors.password
+                      ? 'border-error-500 focus:border-error-500 focus:ring-error-500'
+                      : 'border-gray-300 focus:border-primary-500 focus:ring-primary-500') +
+                    ' pl-10 pr-10 placeholder:text-gray-500'
+                  }
+                  autoComplete="current-password"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 p-1"
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                >
+                  <i className={showPassword ? 'fas fa-eye-slash' : 'fas fa-eye'} />
+                </button>
+              </div>
+              {errors.password && (
+                <p className="text-sm text-error-600">{errors.password}</p>
+              )}
+            </div>
 
             {errors.general && (
               <div className="text-sm text-error-600 text-center bg-error-50 border border-error-200 rounded-md p-3">

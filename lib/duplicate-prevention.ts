@@ -72,7 +72,7 @@ class DuplicateSubmissionPreventer {
     for (let i = 0; i < str.length; i++) {
       const char = str.charCodeAt(i)
       hash = ((hash << 5) - hash) + char
-      hash = hash & hash // Convert to 32-bit integer
+      hash = hash & hash 
     }
     return Math.abs(hash).toString(36)
   }
@@ -90,9 +90,6 @@ class DuplicateSubmissionPreventer {
     })
   }
 
-  /**
-   * Get current submissions count (for monitoring)
-   */
   getStats() {
     return {
       activeSubmissions: Object.keys(this.submissions).length,
@@ -101,10 +98,8 @@ class DuplicateSubmissionPreventer {
   }
 }
 
-// Global instance
 export const duplicatePreventer = new DuplicateSubmissionPreventer()
 
-// Cleanup every 30 seconds
 setInterval(() => {
   duplicatePreventer.cleanup()
 }, 30000)

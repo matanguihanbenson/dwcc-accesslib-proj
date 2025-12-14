@@ -60,6 +60,7 @@ export async function GET(req: NextRequest) {
       status: account.is_active ? 'ACTIVE' : 'INACTIVE' as 'ACTIVE' | 'INACTIVE',
       rfid_code: account.user?.rfid_code || null,
       user: {
+        user_id: account.user?.user_id,
         full_name: account.user?.full_name || 'Unknown',
         user_type: account.user?.user_type || 'UNKNOWN',
         email: account.user?.email,

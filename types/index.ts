@@ -667,6 +667,7 @@ export interface SearchFilters {
   query?: string
   category?: string
   status?: string
+  searchType?: string
   userType?: UserType
   role?: UserRole
   action?: string

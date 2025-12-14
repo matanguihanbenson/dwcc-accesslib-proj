@@ -22,6 +22,9 @@ interface BookTransaction {
   condition_on_return: string | null
   notes: string | null
   borrower_representative?: string | null
+  copy?: {
+    accession_number: string
+  } | null
   book: {
     book_id: number
     title: string
@@ -81,7 +84,15 @@ export default function BorrowingTransactionsPage() {
     if (searchTerm) params.append('search', searchTerm)
     if (searchType) params.append('searchType', searchType)
     if (statusFilter) params.append('status', statusFilter)
-    if (dateFilter) params.append('date', dateFilter)
+    if (dateFilter) {
+      const [year, month, day] = dateFilter.split('-').map(Number)
+      if (!Number.isNaN(year) && !Number.isNaN(month) && !Number.isNaN(day)) {
+        const startOfDay = new Date(year, month - 1, day, 0, 0, 0, 0)
+        const endOfDay = new Date(year, month - 1, day, 23, 59, 59, 999)
+        params.append('dateFrom', startOfDay.toISOString())
+        params.append('dateTo', endOfDay.toISOString())
+      }
+    }
     if (userId) params.append('user_id', userId) // Changed from 'user' to 'user_id'
     params.append('page', currentPage.toString())
     params.append('limit', itemsPerPage.toString())
@@ -480,6 +491,11 @@ export default function BorrowingTransactionsPage() {
                         
                         <td className="px-6 py-4">
                           <div className="text-sm">
+                            {transaction.copy?.accession_number && (
+                              <div className="text-xs text-gray-500">
+                                {transaction.copy.accession_number}
+                              </div>
+                            )}
                             <div className="font-medium text-gray-900 max-w-xs truncate">
                               {transaction.book.title}
                             </div>
