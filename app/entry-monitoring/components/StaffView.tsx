@@ -120,13 +120,16 @@ export default function StaffView({ className }: StaffViewProps) {
     return () => clearTimeout(timer);
   }, []);
 
+  const recentEntriesArray: EntryLog[] = Array.isArray(recentEntries) ? recentEntries : [];
   const normalizedRecentEntriesSearch = recentEntriesSearch.trim().toLowerCase();
   const filteredRecentEntries = normalizedRecentEntriesSearch
-    ? recentEntries.filter((entry) => {
+    ? recentEntriesArray.filter((entry) => {
+        if (!entry || typeof entry !== 'object') return false;
+
         const searchableParts = [
           entry.user?.full_name,
           entry.user?.account_id,
-          entry.user_id?.toString?.(),
+          typeof entry.user_id === 'number' ? String(entry.user_id) : undefined,
           entry.rfid_code ?? undefined,
           entry.user?.department_ref?.name,
           entry.user?.program?.name,
@@ -137,7 +140,7 @@ export default function StaffView({ className }: StaffViewProps) {
 
         return searchableParts.some((part) => part.includes(normalizedRecentEntriesSearch));
       })
-    : recentEntries;
+    : recentEntriesArray;
 
   // Real-time updates via Server-Sent Events (SSE)
   useEffect(() => {
@@ -661,7 +664,7 @@ export default function StaffView({ className }: StaffViewProps) {
 
             <div className="flex-1 p-4 overflow-y-auto max-h-[600px]">
               <div className="space-y-3">
-                {recentEntries.length === 0 ? (
+                {recentEntriesArray.length === 0 ? (
                   <div className="text-center py-8 text-gray-500">
                     <p className="text-sm">No recent entries found</p>
                     <p className="text-xs mt-1">Entries will appear here as they are logged</p>

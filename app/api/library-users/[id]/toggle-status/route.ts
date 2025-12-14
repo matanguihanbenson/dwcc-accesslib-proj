@@ -68,13 +68,18 @@ export async function PATCH(
       )
     }
 
+    const message = `User ${newStatus.toLowerCase()} successfully`
+
     return NextResponse.json({
       success: true,
-      message: `User ${newStatus.toLowerCase()} successfully`,
-      user: {
-        id: updatedUser.user_id,
-        status: updatedUser.status
-      }
+      message,
+      data: {
+        message,
+        user: {
+          id: updatedUser.user_id,
+          status: updatedUser.status,
+        },
+      },
     })
 
   } catch (error) {

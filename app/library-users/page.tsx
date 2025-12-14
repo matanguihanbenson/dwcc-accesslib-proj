@@ -75,7 +75,7 @@ export default function LibraryUsersPage() {
   // Mutation hook for status changes
   const { execute: toggleUserStatus } = useApi({
     onSuccess: (data) => {
-      notify.success('Success', data.message || 'User status updated successfully')
+      notify.success('Success', data?.message || 'User status updated successfully')
       // Immediately refresh the data after successful mutation
       refreshUsers()
       // Also invalidate related cache patterns
