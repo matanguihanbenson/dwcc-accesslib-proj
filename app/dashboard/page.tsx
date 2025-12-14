@@ -1,7 +1,7 @@
 'use client'
 
 import { useSession } from 'next-auth/react'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -15,6 +15,7 @@ export default function DashboardPage() {
   const [isMounted, setIsMounted] = useState(false)
   const [recentActivities, setRecentActivities] = useState<any[]>([])
   const [loadingActivities, setLoadingActivities] = useState(true)
+  const activitiesInitializedRef = useRef(false)
   const [dashboardStats, setDashboardStats] = useState<any>(null)
   const [loadingStats, setLoadingStats] = useState(true)
   
@@ -47,29 +48,45 @@ export default function DashboardPage() {
     setIsMounted(true)
   }, [])
 
-  // Fetch recent system-related activities
+  // Fetch recent activities (role-scoped by backend)
   useEffect(() => {
     if (status !== 'loading' && session) {
     const fetchRecentActivities = async () => {
       try {
-        setLoadingActivities(true)
-        const role = session?.user?.role as UserRole
-        const url = role === UserRole.STAFF
-          ? '/api/activity-logs?limit=3'
-          : '/api/activity-logs?limit=3&action=SYSTEM_CONFIG,USER_CREATE,USER_UPDATE,BOOK_ADD,BOOK_UPDATE,DEPARTMENT_CREATE,PROGRAM_CREATE'
+        if (!activitiesInitializedRef.current) {
+          setLoadingActivities(true)
+        }
 
-        const response = await fetch(url)
+        const response = await fetch('/api/activity-logs?limit=3', {
+          credentials: 'include',
+          cache: 'no-store',
+          headers: {
+            'Cache-Control': 'no-cache, no-store, must-revalidate',
+            'Pragma': 'no-cache',
+            'Expires': '0'
+          }
+        })
         if (response.ok) {
           const data = await response.json()
           setRecentActivities(data.logs || [])
         }
       } catch (error) {
       } finally {
+        activitiesInitializedRef.current = true
         setLoadingActivities(false)
       }
     }
 
     fetchRecentActivities()
+
+    // Keep the widget up-to-date without UI flashing
+    const interval = setInterval(fetchRecentActivities, 30000)
+    window.addEventListener('focus', fetchRecentActivities)
+
+    return () => {
+      clearInterval(interval)
+      window.removeEventListener('focus', fetchRecentActivities)
+    }
     }
   }, [status, session])
 
@@ -202,6 +219,7 @@ export default function DashboardPage() {
   }
 
   const userRole = session.user.role as UserRole
+  const isSuperAdmin = userRole === UserRole.SUPER_ADMIN
 
   // Define role-based quick actions
   const getQuickActions = () => {
@@ -831,12 +849,19 @@ export default function DashboardPage() {
                 <Link
                   key={index}
                   href={action.href}
-                  className="aspect-square flex flex-col items-center justify-center p-6 border-2 border-gray-200 rounded-xl hover:border-gray-400 hover:shadow-md transition-all duration-200 group"
+                  className={
+                    `flex flex-col items-center justify-center border-2 border-gray-200 hover:border-gray-400 hover:shadow-md transition-all duration-200 group ` +
+                    (isSuperAdmin
+                      ? 'px-4 py-4 rounded-lg'
+                      : 'aspect-square p-6 rounded-xl')
+                  }
                 >
                   <div className="flex-1 flex items-center justify-center">
-                    <i className={`fas ${action.icon} text-${action.color}-600 text-3xl group-hover:scale-110 transition-transform duration-200`} />
+                    <i
+                      className={`fas ${action.icon} text-${action.color}-600 ${isSuperAdmin ? 'text-2xl' : 'text-3xl'} group-hover:scale-110 transition-transform duration-200`}
+                    />
                   </div>
-                  <p className="text-sm font-semibold text-gray-700 group-hover:text-gray-900 mt-3">{action.text}</p>
+                  <p className={`${isSuperAdmin ? 'text-xs' : 'text-sm'} font-semibold text-gray-700 group-hover:text-gray-900 mt-3`}>{action.text}</p>
                 </Link>
               ))}
             </div>
@@ -943,12 +968,19 @@ export default function DashboardPage() {
                   <Link
                     key={index}
                     href={action.href}
-                    className="aspect-square flex flex-col items-center justify-center p-6 border-2 border-gray-200 rounded-xl hover:border-gray-400 hover:shadow-md transition-all duration-200 group"
+                    className={
+                      `flex flex-col items-center justify-center border-2 border-gray-200 hover:border-gray-400 hover:shadow-md transition-all duration-200 group ` +
+                      (isSuperAdmin
+                        ? 'px-4 py-4 rounded-lg'
+                        : 'aspect-square p-6 rounded-xl')
+                    }
                   >
                     <div className="flex-1 flex items-center justify-center">
-                      <i className={`fas ${action.icon} text-${action.color}-600 text-3xl group-hover:scale-110 transition-transform duration-200`} />
+                      <i
+                        className={`fas ${action.icon} text-${action.color}-600 ${isSuperAdmin ? 'text-2xl' : 'text-3xl'} group-hover:scale-110 transition-transform duration-200`}
+                      />
                     </div>
-                    <p className="text-sm font-semibold text-gray-700 group-hover:text-gray-900 mt-3">{action.text}</p>
+                    <p className={`${isSuperAdmin ? 'text-xs' : 'text-sm'} font-semibold text-gray-700 group-hover:text-gray-900 mt-3`}>{action.text}</p>
                   </Link>
                 ))}
               </div>
